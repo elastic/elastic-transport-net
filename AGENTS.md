@@ -10,6 +10,7 @@ then `mise run <task>`. `mise tasks ls` lists them. Each task runs one target of
 | `mise run test` | Run the tests: unit, property, public API, in-process integration, and the Elasticsearch integration tests (which start an Elasticsearch themselves) |
 | `mise run api` | Regenerate `api/*.api`, the committed public API per target framework |
 | `mise run verify-api` | Fail when `api/` does not match the build |
+| `mise run format` | Format the C# code with curb (CI fails a pull request that `mise run format-check` would change) |
 | `mise run pack` | Pack the NuGet packages and validate them |
 | `mise run ci` | What CI runs on a push: build, API check, tests, packages |
 | `mise run clean` | Delete build output |
