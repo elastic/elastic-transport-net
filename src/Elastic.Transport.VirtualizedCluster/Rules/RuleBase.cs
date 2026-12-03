@@ -8,6 +8,7 @@ using System.Threading;
 
 namespace Elastic.Transport.VirtualizedCluster.Rules;
 
+/// <summary>What a rule of a <see cref="Components.VirtualCluster"/> describes: when it applies, what it answers and how often.</summary>
 public interface IRule
 {
 	/// <summary>The value or exception to return after the call succeeds</summary>
@@ -45,6 +46,8 @@ public interface IRule
 	void RecordExecuted();
 }
 
+/// <summary>The part of a rule that is the same for client calls, pings and sniffs, with the fluent methods that set it.</summary>
+/// <typeparam name="TRule">The rule itself, so the methods can return it.</typeparam>
 public abstract class RuleBase<TRule> : IRule
 	where TRule : RuleBase<TRule>, IRule
 {
@@ -64,6 +67,8 @@ public abstract class RuleBase<TRule> : IRule
 
 	void IRule.RecordExecuted() => Interlocked.Increment(ref _executeCount);
 
+	/// <summary>Constrain this rule to the node with this port number.</summary>
+	/// <param name="port">The port of the node.</param>
 	public TRule OnPort(int port)
 	{
 		Self.OnPort = port;
@@ -84,12 +89,17 @@ public abstract class RuleBase<TRule> : IRule
 		return (TRule)this;
 	}
 
+	/// <summary>Simulate a call that takes <paramref name="span"/> to answer.</summary>
+	/// <param name="span">How long the call takes.</param>
 	public TRule Takes(TimeSpan span)
 	{
 		Self.Takes = span;
 		return (TRule)this;
 	}
 
+	/// <summary>Answer with <paramref name="response"/>, serialized as JSON.</summary>
+	/// <param name="response">The object to serialize into the body of the response.</param>
+	/// <typeparam name="T">The type of the response.</typeparam>
 	public TRule ReturnResponse<T>(T response)
 		where T : class
 	{
@@ -104,6 +114,9 @@ public abstract class RuleBase<TRule> : IRule
 		return (TRule)this;
 	}
 
+	/// <summary>Answer with exactly these bytes.</summary>
+	/// <param name="response">The body of the response.</param>
+	/// <param name="responseContentType">The content type of the response.</param>
 	public TRule ReturnByteResponse(byte[] response, string responseContentType = BoundConfiguration.DefaultContentType)
 	{
 		Self.ReturnResponse = response;

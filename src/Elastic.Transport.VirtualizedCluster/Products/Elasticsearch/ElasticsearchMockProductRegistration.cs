@@ -22,9 +22,11 @@ public sealed class ElasticsearchMockProductRegistration : MockProductRegistrati
 	public override byte[] CreateSniffResponseBytes(IReadOnlyList<Node> nodes, string stackVersion, string publishAddressOverride, bool returnFullyQualifiedDomainNames) =>
 		ElasticsearchSniffResponseFactory.Create(nodes, stackVersion, publishAddressOverride, returnFullyQualifiedDomainNames);
 
+	/// <inheritdoc />
 	public override bool IsSniffRequest(Endpoint endpoint) =>
 		endpoint.PathAndQuery.StartsWith(ElasticsearchProductRegistration.SniffPath, StringComparison.Ordinal);
 
+	/// <inheritdoc />
 	public override bool IsPingRequest(Endpoint endpoint) =>
 		endpoint.Method == HttpMethod.HEAD && (endpoint.PathAndQuery.Length == 0 || endpoint.PathAndQuery[0] == '?');
 }

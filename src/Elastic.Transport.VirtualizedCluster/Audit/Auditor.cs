@@ -11,11 +11,17 @@ using Elastic.Transport.VirtualizedCluster.Extensions;
 
 namespace Elastic.Transport.VirtualizedCluster.Audit;
 
+/// <summary>
+/// Runs calls against a <see cref="Components.VirtualizedCluster"/>, once synchronously and once asynchronously, and asserts the audit trail
+/// of each against what a <see cref="ClientCall"/> says it should be.
+/// </summary>
 public sealed class Auditor
 {
 	private Components.VirtualizedCluster _cluster;
 	private Components.VirtualizedCluster _clusterAsync;
 
+	/// <summary>Creates an auditor that builds its clusters with <paramref name="setup"/>, one for the synchronous and one for the asynchronous path.</summary>
+	/// <param name="setup">Creates a fresh cluster.</param>
 	public Auditor(Func<Components.VirtualizedCluster> setup) => Cluster = setup;
 
 	private Auditor(Components.VirtualizedCluster cluster, Components.VirtualizedCluster clusterAsync)
@@ -25,21 +31,32 @@ public sealed class Auditor
 		StartedUp = true;
 	}
 
+	/// <summary>Called with the node pool after every call, on both paths.</summary>
 	public Action<NodePool> AssertPoolAfterCall { get; set; }
+	/// <summary>Called with the node pool after the first call (the startup), on both paths.</summary>
 	public Action<NodePool> AssertPoolAfterStartup { get; set; }
 
+	/// <summary>Called with the node pool before every call, on both paths.</summary>
 	public Action<NodePool> AssertPoolBeforeCall { get; set; }
+	/// <summary>Called with the node pool before the first call (the startup), on both paths.</summary>
 	public Action<NodePool> AssertPoolBeforeStartup { get; set; }
 
+	/// <summary>The audit trail of the last asynchronous call.</summary>
 	public IEnumerable<Diagnostics.Auditing.Audit> AsyncAuditTrail { get; set; }
+	/// <summary>The audit trail of the last synchronous call.</summary>
 	public IEnumerable<Diagnostics.Auditing.Audit> AuditTrail { get; set; }
+	/// <summary>Creates the cluster the calls are made against.</summary>
 	public Func<Components.VirtualizedCluster> Cluster { get; }
 
+	/// <summary>The response of the last synchronous call.</summary>
 	public TransportResponse Response { get; internal set; }
+	/// <summary>The response of the last asynchronous call.</summary>
 	public TransportResponse ResponseAsync { get; internal set; }
 
 	private bool StartedUp { get; }
 
+	/// <summary>Moves the clock of both clusters, for example to let a dead node's timeout pass.</summary>
+	/// <param name="selector">Gives the new time from the current one.</param>
 	public void ChangeTime(Func<DateTimeOffset, DateTimeOffset> selector)
 	{
 		_cluster ??= Cluster();
@@ -49,6 +66,9 @@ public sealed class Auditor
 		_clusterAsync.ChangeTime(selector);
 	}
 
+	/// <summary>Makes the first call on both paths, checking the pools around it but not the audit trail.</summary>
+	/// <param name="callTrace">The overrides for the call, if any.</param>
+	/// <returns>An auditor that continues on the same clusters.</returns>
 	public async Task<Auditor> TraceStartup(ClientCall callTrace = null)
 	{
 		//synchronous code path
@@ -75,6 +95,10 @@ public sealed class Auditor
 		return new Auditor(_cluster, _clusterAsync);
 	}
 
+	/// <summary>Makes a call on both paths and asserts its audit trails and response against <paramref name="callTrace"/>.</summary>
+	/// <param name="callTrace">What the call is expected to do.</param>
+	/// <param name="nthCall">The position of the call, used in the failure messages.</param>
+	/// <returns>An auditor that continues on the same clusters.</returns>
 	public async Task<Auditor> TraceCall(ClientCall callTrace, int nthCall = 0)
 	{
 		_ = await TraceStartup(callTrace).ConfigureAwait(false);
@@ -107,6 +131,10 @@ public sealed class Auditor
 		AssertPoolAfterCall?.Invoke(_clusterAsync.ConnectionPool);
 	}
 
+	/// <summary>Expects the call to throw a <see cref="TransportException"/>, and to return one as the original exception when throwing is off.</summary>
+	/// <param name="callTrace">The overrides for the call, if any.</param>
+	/// <param name="assert">Asserts the exception.</param>
+	/// <returns>An auditor that continues on the same clusters.</returns>
 	public async Task<Auditor> TraceElasticsearchException(ClientCall callTrace, Action<TransportException> assert)
 	{
 		await TraceException(callTrace, assert).ConfigureAwait(false);
@@ -114,6 +142,10 @@ public sealed class Auditor
 		return await audit.TraceElasticsearchExceptionOnResponse(callTrace, assert).ConfigureAwait(false);
 	}
 
+	/// <summary>Expects the call to throw an <see cref="UnexpectedTransportException"/>.</summary>
+	/// <param name="callTrace">The overrides for the call, if any.</param>
+	/// <param name="assert">Asserts the exception.</param>
+	/// <returns>An auditor that continues on the same clusters.</returns>
 	public async Task<Auditor> TraceUnexpectedTransportException(ClientCall callTrace, Action<UnexpectedTransportException> assert)
 	{
 		await TraceException(callTrace, assert).ConfigureAwait(false);
@@ -121,6 +153,10 @@ public sealed class Auditor
 	}
 
 #pragma warning disable 1998
+	/// <summary>With throwing off, expects a failed response whose original exception is a <see cref="TransportException"/>.</summary>
+	/// <param name="callTrace">The overrides for the call, if any.</param>
+	/// <param name="assert">Asserts the exception.</param>
+	/// <returns>An auditor that continues on the same clusters.</returns>
 	public async Task<Auditor> TraceElasticsearchExceptionOnResponse(ClientCall callTrace, Action<TransportException> assert)
 #pragma warning restore 1998
 	{
@@ -161,6 +197,10 @@ public sealed class Auditor
 	}
 
 #pragma warning disable 1998
+	/// <summary>Expects the call to throw an <see cref="UnexpectedTransportException"/>, without changing whether the cluster throws.</summary>
+	/// <param name="callTrace">The overrides for the call, if any.</param>
+	/// <param name="assert">Asserts the exception.</param>
+	/// <returns>An auditor that continues on the same clusters.</returns>
 	public async Task<Auditor> TraceUnexpectedException(ClientCall callTrace, Action<UnexpectedTransportException> assert)
 #pragma warning restore 1998
 	{
@@ -205,6 +245,8 @@ public sealed class Auditor
 	}
 
 
+	/// <summary>Makes <paramref name="numberOfCalls"/> calls and throws an exception whose message lists each one's audit trail, to see what a cluster does while writing a test.</summary>
+	/// <param name="numberOfCalls">The number of calls to make.</param>
 	public void VisualizeCalls(int numberOfCalls)
 	{
 		var cluster = _cluster ?? Cluster();
@@ -228,6 +270,9 @@ public sealed class Auditor
 		return actualAuditTrail;
 	}
 
+	/// <summary>Makes the calls in order with <see cref="TraceCall"/>.</summary>
+	/// <param name="audits">What each call is expected to do.</param>
+	/// <returns>An auditor that continues on the same clusters.</returns>
 	public async Task<Auditor> TraceCalls(params ClientCall[] audits)
 	{
 		var auditor = this;
