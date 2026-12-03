@@ -44,9 +44,13 @@ jobs:
       with:
         persist-credentials: false
 
-    - uses: actions/setup-dotnet@v4
+    # mise reads the SDK from global.json; one job at a time, because parallel dotnet installs share one DOTNET_ROOT
+    - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
       with:
-        global-json-file: ./global.json
+        install_args: dotnet
+        cache: false
+      env:
+        MISE_JOBS: "1"
 
     - name: Publish AOT
       run: dotnet publish examples/transport-aot-example
@@ -71,13 +75,14 @@ jobs:
         echo exit code $?
         git tag --list
 
-    - uses: actions/setup-dotnet@v4
+    - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
       with:
-        global-json-file: ./global.json
-        dotnet-version: |
-          6.x
-        
-    - run: ./build.sh build -s true
+        install_args: dotnet
+        cache: false # this job builds what the publish job pushes: no cache written by a pull request may reach a package
+      env:
+        MISE_JOBS: "1"
+
+    - run: mise run build
       name: Build
 
     # What the pull request changes in the public API of the libraries, against their latest release on nuget.org, and
@@ -94,20 +99,16 @@ jobs:
           src/Elastic.Transport.VirtualizedCluster/Elastic.Transport.VirtualizedCluster.csproj
 
     # a push and a tag have no pull request to comment on, and still must not release out of date API files
-    - run: ./build.sh verifyapi -s true
+    - run: mise run verifyapi
       name: Verify the committed public API files
       if: github.event_name != 'pull_request'
 
-    - run: ./build.sh test -s true
+    - run: mise run test
       name: Test
       if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
 
-    - run: ./build.sh generatepackages -s true
-      name: Generate local nuget packages
-      if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
-
-    - run: ./build.sh validatepackages -s true
-      name: "validate *.npkg files that were created"
+    - run: mise run pack
+      name: Generate and validate the nuget packages
       if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
 
     # The packages the publish job pushes: built and validated here, from the commit that was tested, and kept for a day.
@@ -142,11 +143,12 @@ jobs:
         echo exit code $?
         git tag --list
 
-    - uses: actions/setup-dotnet@v4
+    - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
       with:
-        global-json-file: ./global.json
-        dotnet-version: |
-          6.x
+        install_args: dotnet
+        cache: false
+      env:
+        MISE_JOBS: "1"
 
     - uses: actions/download-artifact@v4
       name: Take the packages the build job kept
