@@ -19,7 +19,7 @@ namespace Elastic.Transport.Products.Elasticsearch;
 
 /// <summary>
 /// An implementation of <see cref="ProductRegistration"/> that fills in the bespoke implementations
-/// for Elasticsearch so that <see cref="RequestPipeline"/> knows how to ping and sniff if we setup
+/// for Elasticsearch so that <c>RequestPipeline</c> knows how to ping and sniff if we setup
 /// <see cref="ITransport{TConfiguration}"/> to talk to Elasticsearch
 /// </summary>
 public partial class ElasticsearchProductRegistration : ProductRegistration
@@ -28,7 +28,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	internal const string XFoundHandlingInstanceHeader = "X-Found-Handling-Instance";
 	internal const string ElasticClusterNameHeader = "Elastic-Cluster-Name";
 
-#if NET7_0_OR_GREATER
+#if NET
 	[GeneratedRegex(@"application/vnd\.elasticsearch\+([A-Za-z0-9.\-+]+)", RegexOptions.IgnoreCase)]
 	private static partial Regex VendorMimeRegex();
 
@@ -64,7 +64,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	/// <param name="markerType"></param>
 	public ElasticsearchProductRegistration(Type markerType) : this()
 	{
-		var clientVersionInfo = ReflectionVersionInfo.Create(markerType);
+		var clientVersionInfo = ReflectedVersionInfo.Create(markerType);
 
 		var identifier = ServiceIdentifier;
 		if (!string.IsNullOrEmpty(identifier))

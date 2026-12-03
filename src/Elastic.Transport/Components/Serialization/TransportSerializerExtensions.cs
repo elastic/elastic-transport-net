@@ -8,6 +8,7 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Elastic.Transport.Extensions;
 
 namespace Elastic.Transport.Extensions;
 
@@ -258,7 +259,7 @@ public static class TransportSerializerExtensions
 		serializer.Serialize(data, ms);
 		ms.Position = 0;
 
-#if NET6_0_OR_GREATER
+#if NET
 		writer.WriteRawValue(ms.GetBuffer().AsSpan()[..(int)ms.Length], true);
 #else
 		using var document = JsonDocument.Parse(ms);
@@ -320,7 +321,7 @@ public static class TransportSerializerExtensions
 		serializer.Serialize(data, ms);
 		ms.Position = 0;
 
-#if NET6_0_OR_GREATER
+#if NET
 		writer.WriteRawValue(ms.GetBuffer().AsSpan()[..(int)ms.Length], true);
 #else
 		using var document = JsonDocument.Parse(ms);
@@ -354,7 +355,7 @@ public static class TransportSerializerExtensions
 		}
 
 		memoryStreamFactory ??= TransportConfiguration.DefaultMemoryStreamFactory;
-		using var ms = memoryStreamFactory.Create(Encoding.UTF8.GetBytes(input));
+		using var ms = ReadOnlyStreams.OverUtf8(memoryStreamFactory, input);
 
 		return serializer.Deserialize<T>(ms);
 	}
@@ -386,7 +387,7 @@ public static class TransportSerializerExtensions
 		}
 
 		memoryStreamFactory ??= TransportConfiguration.DefaultMemoryStreamFactory;
-		using var ms = memoryStreamFactory.Create(Encoding.UTF8.GetBytes(input));
+		using var ms = ReadOnlyStreams.OverUtf8(memoryStreamFactory, input);
 
 		return serializer.Deserialize(type, ms);
 	}
@@ -480,7 +481,7 @@ public static class TransportSerializerExtensions
 		}
 
 		memoryStreamFactory ??= TransportConfiguration.DefaultMemoryStreamFactory;
-		using var ms = memoryStreamFactory.Create(Encoding.UTF8.GetBytes(span.ToArray()));
+		using var ms = ReadOnlyStreams.OverUtf8(memoryStreamFactory, span);
 
 		return serializer.Deserialize<T>(ms);
 	}
@@ -512,7 +513,7 @@ public static class TransportSerializerExtensions
 		}
 
 		memoryStreamFactory ??= TransportConfiguration.DefaultMemoryStreamFactory;
-		using var ms = memoryStreamFactory.Create(Encoding.UTF8.GetBytes(span.ToArray()));
+		using var ms = ReadOnlyStreams.OverUtf8(memoryStreamFactory, span);
 
 		return serializer.Deserialize(type, ms);
 	}

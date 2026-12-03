@@ -33,11 +33,18 @@ let execWithTimeout binary args timeout =
 let exec binary args =
     execWithTimeout binary args (Nullable(TimeSpan.FromMinutes 10.))
     
-let private restoreTools = lazy(exec "dotnet" ["tool"; "restore"])
+// https://github.com/dotnet/sdk/issues/53783: with an empty tool resolver cache, as on a fresh CI runner, the
+// restore of a manifest with a RID-specific tool fails with "The command ... is not contained in the package ...".
+// The first attempt fills the cache, so the second one succeeds.
+let private restoreTools =
+    lazy(
+        try exec "dotnet" ["tool"; "restore"]
+        with :? ProcExecException -> exec "dotnet" ["tool"; "restore"]
+    )
 let private currentVersion =
     lazy(
         restoreTools.Value |> ignore
-        let r = Proc.Start("dotnet", "minver", "-p", "canary.0", "-m", "0.1")
+        let r = Proc.Start("dotnet", "minver", "-p", "canary.0", "-m", "2.0")
         let o = r.ConsoleOut |> Seq.find (fun l -> not(l.Line.StartsWith "MinVer:"))
         o.Line
     )
@@ -80,6 +87,11 @@ let private validatePackages (arguments:ParseResults<Arguments>) =
     let jenkinsOnWindowsArgs =
         if Fake.Core.Environment.hasEnvironVar "JENKINS_URL" && Fake.Core.Environment.isWindows then ["-r"; "true"] else []
     
+    // nupkg-validator targets net10.0 and loads every lib/<tfm> assembly of the package, so on a net10.0 runtime it cannot read
+    // the net11.0 one. Let it run on the newest runtime that is installed, the prerelease one the SDK pin brings included.
+    Environment.SetEnvironmentVariable("DOTNET_ROLL_FORWARD", "LatestMajor")
+    Environment.SetEnvironmentVariable("DOTNET_ROLL_FORWARD_TO_PRERELEASE", "1")
+
     let args = ["-v"; currentVersionInformational.Value; "-k"; Paths.SignKey; "-t"; output] @ jenkinsOnWindowsArgs
     nugetPackages |> Seq.iter (fun p -> exec "dotnet" (["nupkg-validator"; p] @ args) |> ignore)
 
@@ -111,11 +123,12 @@ let private generateReleaseNotes (arguments:ParseResults<Arguments>) =
         | None -> []
         | Some token -> ["--token"; token;]
     let releaseNotesArgs =
-        (Paths.Repository.Split("/") |> Seq.toList)
+        ["generate"]
+        @ (Paths.Repository.Split("/") |> Seq.toList)
         @ ["--version"; currentVersion
-           "--label"; "enhancement"; "New Features"
-           "--label"; "bug"; "Bug Fixes"
-           "--label"; "documentation"; "Docs Improvements"
+           "--label"; "enhancement=New Features"
+           "--label"; "bug=Bug Fixes"
+           "--label"; "documentation=Docs Improvements"
         ] @ tokenArgs
         @ ["--output"; output]
         
@@ -135,9 +148,9 @@ let private createReleaseOnGithub (arguments:ParseResults<Arguments>) =
         |> Seq.collect id
         |> Seq.toList
     let releaseArgs =
-        (Paths.Repository.Split("/") |> Seq.toList)
-        @ ["create-release"
-           "--version"; currentVersion
+        ["create-release"]
+        @ (Paths.Repository.Split("/") |> Seq.toList)
+        @ ["--version"; currentVersion
            "--body"; releaseNotes; 
         ] @ breakingChanges @ tokenArgs
         

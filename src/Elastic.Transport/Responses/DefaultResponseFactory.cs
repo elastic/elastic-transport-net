@@ -128,12 +128,35 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 			}
 		}
 
-		// We only attempt to build a response when the Content-Type matches the accepted type.
-		if (builder is not null && productRegistration.IsExpectedResponseContentType(boundConfiguration.Accept, contentType) && contentType is not null)
+		// A stream or pipe response hands the body to the caller. On a mismatch it would be empty, so a 200 with the wrong
+		// Content-Type (an SSE endpoint answering application/octet-stream, say) looks like a success with no data.
+		// Say what happened instead. An Accept of */* turns the check off. Other responses report it through ApiCallDetails.
+		if (builder is not null && details.HasSuccessfulStatusCode && !details.HasExpectedContentType && !string.IsNullOrEmpty(contentType) && IsRawStreamResponse<TResponse>())
 		{
-			response = isAsync
-				? await builder.BuildAsync<TResponse>(details, boundConfiguration, responseStream, contentType, contentLength, cancellationToken).ConfigureAwait(false)
-				: builder.Build<TResponse>(details, boundConfiguration, responseStream, contentType, contentLength);
+			if (ownsStream)
+				responseStream.Dispose();
+
+			throw new TransportException(PipelineFailure.BadResponse,
+				$"The server answered with the content type '{contentType}' but the request accepts '{boundConfiguration.Accept}', " +
+				$"so no {typeof(TResponse).Name} body is available. Set the request's Accept to the type the server returns, or to '*/*' to accept any.");
+		}
+
+		// We only attempt to build a response when the Content-Type matches the accepted type.
+		if (builder is not null && productRegistration.IsExpectedResponseContentType(boundConfiguration.Accept, contentType))
+		{
+			try
+			{
+				response = isAsync
+					? await builder.BuildAsync<TResponse>(details, boundConfiguration, responseStream, contentType ?? string.Empty, contentLength, cancellationToken).ConfigureAwait(false)
+					: builder.Build<TResponse>(details, boundConfiguration, responseStream, contentType ?? string.Empty, contentLength);
+			}
+			catch
+			{
+				// a stream we buffered into is ours to release, also when the builder throws
+				if (ownsStream)
+					responseStream.Dispose();
+				throw;
+			}
 		}
 
 		if (ownsStream && (response is null || !response.LeaveOpen))
@@ -149,6 +172,12 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		}
 	}
 
+	private static bool IsRawStreamResponse<TResponse>() =>
+#if NET10_0_OR_GREATER
+		typeof(PipeResponseBase).IsAssignableFrom(typeof(TResponse)) ||
+#endif
+		typeof(StreamResponseBase).IsAssignableFrom(typeof(TResponse));
+
 	/// <summary>
 	/// Buffers the response stream into a seekable in-memory stream and records the bytes in
 	/// <see cref="ApiCallDetails.ResponseBodyInBytes"/>. Returns the new in-memory stream.
@@ -159,10 +188,18 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 	{
 		var inMemoryStream = boundConfiguration.MemoryStreamFactory.Create();
 
-		if (isAsync)
-			await responseStream.CopyToAsync(inMemoryStream, BufferedResponseHelpers.BufferSize, cancellationToken).ConfigureAwait(false);
-		else
-			responseStream.CopyTo(inMemoryStream, BufferedResponseHelpers.BufferSize);
+		try
+		{
+			if (isAsync)
+				await responseStream.CopyToAsync(inMemoryStream, BufferedResponseHelpers.BufferSize, cancellationToken).ConfigureAwait(false);
+			else
+				responseStream.CopyTo(inMemoryStream, BufferedResponseHelpers.BufferSize);
+		}
+		catch
+		{
+			inMemoryStream.Dispose();
+			throw;
+		}
 
 		details.ResponseBodyInBytes = BufferedResponseHelpers.SwapStreams(ref responseStream, ref inMemoryStream);
 		return responseStream;
@@ -179,14 +216,20 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		var position = responseStream.Position;
 		var inMemoryStream = boundConfiguration.MemoryStreamFactory.Create();
 
-		if (isAsync)
-			await responseStream.CopyToAsync(inMemoryStream, BufferedResponseHelpers.BufferSize, cancellationToken).ConfigureAwait(false);
-		else
-			responseStream.CopyTo(inMemoryStream, BufferedResponseHelpers.BufferSize);
+		try
+		{
+			if (isAsync)
+				await responseStream.CopyToAsync(inMemoryStream, BufferedResponseHelpers.BufferSize, cancellationToken).ConfigureAwait(false);
+			else
+				responseStream.CopyTo(inMemoryStream, BufferedResponseHelpers.BufferSize);
 
-		details.ResponseBodyInBytes = inMemoryStream.ToArray();
-		responseStream.Position = position;
-		inMemoryStream.Dispose();
+			details.ResponseBodyInBytes = inMemoryStream.ToArray();
+			responseStream.Position = position;
+		}
+		finally
+		{
+			inMemoryStream.Dispose();
+		}
 	}
 
 	private bool TryResolveBuilder<TResponse>(IReadOnlyCollection<IResponseBuilder> responseBuilders,

@@ -14,6 +14,10 @@ namespace Elastic.Transport;
 /// Represents the cumulative configuration from <see cref="ITransportConfiguration" />
 /// and <see cref="IRequestConfiguration" />.
 /// </summary>
+/// <remarks>
+/// It is itself an <see cref="IRequestConfiguration" />, so an instance made once with <see cref="Create"/> can be passed
+/// as a request's configuration and is then used as it is, without being bound again: the way to avoid that cost per call.
+/// </remarks>
 public sealed record BoundConfiguration : IRequestConfiguration
 {
 	private const string OpaqueIdHeader = "X-Opaque-Id";
@@ -21,11 +25,26 @@ public sealed record BoundConfiguration : IRequestConfiguration
 	/// The default MIME type used for request and response payloads.
 	public const string DefaultContentType = "application/json";
 
+	/// <summary>Milliseconds of silence before the first TCP keep-alive probe: 5 minutes, below the idle timeout of common load balancers.</summary>
+	internal const int DefaultKeepAliveTime = 300_000;
+
+	/// <summary>Milliseconds between TCP keep-alive probes that go unanswered.</summary>
+	internal const int DefaultKeepAliveInterval = 1_000;
+
 	/// The security header used to run requests as a different user.
 	public const string RunAsSecurityHeader = "es-security-runas-user";
 
 	/// <inheritdoc cref="BoundConfiguration"/>
 	public BoundConfiguration(ITransportConfiguration global, IRequestConfiguration? local = null)
+		: this(global, local, null) { }
+
+	/// <param name="global">The transport configuration.</param>
+	/// <param name="local">The request's own configuration, if it has one.</param>
+	/// <param name="globalHeaders">
+	/// A private snapshot of the transport's headers, taken once by the transport and shared by every configuration it
+	/// binds: a request that adds no headers of its own then needs no copy at all. Null means take a snapshot now.
+	/// </param>
+	internal BoundConfiguration(ITransportConfiguration global, IRequestConfiguration? local, NameValueCollection? globalHeaders)
 	{
 		ConnectionSettings = global;
 		MemoryStreamFactory = global.MemoryStreamFactory;
@@ -36,22 +55,23 @@ public sealed record BoundConfiguration : IRequestConfiguration
 		ProxyUsername = global.ProxyUsername;
 		ProxyPassword = global.ProxyPassword;
 		DisableAutomaticProxyDetection = global.DisableAutomaticProxyDetection;
-		UserAgent = global.UserAgent ?? local?.UserAgent ?? RequestConfiguration.DefaultUserAgent;
-		KeepAliveInterval = (int)(global.KeepAliveInterval?.TotalMilliseconds ?? 2000);
-		KeepAliveTime = (int)(global.KeepAliveTime?.TotalMilliseconds ?? 2000);
+		UserAgent = local?.UserAgent ?? global.UserAgent ?? RequestConfiguration.DefaultUserAgent;
+		KeepAliveInterval = (int)(global.KeepAliveInterval?.TotalMilliseconds ?? DefaultKeepAliveInterval);
+		KeepAliveTime = (int)(global.KeepAliveTime?.TotalMilliseconds ?? DefaultKeepAliveTime);
 		RunAs = local?.RunAs ?? global.RunAs;
 		DisableDirectStreaming = local?.DisableDirectStreaming ?? global.DisableDirectStreaming ?? false;
-		ForceNode = global.ForceNode ?? local?.ForceNode;
+		ForceNode = local?.ForceNode ?? global.ForceNode;
 		MaxRetries = ForceNode != null ? 0
-			: Math.Min(global.MaxRetries.GetValueOrDefault(int.MaxValue), global.NodePool.MaxRetries);
-		DisableSniff = global.DisableSniff ?? local?.DisableSniff ?? false;
-		DisablePings = global.DisablePings ?? !global.NodePool.SupportsPinging;
+			: Math.Min(local?.MaxRetries ?? global.MaxRetries ?? int.MaxValue, global.NodePool.MaxRetries);
+		DisableSniff = local?.DisableSniff ?? global.DisableSniff ?? false;
+		DisablePings = local?.DisablePings ?? global.DisablePings ?? !global.NodePool.SupportsPinging;
 		HttpPipeliningEnabled = local?.HttpPipeliningEnabled ?? global.HttpPipeliningEnabled ?? true;
-		HttpCompression = global.EnableHttpCompression ?? local?.EnableHttpCompression ?? true;
-		ContentType = global.ProductRegistration.TransformContentType(local?.ContentType ?? global.Accept ?? DefaultContentType)!;
+		HttpCompression = local?.EnableHttpCompression ?? global.EnableHttpCompression ?? true;
+		ContentType = global.ProductRegistration.TransformContentType(local?.ContentType ?? global.ContentType ?? global.Accept ?? DefaultContentType)!;
 		Accept = global.ProductRegistration.TransformContentType(local?.Accept ?? global.Accept ?? DefaultContentType)!;
 		ThrowExceptions = local?.ThrowExceptions ?? global.ThrowExceptions ?? false;
 		RequestTimeout = local?.RequestTimeout ?? global.RequestTimeout ?? RequestConfiguration.DefaultRequestTimeout;
+		MaxRetryTimeout = local?.MaxRetryTimeout ?? global.MaxRetryTimeout ?? RequestTimeout;
 		RequestMetaData = local?.RequestMetaData;
 		AuthenticationHeader = local?.Authentication ?? global.Authentication;
 		AllowedStatusCodes = local?.AllowedStatusCodes ?? EmptyReadOnly<int>.Collection;
@@ -68,26 +88,34 @@ public sealed record BoundConfiguration : IRequestConfiguration
 			?? global.PingTimeout
 			?? (global.NodePool.UsingSsl ? RequestConfiguration.DefaultPingTimeoutOnSsl : RequestConfiguration.DefaultPingTimeout);
 
-		if (global.Headers != null)
-			Headers = new NameValueCollection(global.Headers);
-
-		if (local?.Headers != null)
+		var addsHeaders = local?.Headers != null || !string.IsNullOrEmpty(local?.OpaqueId);
+		if (!addsHeaders)
 		{
-			Headers ??= [];
-			foreach (var key in local.Headers.AllKeys)
-				Headers[key] = local.Headers[key];
+			// Nothing to merge: share the snapshot (headers are only ever read after construction).
+			Headers = globalHeaders ?? (global.Headers is null ? null : new NameValueCollection(global.Headers));
+		}
+		else
+		{
+			var inherited = globalHeaders ?? global.Headers;
+			Headers = inherited is null ? [] : new NameValueCollection(inherited);
+
+			if (local?.Headers != null)
+			{
+				foreach (var key in local.Headers.AllKeys)
+					Headers[key] = local.Headers[key];
+			}
+
+			if (!string.IsNullOrEmpty(local?.OpaqueId))
+			{
+#if NETSTANDARD2_0 || NETFRAMEWORK
+				Headers.Add(OpaqueIdHeader, local!.OpaqueId);
+#else
+				Headers.Add(OpaqueIdHeader, local.OpaqueId);
+#endif
+			}
 		}
 
 		OpaqueId = local?.OpaqueId;
-		if (!string.IsNullOrEmpty(local?.OpaqueId))
-		{
-			Headers ??= [];
-#if NETSTANDARD2_0 || NETFRAMEWORK
-			Headers.Add(OpaqueIdHeader, local!.OpaqueId);
-#else
-			Headers.Add(OpaqueIdHeader, local.OpaqueId);
-#endif
-		}
 
 		// If there are builders set at the transport level and on the request config, we combine them,
 		// prioritizing the request config response builders as most specific.
@@ -166,6 +194,8 @@ public sealed record BoundConfiguration : IRequestConfiguration
 	public string ContentType { get; }
 	/// <inheritdoc cref="IRequestConfiguration.RequestTimeout"/>
 	public TimeSpan RequestTimeout { get; }
+	/// <inheritdoc cref="IRequestConfiguration.MaxRetryTimeout"/>
+	public TimeSpan MaxRetryTimeout { get; }
 	/// <inheritdoc cref="IRequestConfiguration.RunAs"/>
 	public string? RunAs { get; }
 	/// <inheritdoc cref="IRequestConfiguration.ThrowExceptions"/>
@@ -204,7 +234,7 @@ public sealed record BoundConfiguration : IRequestConfiguration
 	bool? IRequestConfiguration.EnableHttpCompression => HttpCompression;
 	Uri? IRequestConfiguration.ForceNode => ForceNode;
 	int? IRequestConfiguration.MaxRetries => MaxRetries;
-	TimeSpan? IRequestConfiguration.MaxRetryTimeout => RequestTimeout;
+	TimeSpan? IRequestConfiguration.MaxRetryTimeout => MaxRetryTimeout;
 	string? IRequestConfiguration.OpaqueId => OpaqueId;
 	bool? IRequestConfiguration.ParseAllHeaders => ParseAllHeaders;
 	TimeSpan? IRequestConfiguration.PingTimeout => PingTimeout;

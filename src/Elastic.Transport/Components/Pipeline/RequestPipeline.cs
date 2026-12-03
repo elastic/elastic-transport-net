@@ -17,7 +17,7 @@ using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 namespace Elastic.Transport;
 
 /// Models the workflow of a request to multiple nodes
-public class RequestPipeline
+internal sealed class RequestPipeline
 {
 	private readonly IRequestInvoker _requestInvoker;
 	private readonly NodePool _nodePool;
@@ -73,7 +73,8 @@ public class RequestPipeline
 
 	private bool IsTakingTooLong(DateTimeOffset startedOn)
 	{
-		var timeout = RequestTimeout;
+		// The whole request, retries included, gets MaxRetryTimeout (which defaults to RequestTimeout).
+		var timeout = _boundConfiguration.MaxRetryTimeout;
 		var now = _dateTimeProvider.Now();
 
 		//we apply a soft margin so that if a request times out at 59 seconds when the maximum is 60 we also abort.
@@ -86,7 +87,6 @@ public class RequestPipeline
 
 	private int MaxRetries => _boundConfiguration.MaxRetries;
 
-	private bool Refresh { get; set; }
 
 	private IEnumerable<Node> SniffNodes(Auditor? auditor) => _nodePool
 		.CreateView(auditor)
@@ -143,7 +143,7 @@ public class RequestPipeline
 		if (response == null)
 		{
 			//make sure we copy over the error body in case we disabled direct streaming.
-			var s = callDetails?.ResponseBodyInBytes == null ? Stream.Null : _memoryStreamFactory.Create(callDetails.ResponseBodyInBytes);
+			var s = callDetails?.ResponseBodyInBytes == null ? Stream.Null : ReadOnlyStreams.Over(_memoryStreamFactory, callDetails.ResponseBodyInBytes);
 			var m = callDetails?.ResponseContentType ?? BoundConfiguration.DefaultContentType;
 			response = _requestInvoker.ResponseFactory.Create<TResponse>(endpoint, boundConfiguration, postData, exception, callDetails?.HttpStatusCode, null, s, m, callDetails?.ResponseBodyInBytes?.Length ?? -1, null, null);
 		}
@@ -245,7 +245,7 @@ public class RequestPipeline
 			}
 		}
 
-#if NET6_0_OR_GREATER
+#if NET
 		exceptionMessage += !exceptionMessage.EndsWith('.') ? $". Call: {resource}" : $" Call: {resource}";
 #else
 		exceptionMessage += !exceptionMessage.EndsWith(".", StringComparison.Ordinal) ? $". Call: {resource}" : $" Call: {resource}";
@@ -323,7 +323,7 @@ public class RequestPipeline
 		{
 			using (auditor?.Add(SniffOnStartup, _dateTimeProvider))
 			{
-				await SniffAsync(auditor, cancellationToken).ConfigureAwait(false);
+				await SniffAsync(auditor, null, cancellationToken).ConfigureAwait(false);
 				_nodePool.MarkAsSniffed();
 			}
 		}
@@ -343,7 +343,7 @@ public class RequestPipeline
 		node.MarkDead(deadUntil);
 	}
 
-	/// Fast path for <see cref="NextNode"/> if only a single node could ever be yielded this save an IEnumerator allocation
+	/// Fast path for <see cref="MoveNext"/> if only a single node could ever be yielded this save an IEnumerator allocation
 	public bool TryGetSingleNode(out Node? node)
 	{
 		if (_nodePool.Nodes.Count <= 1 && _nodePool.MaxRetries <= _nodePool.Nodes.Count &&
@@ -359,45 +359,56 @@ public class RequestPipeline
 		return false;
 	}
 
-	/// returns a consistent enumerable view into the available nodes
-	public IEnumerable<Node> NextNode(DateTimeOffset startedOn, int attemptedNodes, Auditor? auditor)
+	/// <summary>
+	/// Offers the next node to try, in <see cref="RequestAttempt.Current"/>, or returns false when the request is out of
+	/// nodes, retries or time. The walk's state is the request's own (<paramref name="attempt"/>), never the pipeline's.
+	/// </summary>
+	public bool MoveNext(RequestAttempt attempt, DateTimeOffset startedOn, Auditor? auditor)
 	{
 		if (_boundConfiguration.ForceNode != null)
 		{
-			yield return new Node(_boundConfiguration.ForceNode);
-			yield break;
+			if (attempt.ForcedNodeOffered)
+				return false;
+
+			attempt.ForcedNodeOffered = true;
+			attempt.Current = new Node(_boundConfiguration.ForceNode);
+			return true;
 		}
 
-		//This for loop allows to break out of the view state machine if we need to
-		//force a refresh (after reseeding node pool). We have a hardcoded limit of only
-		//allowing 100 of these refreshes per call
-		var refreshed = false;
-		for (var i = 0; i < 100; i++)
+		while (true)
 		{
-			if (DepletedRetries(startedOn, attemptedNodes))
-				yield break;
-
-			foreach (var node in _nodePool.CreateView(auditor))
+			if (attempt.View is null)
 			{
-				if (DepletedRetries(startedOn, attemptedNodes))
-					break;
+				// A reseed (after a sniff) makes the walk start again from a fresh view. We allow only 100 of these per
+				// call, and they are still bound to the overall max retry count and timeout.
+				if (attempt.Views >= 100 || DepletedRetries(startedOn, attempt.AttemptedNodes))
+					return false;
 
-				if (!_nodePredicate(node))
-					continue;
-
-				yield return node;
-
-				if (!Refresh)
-					continue;
-
-				Refresh = false;
-				refreshed = true;
-				break;
+				attempt.Views++;
+				attempt.View = _nodePool.CreateView(auditor).GetEnumerator();
 			}
-			//unless a refresh was requested we will not iterate over more then a single view.
-			//keep in mind refreshes are also still bound to overall maxretry count/timeout.
-			if (!refreshed)
-				break;
+			else if (attempt.RefreshRequested)
+			{
+				// A sniff during the last node's turn reseeded the pool.
+				attempt.RefreshRequested = false;
+				attempt.EndView();
+				continue;
+			}
+
+			// The budget is read from the request's own state at every step.
+			if (!attempt.View.MoveNext() || DepletedRetries(startedOn, attempt.AttemptedNodes))
+			{
+				// Unless a refresh was requested we do not walk more than a single view.
+				attempt.EndView();
+				return false;
+			}
+
+			var node = attempt.View.Current;
+			if (!_nodePredicate(node))
+				continue;
+
+			attempt.Current = node;
+			return true;
 		}
 	}
 
@@ -445,18 +456,23 @@ public class RequestPipeline
 				audit.Event = PingFailure;
 				audit.Exception = e;
 			}
+			// Bad credentials will not be better on the next node: let it through as it is (it is not recoverable), as
+			// PipelineFailure.BadAuthentication promises, instead of wrapping it as a ping failure that moves on to the next node.
+			if (pipelineException is { FailureReason: PipelineFailure.BadAuthentication })
+				throw;
+
 			throw new PipelineException(PipelineFailure.PingFailure, e) { Response = response };
 		}
 	}
 
 	/// Discover the products network topology to yield all available nodes
-	public void Sniff(Auditor? auditor) => SniffCoreAsync(false, auditor).EnsureCompleted();
+	public void Sniff(Auditor? auditor, RequestAttempt? attempt = null) => SniffCoreAsync(false, auditor, attempt).EnsureCompleted();
 
 	/// Discover the products network topology to yield all available nodes
-	public Task SniffAsync(Auditor? auditor, CancellationToken cancellationToken = default)
-		=> SniffCoreAsync(true, auditor, cancellationToken).AsTask();
+	public Task SniffAsync(Auditor? auditor, RequestAttempt? attempt = null, CancellationToken cancellationToken = default)
+		=> SniffCoreAsync(true, auditor, attempt, cancellationToken).AsTask();
 
-	private async ValueTask SniffCoreAsync(bool isAsync, Auditor? auditor, CancellationToken cancellationToken = default)
+	private async ValueTask SniffCoreAsync(bool isAsync, Auditor? auditor, RequestAttempt? attempt, CancellationToken cancellationToken = default)
 	{
 		if (!_productRegistration.SupportsSniff)
 			return;
@@ -489,66 +505,73 @@ public class RequestPipeline
 				}
 
 				_nodePool.Reseed(result.Item2);
-				Refresh = true;
+				if (attempt is not null)
+					attempt.RefreshRequested = true;
 
 				return;
-			}
-			catch (Exception e)
-			{
-				if (audit is not null)
-				{
-					audit.Event = SniffFailure;
-					audit.Exception = e;
 				}
-				exceptions.Add(e);
-			}
+				catch (Exception e)
+				{
+					if (audit is not null)
+					{
+						audit.Event = SniffFailure;
+						audit.Exception = e;
+					}
+					exceptions.Add(e);
 
-			throw new PipelineException(PipelineFailure.SniffFailure, exceptions.AsAggregateOrFirst());
-		}
-	}
+					// Bad credentials will not get better on the next node.
+					if (e is PipelineException { FailureReason: PipelineFailure.BadAuthentication })
+						break;
+				}
+				}
+
+				// Only give up once every node has had its chance.
+				if (exceptions.Count > 0)
+					throw new PipelineException(PipelineFailure.SniffFailure, exceptions.AsAggregateOrFirst());
+				}
 
 	/// sniff the topology when a connection failure happens
-	public void SniffOnConnectionFailure(Auditor? auditor)
+	public void SniffOnConnectionFailure(Auditor? auditor, RequestAttempt? attempt = null)
 	{
 		if (!SniffsOnConnectionFailure)
 			return;
 
 		using (auditor?.Add(SniffOnFail, _dateTimeProvider))
-			Sniff(auditor);
+			Sniff(auditor, attempt);
 	}
 
 	/// sniff the topology when a connection failure happens
-	public async Task SniffOnConnectionFailureAsync(Auditor? auditor, CancellationToken cancellationToken)
+	public async Task SniffOnConnectionFailureAsync(Auditor? auditor, RequestAttempt? attempt, CancellationToken cancellationToken)
 	{
 		if (!SniffsOnConnectionFailure)
 			return;
 
 		using (auditor?.Add(SniffOnFail, _dateTimeProvider))
-			await SniffAsync(auditor, cancellationToken).ConfigureAwait(false);
+			await SniffAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// sniff the topology after a set period to ensure it's up to date
-	public void SniffOnStaleCluster(Auditor? auditor)
+	public void SniffOnStaleCluster(Auditor? auditor, RequestAttempt? attempt = null)
 	{
 		if (!StaleClusterState)
 			return;
 
 		using (auditor?.Add(AuditEvent.SniffOnStaleCluster, _dateTimeProvider))
 		{
-			Sniff(auditor);
+			Sniff(auditor, attempt);
 			_nodePool.MarkAsSniffed();
 		}
 	}
 
 	/// sniff the topology after a set period to ensure its up to date
-	public async Task SniffOnStaleClusterAsync(Auditor? auditor, CancellationToken cancellationToken)
+	public async Task SniffOnStaleClusterAsync(Auditor? auditor, RequestAttempt? attempt, CancellationToken cancellationToken)
 	{
 		if (!StaleClusterState)
 			return;
 
 		using (auditor?.Add(AuditEvent.SniffOnStaleCluster, _dateTimeProvider))
 		{
-			await SniffAsync(auditor, cancellationToken).ConfigureAwait(false);
+			await SniffAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
 			_nodePool.MarkAsSniffed();
 		}
 	}

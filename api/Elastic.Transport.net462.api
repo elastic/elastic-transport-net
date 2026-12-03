@@ -1,7 +1,7 @@
 assembly Elastic.Transport
 using System: Action, Action<,>, Action<>, CLSCompliantAttribute, Exception, Func<,,,,>, Func<,,,>, Func<,,>, Func<,>, ObsoleteAttribute, Random, Tuple<,>, Type, Uri
 using struct System: DateTime, DateTimeOffset, Guid, ReadOnlySpan<>, TimeSpan, TypeCode
-using interface System: IComparable, IComparable<>, IConvertible, ICustomFormatter, IDisposable, IEquatable<>, IFormatProvider, IObserver<>
+using interface System: IConvertible, ICustomFormatter, IDisposable, IEquatable<>, IFormatProvider, IObserver<>
 using interface System.Collections: IEnumerable
 using System.Collections.Generic: Dictionary<,>, IEnumerator<>, IReadOnlyDictionary<,>, IReadOnlyList<>, List<>
 using struct System.Collections.Generic: KeyValuePair<,>
@@ -98,6 +98,7 @@ namespace Elastic.Transport
     int KeepAliveInterval { get; }
     int KeepAliveTime { get; }
     int MaxRetries { get; }
+    TimeSpan MaxRetryTimeout { get; }
     MemoryStreamFactory MemoryStreamFactory { get; }
     MetaHeaderProvider? MetaHeaderProvider { get; }
     string? OpaqueId { get; }
@@ -163,13 +164,11 @@ namespace Elastic.Transport
     override MemoryStream Create(byte[] bytes)
 
   sealed class DefaultMetaHeaderProducer : MetaHeaderProducer
-    DefaultMetaHeaderProducer(VersionInfo versionInfo, string serviceIdentifier)
     DefaultMetaHeaderProducer(Type clientType, string serviceIdentifier)
     override string HeaderName { get; }
     override string? ProduceHeaderValue(BoundConfiguration boundConfiguration, bool isAsync)
 
   sealed class DefaultMetaHeaderProvider : MetaHeaderProvider
-    DefaultMetaHeaderProvider(VersionInfo versionInfo, string serviceIdentifier)
     DefaultMetaHeaderProvider(Type clientType, string serviceIdentifier)
     override MetaHeaderProducer[] Producers { get; }
 
@@ -437,7 +436,6 @@ namespace Elastic.Transport
     Func<Node, bool>? NodePredicate { get; }
     Action<BoundConfiguration>? OnConfigurationBound { get; }
     Action<ApiCallDetails>? OnRequestCompleted { get; }
-    RequestPipelineFactory? PipelineProvider { get; }
     bool PrettyJson { get; }
     ProductRegistration ProductRegistration { get; }
     string? ProxyAddress { get; }
@@ -485,7 +483,6 @@ namespace Elastic.Transport
     abstract MemoryStream Create(byte[] bytes)
 
   sealed class MetaDataHeader
-    MetaDataHeader(VersionInfo version, string serviceIdentifier, bool isAsync)
     string ClientVersion { get; }
     string RuntimeVersion { get; }
     string ServiceIdentifier { get; }
@@ -508,7 +505,7 @@ namespace Elastic.Transport
     IReadOnlyCollection<string> Features { get; set; }
     string? Id { get; }
     bool IsAlive { get; }
-    bool IsResurrected { get; set; }
+    bool IsResurrected { get; }
     string? Name { get; set; }
     IReadOnlyDictionary<string, object> Settings { get; set; }
     Uri Uri { get; }
@@ -590,15 +587,26 @@ namespace Elastic.Transport
 
   sealed class RecyclableMemoryStreamFactory : MemoryStreamFactory
     RecyclableMemoryStreamFactory()
+    RecyclableMemoryStreamFactory(int blockSize, long maximumFreeBytes)
+    RecyclableMemoryStreamFactory(int blockSize)
+    const long DefaultMaximumFreeBytes = 52428800L
     static RecyclableMemoryStreamFactory Default { get; }
     override MemoryStream Create()
     override MemoryStream Create(byte[] bytes, int index, int count)
     override MemoryStream Create(byte[] bytes)
 
-  sealed class ReflectionVersionInfo : VersionInfo
+  sealed class ReflectionVersionInfo
     static readonly string TransportVersion
+    bool IsPrerelease { get; }
+    int Major { get; }
+    string? Metadata { get; }
+    int Minor { get; }
+    int Patch { get; }
+    string? Prerelease { get; }
     static ReflectionVersionInfo Create<T>()
     static ReflectionVersionInfo Create(Type type)
+    string ToMetadataHeaderValue()
+    override string ToString()
 
   record RequestConfiguration : IRequestConfiguration, IEquatable<RequestConfiguration>
     RequestConfiguration()
@@ -700,31 +708,6 @@ namespace Elastic.Transport
     protected TOut? Q<TOut>(string name)
     void SetQueryString(string name, object? value)
 
-  class RequestPipeline
-    void AuditCancellationRequested(Auditor? auditor)
-    void BadResponse<TResponse>(ref TResponse? response, ApiCallDetails? callDetails, Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, TransportException exception, IReadOnlyCollection<Audit>? auditTrail) where TResponse : TransportResponse, new()
-    TResponse CallProductEndpoint<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Auditor? auditor) where TResponse : TransportResponse, new()
-    Task<TResponse> CallProductEndpointAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Auditor? auditor, CancellationToken cancellationToken = default) where TResponse : TransportResponse, new()
-    TransportException? CreateClientException<TResponse>(TResponse? response, ApiCallDetails? callDetails, Endpoint endpoint, Auditor? auditor, DateTimeOffset startedOn, int attemptedNodes, List<PipelineException>? seenExceptions) where TResponse : TransportResponse, new()
-    void FirstPoolUsage(SemaphoreSlim semaphore, Auditor? auditor)
-    Task FirstPoolUsageAsync(SemaphoreSlim semaphore, Auditor? auditor, CancellationToken cancellationToken)
-    void MarkAlive(Node node)
-    void MarkDead(Node node)
-    IEnumerable<Node> NextNode(DateTimeOffset startedOn, int attemptedNodes, Auditor? auditor)
-    void Ping(Node node, Auditor? auditor)
-    Task PingAsync(Node node, Auditor? auditor, CancellationToken cancellationToken = default)
-    void Sniff(Auditor? auditor)
-    Task SniffAsync(Auditor? auditor, CancellationToken cancellationToken = default)
-    void SniffOnConnectionFailure(Auditor? auditor)
-    Task SniffOnConnectionFailureAsync(Auditor? auditor, CancellationToken cancellationToken)
-    void SniffOnStaleCluster(Auditor? auditor)
-    Task SniffOnStaleClusterAsync(Auditor? auditor, CancellationToken cancellationToken)
-    void ThrowNoNodesAttempted(Endpoint endpoint, Auditor? auditor, List<PipelineException>? seenExceptions)
-    bool TryGetSingleNode(out Node? node)
-
-  abstract class RequestPipelineFactory
-    abstract RequestPipeline Create(BoundConfiguration boundConfiguration)
-
   abstract class ResponseFactory
     protected ResponseFactory()
     abstract TResponse Create<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Exception? ex, int? statusCode, Dictionary<string, IEnumerable<string>>? headers, Stream? responseStream, string? contentType, long contentLength, IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats, IReadOnlyDictionary<TcpState, int>? tcpStats) where TResponse : TransportResponse, new()
@@ -769,7 +752,6 @@ namespace Elastic.Transport
     override IReadOnlyCollection<Node> Nodes { get; }
     override bool SupportsPinging { get; }
     override bool SupportsReseeding { get; }
-    override IEnumerable<Node> CreateView(Auditor? auditor)
     protected override void Dispose(bool disposing)
     override void Reseed(IEnumerable<Node> nodes)
 
@@ -899,7 +881,6 @@ namespace Elastic.Transport
     string? OpaqueId { get; init; }
     bool? ParseAllHeaders { get; init; }
     TimeSpan? PingTimeout { get; init; }
-    RequestPipelineFactory PipelineProvider { get; init; }
     bool PrettyJson { get; init; }
     ProductRegistration ProductRegistration { get; }
     string? ProxyAddress { get; init; }
@@ -980,7 +961,6 @@ namespace Elastic.Transport
     T OnRequestCompleted(Action<ApiCallDetails> handler)
     virtual T ParseAllHeaders(bool b = true)
     T PingTimeout(TimeSpan timeout)
-    T PipelineProvider(RequestPipelineFactory provider)
     virtual T PrettyJson(bool b = true)
     T Proxy(Uri proxyAddress, string username, string password)
     T Proxy(Uri proxyAddress)
@@ -1089,17 +1069,6 @@ namespace Elastic.Transport
     static UserAgent Create(string fullUserAgentString)
     override string ToString()
 
-  abstract class VersionInfo
-    protected VersionInfo(SemVersion version)
-    bool IsPrerelease { get; }
-    int Major { get; }
-    string? Metadata { get; }
-    int Minor { get; }
-    int Patch { get; }
-    string? Prerelease { get; }
-    string ToMetadataHeaderValue()
-    override string ToString()
-
   sealed class VoidResponse : TransportResponse<VoidResponse.VoidBody>
     VoidResponse()
     static VoidResponse Default { get; }
@@ -1125,13 +1094,19 @@ namespace Elastic.Transport.Diagnostics
     protected TypedDiagnosticObserver(Action<KeyValuePair<string, TOnNextStart>> onNextStart, Action<KeyValuePair<string, TOnNextEnd>> onNextEnd, Action<Exception>? onError = null, Action? onCompleted = null)
 
 namespace Elastic.Transport.Diagnostics.Auditing
-  sealed class Audit
+  sealed record Audit : IEquatable<Audit>
     DateTimeOffset Ended { get; }
     AuditEvent Event { get; }
     Exception? Exception { get; }
     Node? Node { get; }
     DateTimeOffset Started { get; }
+    Audit <Clone>$()
+    bool Equals(Audit? other)
+    override bool Equals(object? obj)
+    override int GetHashCode()
     override string ToString()
+    static bool operator ==(Audit? left, Audit? right)
+    static bool operator !=(Audit? left, Audit? right)
 
   enum AuditEvent
     SniffOnStartup = 0
@@ -1159,31 +1134,6 @@ namespace Elastic.Transport.Diagnostics.Auditing
     IEnumerator<Audit> GetEnumerator()
 
 namespace Elastic.Transport.Extensions
-  sealed class SemVersion : IEquatable<SemVersion>, IComparable<SemVersion>, IComparable
-    SemVersion(int major, int minor, int patch, string? prerelease, string? metadata)
-    SemVersion(int major, int minor, int patch, string? prerelease)
-    SemVersion(int major, int minor, int patch)
-    int Major { get; }
-    string Metadata { get; }
-    int Minor { get; }
-    int Patch { get; }
-    string Prerelease { get; }
-    int CompareByPrecedence(SemVersion? other)
-    int CompareTo(SemVersion? other)
-    int CompareTo(object? obj)
-    bool Equals(SemVersion? other)
-    override bool Equals(object? obj)
-    override int GetHashCode()
-    override string ToString()
-    static bool TryParse(string input, [NotNullWhen(true)] out SemVersion? version)
-    SemVersion Update(int? major = default, int? minor = default, int? patch = default, string? prerelease = null, string? metadata = null)
-    static bool operator ==(SemVersion left, SemVersion right)
-    static bool operator >(SemVersion left, SemVersion right)
-    static bool operator >=(SemVersion left, SemVersion right)
-    static bool operator !=(SemVersion left, SemVersion right)
-    static bool operator <(SemVersion left, SemVersion right)
-    static bool operator <=(SemVersion left, SemVersion right)
-
   static class TransportSerializerExtensions
     static T? Deserialize<T>(this Serializer serializer, ReadOnlySpan<byte> span, MemoryStreamFactory? memoryStreamFactory = null)
     static object? Deserialize(this Serializer serializer, ReadOnlySpan<byte> span, Type type, MemoryStreamFactory? memoryStreamFactory = null)
