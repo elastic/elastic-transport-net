@@ -6,8 +6,7 @@ using System;
 using System.IO;
 using System.Text;
 using Elastic.Transport.Extensions;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -22,7 +21,7 @@ public class ReadOnlyStreamsTests
 		return copy.ToArray();
 	}
 
-	[Fact]
+	[Test]
 	public void BytesAreReadAsTheyAre()
 	{
 		var bytes = new byte[] { 1, 2, 3, 250, 255 };
@@ -32,7 +31,7 @@ public class ReadOnlyStreamsTests
 		_ = ReadAll(stream).Should().Equal(bytes);
 	}
 
-	[Fact]
+	[Test]
 	public void AStringIsReadAsUtf8WhateverItsCharacters()
 	{
 		// Multi-byte characters and a surrogate pair: a stream that encodes as it reads must not split or mangle them.
@@ -43,7 +42,7 @@ public class ReadOnlyStreamsTests
 		_ = ReadAll(stream).Should().Equal(Encoding.UTF8.GetBytes(text));
 	}
 
-	[Fact]
+	[Test]
 	public void ASpanOfCharactersIsReadAsUtf8()
 	{
 		const string text = "{\"a\":\"é😀\"}";
@@ -53,7 +52,7 @@ public class ReadOnlyStreamsTests
 		_ = ReadAll(stream).Should().Equal(Encoding.UTF8.GetBytes(text));
 	}
 
-	[Fact]
+	[Test]
 	public void ALongStringSpanningManyReadsArrivesWhole()
 	{
 		var text = "{\"v\":\"" + string.Concat(System.Linq.Enumerable.Repeat("é😀x", 20_000)) + "\"}";
@@ -64,7 +63,7 @@ public class ReadOnlyStreamsTests
 	}
 
 #if NET11_0_OR_GREATER
-	[Fact]
+	[Test]
 	public void OnNet11TheBuiltInStreamsAreUsedAndTheFactoryIsNotAsked()
 	{
 		var factory = new CountingFactory();
@@ -77,7 +76,7 @@ public class ReadOnlyStreamsTests
 		_ = factory.Created.Should().Be(0, "wrapping data we hold needs no pooled copy");
 	}
 #else
-	[Fact]
+	[Test]
 	public void BeforeNet11TheFactoryIsStillUsed()
 	{
 		var factory = new CountingFactory();

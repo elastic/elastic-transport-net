@@ -8,8 +8,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Responses.Json;
 
@@ -17,7 +16,7 @@ public class JsonResponseTests
 {
 	// --- Builder tests ---
 
-	[Fact]
+	[Test]
 	public async Task BuilderJsonContent()
 	{
 		IResponseBuilder sut = new JsonResponseBuilder();
@@ -38,7 +37,7 @@ public class JsonResponseTests
 		result.Get<string>("_index").Should().Be("my-index");
 	}
 
-	[Fact]
+	[Test]
 	public async Task BuilderNonJsonContent()
 	{
 		IResponseBuilder sut = new JsonResponseBuilder();
@@ -58,10 +57,10 @@ public class JsonResponseTests
 		result.Get<string>("body").Should().Be("This is not JSON");
 	}
 
-	[Theory]
-	[InlineData("application/vnd.elasticsearch+json")]
-	[InlineData("application/vnd.elasticsearch+json;compatible-with=8")]
-	[InlineData("application/vnd.elasticsearch+json; compatible-with=8")]
+	[Test]
+	[Arguments("application/vnd.elasticsearch+json")]
+	[Arguments("application/vnd.elasticsearch+json;compatible-with=8")]
+	[Arguments("application/vnd.elasticsearch+json; compatible-with=8")]
 	public async Task BuilderElasticsearchVendorJsonContentType(string vendorContentType)
 	{
 		IResponseBuilder sut = new JsonResponseBuilder();
@@ -81,9 +80,9 @@ public class JsonResponseTests
 		result.Get<string>("task").Should().Be("abc123:1");
 	}
 
-	[Theory]
-	[InlineData("application/vnd.elasticsearch+x-ndjson")]
-	[InlineData("application/vnd.elasticsearch+vnd.mapbox-vector-tile")]
+	[Test]
+	[Arguments("application/vnd.elasticsearch+x-ndjson")]
+	[Arguments("application/vnd.elasticsearch+vnd.mapbox-vector-tile")]
 	public async Task BuilderElasticsearchVendorNonJsonContentType(string vendorContentType)
 	{
 		IResponseBuilder sut = new JsonResponseBuilder();
@@ -100,7 +99,7 @@ public class JsonResponseTests
 
 	// --- Direct DOM access ---
 
-	[Fact]
+	[Test]
 	public void DirectDomAccess()
 	{
 		var node = JsonNode.Parse("""{"hits":{"total":42}}""");
@@ -109,7 +108,7 @@ public class JsonResponseTests
 		response.Body["hits"]["total"].GetValue<int>().Should().Be(42);
 	}
 
-	[Fact]
+	[Test]
 	public void DirectDomAccessArray()
 	{
 		var node = JsonNode.Parse("""{"items":["a","b","c"]}""");
@@ -121,49 +120,49 @@ public class JsonResponseTests
 
 	// --- Get<T> path traversal ---
 
-	[Fact]
+	[Test]
 	public void FlatString()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"name":"hello"}"""));
 		response.Get<string>("name").Should().Be("hello");
 	}
 
-	[Fact]
+	[Test]
 	public void FlatInt()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"count":42}"""));
 		response.Get<int>("count").Should().Be(42);
 	}
 
-	[Fact]
+	[Test]
 	public void FlatLong()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"big":9999999999}"""));
 		response.Get<long>("big").Should().Be(9999999999L);
 	}
 
-	[Fact]
+	[Test]
 	public void FlatDouble()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"pi":3.14}"""));
 		response.Get<double>("pi").Should().BeApproximately(3.14, 0.001);
 	}
 
-	[Fact]
+	[Test]
 	public void FlatBool()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"flag":true}"""));
 		response.Get<bool>("flag").Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void NestedPath()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"a":{"b":{"c":"deep"}}}"""));
 		response.Get<string>("a.b.c").Should().Be("deep");
 	}
 
-	[Fact]
+	[Test]
 	public void ArrayByNumericIndex()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"items":[10,20,30]}"""));
@@ -171,7 +170,7 @@ public class JsonResponseTests
 		response.Get<int>("items.2").Should().Be(30);
 	}
 
-	[Fact]
+	[Test]
 	public void ArrayOfObjectsByIndex()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"hits":[{"name":"a"},{"name":"b"}]}"""));
@@ -179,7 +178,7 @@ public class JsonResponseTests
 		response.Get<string>("hits.1.name").Should().Be("b");
 	}
 
-	[Fact]
+	[Test]
 	public void BracketIndex()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"items":[10,20,30]}"""));
@@ -187,35 +186,35 @@ public class JsonResponseTests
 		response.Get<int>("items.[2]").Should().Be(30);
 	}
 
-	[Fact]
+	[Test]
 	public void BracketFirst()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"items":["a","b","c"]}"""));
 		response.Get<string>("items.[first()]").Should().Be("a");
 	}
 
-	[Fact]
+	[Test]
 	public void UnderscoreFirst()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"items":["a","b","c"]}"""));
 		response.Get<string>("items._first_").Should().Be("a");
 	}
 
-	[Fact]
+	[Test]
 	public void BracketLast()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"items":["a","b","c"]}"""));
 		response.Get<string>("items.[last()]").Should().Be("c");
 	}
 
-	[Fact]
+	[Test]
 	public void UnderscoreLast()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"items":["a","b","c"]}"""));
 		response.Get<string>("items._last_").Should().Be("c");
 	}
 
-	[Fact]
+	[Test]
 	public void DeepNestedWithArrays()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"hits":{"hits":[{"_source":{"name":"first"}},{"_source":{"name":"second"}}]}}"""));
@@ -223,41 +222,41 @@ public class JsonResponseTests
 		response.Get<string>("hits.hits.[last()]._source.name").Should().Be("second");
 	}
 
-	[Fact]
+	[Test]
 	public void ArbitraryKeyTraversesIntoFirstKey()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"data":{"some_key":{"value":1}}}"""));
 		response.Get<int>("data._arbitrary_key_.value").Should().Be(1);
 	}
 
-	[Fact]
+	[Test]
 	public void ArbitraryKeyReturnsKeyName()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"data":{"first_key":"v1","second_key":"v2"}}"""));
 		response.Get<string>("data._arbitrary_key_").Should().NotBeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void MissingPath() =>
 		new JsonResponse(JsonNode.Parse("""{"a":1}""")).Get<string>("b").Should().BeNull();
 
-	[Fact]
+	[Test]
 	public void NullPath() =>
 		new JsonResponse(JsonNode.Parse("""{"a":1}""")).Get<string>(null).Should().BeNull();
 
-	[Fact]
+	[Test]
 	public void NullBody() =>
 		new JsonResponse(null).Get<string>("a").Should().BeNull();
 
-	[Fact]
+	[Test]
 	public void OutOfBoundsIndex() =>
 		new JsonResponse(JsonNode.Parse("""{"items":[1]}""")).Get<int>("items.99").Should().Be(0);
 
-	[Fact]
+	[Test]
 	public void NumberAsString() =>
 		new JsonResponse(JsonNode.Parse("""{"v":42}""")).Get<string>("v").Should().Be("42");
 
-	[Fact]
+	[Test]
 	public void DateTimeParsing()
 	{
 		var response = new JsonResponse(JsonNode.Parse("""{"d":"2024-01-15T10:30:00Z"}"""));

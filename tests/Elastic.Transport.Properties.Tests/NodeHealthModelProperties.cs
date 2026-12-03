@@ -5,8 +5,7 @@
 using System;
 using System.Linq;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -40,7 +39,7 @@ public class NodeHealthModelProperties
 		};
 	}
 
-	[Fact]
+	[Test]
 	public void ANodeMatchesTheModelAfterEveryOperation() =>
 		Gen.Enum<Op>().Array[0, 40].Sample(ops =>
 		{
@@ -68,7 +67,7 @@ public class NodeHealthModelProperties
 			}
 		}, iter: 1000);
 
-	[Fact]
+	[Test]
 	public void ACloneIsAnIndependentNodeInTheSameState() =>
 		Gen.Enum<Op>().Array[0, 20].Sample(ops =>
 		{

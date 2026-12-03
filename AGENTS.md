@@ -17,7 +17,7 @@ then `mise run <task>`. `mise tasks ls` lists them. Each task runs one target of
 ## Rules that bite
 
 - **Public API changes** need `mise run api` and the PublicApi snapshot accepted
-  (`SNAPSHOT_ACCEPT=1 dotnet test tests/Elastic.Transport.PublicApi.Tests -c Release`). CI compares each pull request with its base
+  (`SNAPSHOT_ACCEPT=1 dotnet test --project tests/Elastic.Transport.PublicApi.Tests -c Release`). CI compares each pull request with its base
   and with the latest release on nuget.org (the `assembly-differ` check) and fails on a breaking change unless the
   `breaking-allowed` label is on the pull request.
 - **Warnings are errors**, and `Elastic.Transport` and `Elastic.Transport.VirtualizedCluster` must document every public member (`CS1591`).

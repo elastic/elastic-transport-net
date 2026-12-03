@@ -5,8 +5,7 @@
 using System.Linq;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.VirtualizedCluster;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -16,11 +15,11 @@ namespace Elastic.Transport.Tests;
 /// </summary>
 public class PreBoundConfigurationTests
 {
-	[Fact]
+	[Test]
 	public void ABoundConfigurationIsARequestConfiguration() =>
 		_ = typeof(IRequestConfiguration).IsAssignableFrom(typeof(BoundConfiguration)).Should().BeTrue();
 
-	[Fact]
+	[Test]
 	public void APreBoundConfigurationIsHonouredOnEveryCall()
 	{
 		var cluster = Virtual.Elasticsearch.Bootstrap(3)

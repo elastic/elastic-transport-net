@@ -6,21 +6,21 @@ using System.Buffers;
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Pipes.IntegrationTests;
 
 /// <summary>
 /// Tests for <see cref="PipeResponse"/> which exposes the response body as a <see cref="PipeReader"/>.
 /// </summary>
-public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
+[ClassDataSource<MockElasticsearchServer>(Shared = SharedType.PerClass)]
+public class PipeResponseTests
 {
 	private readonly MockElasticsearchServer _server;
 
 	public PipeResponseTests(MockElasticsearchServer server) => _server = server;
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseDeserializesFromPipeReader()
 	{
 		// Act
@@ -41,7 +41,7 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		document.GetProperty("_source").GetProperty("title").GetString().Should().Be("Document 123");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseWorksWithSearchEndpoint()
 	{
 		// Act
@@ -62,7 +62,7 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		hits.GetArrayLength().Should().Be(2);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseCopyToAsyncWritesToPipeWriter()
 	{
 		// Arrange
@@ -94,7 +94,7 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		document.GetProperty("_id").GetString().Should().Be("456");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseHandlesLargeResponse()
 	{
 		// Act
@@ -111,7 +111,7 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		array[99].GetProperty("id").GetInt32().Should().Be(99);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseHandlesChunkedResponse()
 	{
 		// Act
@@ -127,7 +127,7 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		document.GetProperty("message").GetString().Should().Be("Hello from chunked response");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseCopyToAsyncWorksWithMultipleReads()
 	{
 		// Arrange - Use a large response that requires multiple reads
@@ -168,7 +168,7 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		array.Should().HaveCount(100);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseDisposeCompletesReader()
 	{
 		// Act
@@ -183,10 +183,10 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		await response.DisposeAsync();
 
 		// Assert - After dispose, reading should throw as the reader is completed
-		await Assert.ThrowsAsync<InvalidOperationException>(async () => await body.ReadAsync());
+		await FluentActions.Awaiting(async () => await body.ReadAsync()).Should().ThrowExactlyAsync<InvalidOperationException>();
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseContentTypeIsSet()
 	{
 		// Act
@@ -198,7 +198,7 @@ public class PipeResponseTests : IClassFixture<MockElasticsearchServer>
 		response.ContentType.Should().Be("application/json");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeResponseWithPostRequest()
 	{
 		// Arrange

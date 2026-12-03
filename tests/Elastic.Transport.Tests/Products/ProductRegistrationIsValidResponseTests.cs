@@ -4,30 +4,29 @@
 
 using Elastic.Transport.Products;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Products;
 
 public class ProductRegistrationIsValidResponseTests
 {
-	[Fact]
+	[Test]
 	public void DefaultRegistrationReturnsFalseForNullDetails() =>
 		DefaultProductRegistration.Default.IsValidResponse(null).Should().BeFalse();
 
-	[Fact]
+	[Test]
 	public void DefaultRegistrationReturnsTrueForSuccessAndExpectedContentType() =>
 		DefaultProductRegistration.Default
 			.IsValidResponse(MakeDetails(200, hasSuccess: true))
 			.Should().BeTrue();
 
-	[Fact]
+	[Test]
 	public void DefaultRegistrationReturnsFalseForNonSuccess() =>
 		DefaultProductRegistration.Default
 			.IsValidResponse(MakeDetails(404, hasSuccess: false))
 			.Should().BeFalse();
 
-	[Fact]
+	[Test]
 	public void DefaultRegistrationReturnsFalseForUnexpectedContentType()
 	{
 		var details = MakeDetails(200, hasSuccess: true);
@@ -35,13 +34,13 @@ public class ProductRegistrationIsValidResponseTests
 		DefaultProductRegistration.Default.IsValidResponse(details).Should().BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void ElasticsearchReturnsTrueFor404WithNoExtractedServerError() =>
 		ElasticsearchProductRegistration.Default
 			.IsValidResponse(MakeDetails(404, hasSuccess: false))
 			.Should().BeTrue();
 
-	[Fact]
+	[Test]
 	public void ElasticsearchReturnsFalseFor404WithExtractedServerError()
 	{
 		var details = MakeDetails(404, hasSuccess: false);
@@ -51,7 +50,7 @@ public class ProductRegistrationIsValidResponseTests
 		ElasticsearchProductRegistration.Default.IsValidResponse(details).Should().BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void ElasticsearchReturnsFalseFor500WithExtractedServerError()
 	{
 		var details = MakeDetails(500, hasSuccess: false);
@@ -61,13 +60,13 @@ public class ProductRegistrationIsValidResponseTests
 		ElasticsearchProductRegistration.Default.IsValidResponse(details).Should().BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void ElasticsearchReturnsTrueForSuccess() =>
 		ElasticsearchProductRegistration.Default
 			.IsValidResponse(MakeDetails(200, hasSuccess: true))
 			.Should().BeTrue();
 
-	[Fact]
+	[Test]
 	public void ElasticsearchReturnsFalseFor404WithUnexpectedContentType()
 	{
 		var details = MakeDetails(404, hasSuccess: false);

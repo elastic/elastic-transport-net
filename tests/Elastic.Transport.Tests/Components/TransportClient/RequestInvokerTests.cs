@@ -2,9 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Xunit;
 using System;
-using FluentAssertions;
+using AwesomeAssertions;
 using System.Threading.Tasks;
 using System.Threading;
 using System.Diagnostics;
@@ -17,7 +16,7 @@ namespace Elastic.Transport.Tests.Components.TransportClient
 {
 	public class RequestInvokerTests
 	{
-		[Fact]
+		[Test]
 		public void NoExceptionShouldBeThrownWhenHttpResponseDoesNotIncludeCloudHeaders()
 		{
 			// This test validates that if `ProductRegistration.ParseOpenTelemetryAttributesFromApiCallDetails` returns null,

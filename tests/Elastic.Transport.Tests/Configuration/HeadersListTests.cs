@@ -3,14 +3,13 @@
 // See the LICENSE file in the project root for more information
 
 using System.Linq;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Configuration;
 
 public class HeadersListTests
 {
-	[Fact]
+	[Test]
 	public void SupportsEnumerationWhenEmpty()
 	{
 		var sut = new HeadersList();
@@ -20,7 +19,7 @@ public class HeadersListTests
 		}
 	}
 
-	[Fact]
+	[Test]
 	public void CtorSkipsDuplicatesFromSingleEnumerable()
 	{
 		var sut = new HeadersList(["header-one", "header-two", "header-TWO"]);
@@ -30,7 +29,7 @@ public class HeadersListTests
 		_ = sut.Last().Should().Be("header-two");
 	}
 
-	[Fact]
+	[Test]
 	public void CtorSkipsDuplicatesFromSingleEnumerableAndSingleHeader()
 	{
 		var sut = new HeadersList(["header-one", "header-two"], "header-TWO");
@@ -40,7 +39,7 @@ public class HeadersListTests
 		_ = sut.Last().Should().Be("header-two");
 	}
 
-	[Fact]
+	[Test]
 	public void CtorSkipsDuplicatesFromTwoEnumerables()
 	{
 		var sut = new HeadersList(["header-ONE", "header-two"], ["header-one", "header-THREE", "HEADER-TWO"]);

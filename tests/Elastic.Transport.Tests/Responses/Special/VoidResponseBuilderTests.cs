@@ -5,8 +5,7 @@
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.VoidResponse;
 
 namespace Elastic.Transport.Tests.Responses.Special;
@@ -16,7 +15,7 @@ public class VoidResponseBuilderTests
 	private static readonly byte[] Data = Encoding.UTF8.GetBytes("{\"_index\":\"my-index\",\"_id\":\"pZqC6JIB9RdSpcF8-3lq\",\"_version\":1,\"result\"" +
 		":\"created\",\"_shards\":{\"total\":1,\"successful\":1,\"failed\":0},\"_seq_no\":2,\"_primary_term\":1}");
 
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponse()
 	{
 		IResponseBuilder sut = new VoidResponseBuilder();
@@ -33,7 +32,7 @@ public class VoidResponseBuilderTests
 		_ = result.Body.Should().BeOfType<VoidBody>();
 	}
 
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponseWhenDisableDirectStreaming()
 	{
 		IResponseBuilder sut = new VoidResponseBuilder();

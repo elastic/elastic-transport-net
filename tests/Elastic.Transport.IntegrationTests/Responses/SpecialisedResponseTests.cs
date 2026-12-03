@@ -10,12 +10,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.Tests.SharedComponents;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
-using Xunit;
 
 namespace Elastic.Transport.IntegrationTests.Responses;
 
+[ClassDataSource<TestServerFixture>(Shared = SharedType.PerAssembly)]
 public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServerTestsBase(instance)
 {
 	private const string Path = "/specialresponse";
@@ -118,7 +118,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		]
 		""";
 
-	[Fact]
+	[Test]
 	public async Task VoidResponseShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -132,7 +132,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<VoidResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<VoidResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -149,7 +149,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task DynamicResponseWhenContentIsJsonAndNotDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -164,7 +164,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var json = /*lang=json,strict*/ "{\"propertyOne\":\"value1\",\"propertyTwo\":100}";
 		var payload = new Payload { ResponseString = json, StatusCode = 200 };
 
-		var response = await transport.PostAsync<DynamicResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<DynamicResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -185,7 +185,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task DynamicResponseWhenContentIsNotJsonAndContentIsChunkedAndNotDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -201,7 +201,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain", IsChunked = true };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current.CancellationToken);
+		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response, stringValue);
 
@@ -221,7 +221,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task DynamicResponseWhenContentIsJsonAndDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -237,7 +237,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var json = /*lang=json,strict*/ "{\"propertyOne\":\"value1\",\"propertyTwo\":100}";
 		var payload = new Payload { ResponseString = json, StatusCode = 200 };
 
-		var response = await transport.PostAsync<DynamicResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<DynamicResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -258,7 +258,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task DynamicResponseWhenContentIsNotJsonAndNotDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -274,7 +274,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain" };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current.CancellationToken);
+		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response, stringValue);
 
@@ -294,7 +294,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task DynamicResponseWhenContentIsNotJsonAndDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -311,7 +311,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain" };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current.CancellationToken);
+		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -331,7 +331,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task BytesResponseWithoutDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -345,7 +345,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<BytesResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<BytesResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -365,7 +365,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task BytesResponseWithDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -380,7 +380,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<BytesResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<BytesResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -399,7 +399,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task StreamResponseWithoutDisableDirectStreamingBodyShouldBeSetNotDisposedAndReadable()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -413,7 +413,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<StreamResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<StreamResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		await ValidateAsync(memoryStreamFactory, response);
 
@@ -434,7 +434,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task StreamResponseWithDisableDirectStreamingBodyShouldBeSetNotDisposedAndReadable()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -448,7 +448,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
-		var response = await transport.PostAsync<StreamResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<StreamResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		await ValidateAsync(memoryStreamFactory, response);
 
@@ -475,7 +475,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task StringResponseWithoutDisableDirectStreamingMemoryStreamShouldBeDisposed()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -489,7 +489,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
-		var response = await transport.PostAsync<StringResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<StringResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -513,7 +513,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task StringResponseWithContentLongerThan1024WithoutDisableDirectStreamingBuildsExpectedResponseAndMemoryStreamIsDisposed()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -527,7 +527,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = LargeJson, StatusCode = 200 };
-		var response = await transport.PostAsync<StringResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<StringResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -551,7 +551,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task WhenInvalidJsonWithDisableDirectStreamingMemoryStreamShouldBeDisposed()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -566,7 +566,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = " " };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -589,7 +589,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task WhenInvalidJsonWithoutDisableDirectStreamingMemoryStreamShouldBeDisposed()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -603,7 +603,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = " " };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -626,7 +626,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task WhenNoContentMemoryStreamShouldBeDisposed()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -640,7 +640,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = "", StatusCode = 204 };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -663,7 +663,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task WhenNoContentWithDisableDirectStreamingMemoryStreamShouldBeDisposed()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
@@ -678,7 +678,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = "", StatusCode = 204 };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -703,7 +703,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task PlainTextWithoutCustomResponseBuilderWithDisableDirectStreamingMemoryStreamShouldBeDisposed()
 	{
 		const string expectedString = "test-value";
@@ -721,7 +721,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -745,7 +745,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task PlainTextWithoutCustomResponseBuilderWithoutDisableDirectStreamingMemoryStreamShouldBeDisposed()
 	{
 		const string expectedString = "test-value";
@@ -762,7 +762,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -783,7 +783,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task PlainTextWithoutCustomResponseBuilderWithoutDisableDirectStreamingAcceptingPlainTextMemoryStreamShouldBeDisposed()
 	{
 		const string expectedString = "test-value";
@@ -813,7 +813,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 				.WithInnerException<JsonException>();
 	}
 
-	[Fact]
+	[Test]
 	public async Task PlainTextWithoutCustomResponseBuilderWithoutDisableDirectStreamingWhenChunkedResponseMemoryStreamShouldBeDisposed()
 	{
 		const string expectedString = "test-value";
@@ -830,7 +830,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain", IsChunked = true };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		Validate(memoryStreamFactory, response);
 
@@ -851,7 +851,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task PlainTextWithCustomResponseBuilderWithDisableDirectStreamingMemoryStreamShouldBeDisposed()
 	{
 		const string expectedString = "test-value";
@@ -871,7 +871,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current.CancellationToken);
+		var response = await transport.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
 
 		_ = memoryStreamFactory.Created.Count.Should().Be(3);
 		foreach (var memoryStream in memoryStreamFactory.Created)
@@ -895,7 +895,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		_ = response.Value.Should().Be(expectedString);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PlainTextWithCustomResponseBuilderWithoutDisableDirectStreaming()
 	{
 		const string expectedString = "test-value";
@@ -915,7 +915,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current.CancellationToken);
+		var response = await transport.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
 
 		_ = memoryStreamFactory.Created.Count.Should().Be(1);
 		_ = response.ApiCallDetails.ResponseBodyInBytes.Should().BeNull();

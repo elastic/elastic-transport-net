@@ -3,18 +3,18 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Transport;
-using FluentAssertions;
-using Xunit;
-using Xunit.Abstractions;
+using AwesomeAssertions;
 using static Elastic.Transport.HttpMethod;
 
 namespace Elastic.Elasticsearch.IntegrationTests;
 
-public class SecurityClusterTests(SecurityCluster cluster, ITestOutputHelper output) : IntegrationTestBase<SecurityCluster>(cluster, output)
+[ClassDataSource<SecurityCluster>(Shared = SharedType.PerClass)]
+[NotInParallel]
+public class SecurityClusterTests(SecurityCluster cluster) : IntegrationTestBase<SecurityCluster>(cluster)
 {
 	private static readonly EndpointPath Root = new(GET, "/");
 
-	[Fact]
+	[Test]
 	public async Task AsyncRequestDoesNotThrow()
 	{
 		var response = await RequestHandler.RequestAsync<StringResponse>(Root);
@@ -22,7 +22,7 @@ public class SecurityClusterTests(SecurityCluster cluster, ITestOutputHelper out
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void SyncRequestDoesNotThrow()
 	{
 		var response = RequestHandler.Request<StringResponse>(Root);
@@ -30,7 +30,7 @@ public class SecurityClusterTests(SecurityCluster cluster, ITestOutputHelper out
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void SyncRequestDoesNotThrowOnBadAuth()
 	{
 		var response = RequestHandler.Request<StringResponse>(Root, null,

@@ -6,8 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -77,7 +76,7 @@ public class PipelineStateIsolationProperties
 		}
 	}
 
-	[Fact]
+	[Test]
 	public void EachRequestsWalkIsWhatItWouldBeAloneWhateverTheInterleaving() =>
 		Gen.Select(Gen.Int[2, 3], Gen.Select(Gen.Int[0, 2], Gen.Enum<Step>()).Array[0, 60]).Sample((requests, schedule) =>
 		{

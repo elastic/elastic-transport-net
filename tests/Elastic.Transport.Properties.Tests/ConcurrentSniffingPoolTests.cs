@@ -10,8 +10,7 @@ using CsCheck;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Components;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -71,7 +70,7 @@ public class ConcurrentSniffingPoolTests
 		return [.. trails];
 	}
 
-	[Fact]
+	[Test]
 	public void EveryRequestObeysTheRulesOfASingleRequestWhateverTheOthersDo() =>
 		Case.Generator.Sample(c =>
 		{

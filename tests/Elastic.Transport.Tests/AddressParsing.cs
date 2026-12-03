@@ -3,14 +3,13 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
 public class AddressParsing
 {
-	[Fact]
+	[Test]
 	public void IsMatched()
 	{
 		//based on examples from http://www.ietf.org/rfc/rfc2732.txt
@@ -42,7 +41,7 @@ public class AddressParsing
 		}
 	}
 
-	[Fact]
+	[Test]
 	public void FqdnIsReadCorrectly()
 	{
 		//based on examples from http://www.ietf.org/rfc/rfc2732.txt

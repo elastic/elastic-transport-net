@@ -5,8 +5,7 @@
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Pipes.IntegrationTests;
 
@@ -14,7 +13,8 @@ namespace Elastic.Transport.Pipes.IntegrationTests;
 /// Tests for <see cref="PostData.PipeReader"/> which reads from an existing <see cref="PipeReader"/>
 /// and forwards the data to the transport layer.
 /// </summary>
-public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
+[ClassDataSource<MockElasticsearchServer>(Shared = SharedType.PerClass)]
+public class PostDataPipeReaderTests
 {
 	private readonly MockElasticsearchServer _server;
 	private readonly ITransport _transport;
@@ -27,7 +27,7 @@ public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
 		_transport = new DistributedTransport(config);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeReaderForwardsDataToServer()
 	{
 		// Arrange - Create a Pipe and write data to it (simulating Request.BodyReader)
@@ -56,7 +56,7 @@ public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
 		responseDoc.GetProperty("content").GetString().Should().Be("Hello World");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeReaderForwardsLargeDataToServer()
 	{
 		// Arrange - Create a larger payload
@@ -85,7 +85,7 @@ public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
 		responseDoc.GetProperty("content").GetString().Should().HaveLength(10_000);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeReaderWorksWithIndexEndpoint()
 	{
 		// Arrange
@@ -112,7 +112,7 @@ public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
 		responseDoc.GetProperty("result").GetString().Should().Be("created");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeReaderWorksWithChunkedWrites()
 	{
 		// Arrange - Write data in chunks (simulating streaming request)
@@ -147,7 +147,7 @@ public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
 		responseDoc.GetProperty("content").GetString().Should().Be("Assembled from chunks");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeReaderWithDisableDirectStreamingCapturesBytes()
 	{
 		// Arrange
@@ -177,7 +177,7 @@ public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
 		response.ApiCallDetails.RequestBodyInBytes.Should().BeEquivalentTo(jsonBytes);
 	}
 
-	[Fact]
+	[Test]
 	public void PipeReaderThrowsOnNullPipeReader()
 	{
 		// Act & Assert
@@ -185,7 +185,7 @@ public class PostDataPipeReaderTests : IClassFixture<MockElasticsearchServer>
 		act.Should().Throw<ArgumentNullException>();
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeReaderStreamsLargeDataConcurrentlyWithTransport()
 	{
 		// Arrange - This test simulates a real ASP.NET Core scenario where

@@ -3,16 +3,16 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Transport;
-using FluentAssertions;
-using Xunit;
-using Xunit.Abstractions;
+using AwesomeAssertions;
 using static Elastic.Transport.HttpMethod;
 
 namespace Elastic.Elasticsearch.IntegrationTests;
 
-public class DefaultClusterTests(DefaultCluster cluster, ITestOutputHelper output) : IntegrationTestBase(cluster, output)
+[ClassDataSource<DefaultCluster>(Shared = SharedType.PerClass)]
+[NotInParallel]
+public class DefaultClusterTests(DefaultCluster cluster) : IntegrationTestBase(cluster)
 {
-	[Fact]
+	[Test]
 	public async Task AsyncRequestDoesNotThrow()
 	{
 		var response = await RequestHandler.RequestAsync<StringResponse>(GET, "/");
@@ -20,7 +20,7 @@ public class DefaultClusterTests(DefaultCluster cluster, ITestOutputHelper outpu
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void SyncRequestDoesNotThrow()
 	{
 		var response = RequestHandler.Request<StringResponse>(GET, "/");

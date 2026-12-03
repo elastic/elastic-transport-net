@@ -5,8 +5,7 @@
 using System;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 #if !NETFRAMEWORK
 using Soenneker.Utils.AutoBogus;
 #endif
@@ -15,7 +14,7 @@ namespace Elastic.Transport.Tests.Configuration;
 
 public class TransportConfigurationTests
 {
-	[Fact]
+	[Test]
 	public void CopiesAllDefaults()
 	{
 		var config = new TransportConfiguration();
@@ -24,7 +23,7 @@ public class TransportConfigurationTests
 		_ = config.Should().BeEquivalentTo(newConfig);
 	}
 
-	[Fact]
+	[Test]
 	public void SameDefaults()
 	{
 		ITransportConfiguration config = new TransportConfiguration();
@@ -38,7 +37,7 @@ public class TransportConfigurationTests
 	}
 
 #if !NETFRAMEWORK
-	[Fact]
+	[Test]
 	public void CopiesAllProperties()
 	{
 		var autoFaker = new AutoFaker<TransportConfiguration>();

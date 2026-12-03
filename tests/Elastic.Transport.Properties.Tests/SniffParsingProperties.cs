@@ -9,8 +9,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using CsCheck;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -88,7 +87,7 @@ public class SniffParsingProperties
 	// Distinct ids, as the API's are (they are the keys of the nodes object).
 	private static readonly Gen<NodeSpec[]> Specs = NodeSpec.Generator.Array[0, 6].Where(a => a.Select(n => n.Id).Distinct().Count() == a.Length);
 
-	[Fact]
+	[Test]
 	public void ASniffKeepsExactlyTheNodesThatServeHttpWithTheirAddressNameAndId() =>
 		Gen.Select(Specs, Gen.Bool).Sample((specs, ssl) =>
 		{
@@ -108,7 +107,7 @@ public class SniffParsingProperties
 			}
 		}, iter: 500);
 
-	[Fact]
+	[Test]
 	public void ANodesRolesBecomeItsFeatures() =>
 		Specs.Where(a => a.Any(n => n.Kept)).Sample(specs =>
 		{
@@ -122,7 +121,7 @@ public class SniffParsingProperties
 			}
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void ANodeWithNoAddressAtAllIsSkippedNotAnError() =>
 		Label.Sample(id =>
 		{

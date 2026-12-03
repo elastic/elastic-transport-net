@@ -8,9 +8,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.IntegrationTests.Plumbing.Stubs;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
-using Xunit;
 
 namespace Elastic.Transport.IntegrationTests.Http;
 
@@ -21,8 +20,7 @@ public class ChunkedController : ControllerBase
 	public Task<JsonElement> Post([FromBody] JsonElement body) => Task.FromResult(body);
 }
 
-public class NonParallel { }
-[CollectionDefinition(nameof(NonParallel), DisableParallelization = true)]
+[ClassDataSource<TestServerFixture>(Shared = SharedType.PerAssembly)]
 public class TransferEncodingChunkedTests(TestServerFixture instance) : AssemblyServerTestsBase(instance)
 {
 	private const string BodyString = /*lang=json,strict*/ "{\"query\":{\"match_all\":{}}}";
@@ -54,7 +52,7 @@ public class TransferEncodingChunkedTests(TestServerFixture instance) : Assembly
 	/// Setting HttpClientHandler.Proxy = null don't disable HttpClient automatic proxy detection.
 	/// It is disabled by setting Proxy to non-null value or by setting UseProxy = false.
 	/// </summary>
-	[Fact]
+	[Test]
 	public async Task HttpClientUseProxyShouldBeFalseWhenDisabledAutoProxyDetection()
 	{
 		var requestInvoker = new TrackingRequestInvoker();
@@ -69,7 +67,7 @@ public class TransferEncodingChunkedTests(TestServerFixture instance) : Assembly
 		_ = r.Body.Should().Be(BodyString);
 	}
 
-	[Fact]
+	[Test]
 	public async Task HttpClientUseProxyShouldBeTrueWhenEnabledAutoProxyDetection()
 	{
 		var requestInvoker = new TrackingRequestInvoker();
@@ -81,7 +79,7 @@ public class TransferEncodingChunkedTests(TestServerFixture instance) : Assembly
 		_ = requestInvoker.LastHttpClientHandler.UseProxy.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public async Task HttpClientUseTransferEncodingChunkedWhenTransferEncodingChunkedTrue()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -94,7 +92,7 @@ public class TransferEncodingChunkedTests(TestServerFixture instance) : Assembly
 		_ = await transport.PostAsync<StringResponse>(Path, Body, CancellationToken.None);
 	}
 
-	[Fact]
+	[Test]
 	public async Task HttpClientSetsContentLengthWhenTransferEncodingChunkedFalse()
 	{
 		var trackingRequestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -107,7 +105,7 @@ public class TransferEncodingChunkedTests(TestServerFixture instance) : Assembly
 		_ = await transport.PostAsync<StringResponse>(Path, Body, CancellationToken.None);
 	}
 
-	[Fact]
+	[Test]
 	public async Task HttpClientSetsContentLengthWhenTransferEncodingChunkedHttpCompression()
 	{
 		var trackingRequestInvoker = new TrackingRequestInvoker(responseMessage =>

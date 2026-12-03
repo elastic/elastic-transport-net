@@ -6,8 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -29,7 +28,7 @@ public class QueryStringProperties
 		return query.Split('&').Select(pair => pair.Split('=', 2)).ToDictionary(p => Uri.UnescapeDataString(p[0]), p => Uri.UnescapeDataString(p[1]));
 	}
 
-	[Fact]
+	[Test]
 	public void NamesAndValuesComeBackAsTheyWentWhateverCharactersTheyHold() =>
 		// Names are matched case-insensitively (the library holds them in a NameValueCollection), so two names that differ only in
 		// case are one parameter. Elasticsearch's are lower case, so this is a limit of the design, not a bug: keep names distinct.
@@ -46,7 +45,7 @@ public class QueryStringProperties
 			_ = Parse(path).Should().BeEquivalentTo(pairs);
 		}, iter: 1000);
 
-	[Fact]
+	[Test]
 	public void BooleansAndNumbersAreWrittenTheWayTheServerReadsThem() =>
 		Gen.Select(Name, Gen.Bool, Gen.Int).Sample((name, flag, number) =>
 		{
@@ -60,12 +59,12 @@ public class QueryStringProperties
 			_ = parsed[name + "-n"].Should().Be(number.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void WithNoParametersThePathIsReturnedUntouched() =>
 		Gen.Int[0x21, 0x7E].Select(i => (char)i).Array[0, 20].Select(c => new string(c)).Where(p => !p.Contains('?')).Sample(path =>
 			_ = new Parameters().CreatePathWithQueryStrings(path, Settings).Should().Be(path), iter: 300);
 
-	[Fact]
+	[Test]
 	public void ThePathItselfMayNeverCarryAQueryString() =>
 		Gen.Select(Name.Where(n => !n.Contains('?')), Name.Where(n => !n.Contains('?'))).Sample((before, after) =>
 			_ = ((Action)(() => new Parameters().CreatePathWithQueryStrings(before + "?" + after, Settings))).Should().Throw<ArgumentException>(), iter: 100);

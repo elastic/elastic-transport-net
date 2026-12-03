@@ -10,8 +10,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Elastic.Transport.Tests.Plumbing;
 using Elastic.Transport.Tests.SharedComponents;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -37,9 +36,9 @@ public class DisposeOnErrorTests
 	private static Endpoint EndpointFor() =>
 		new(new EndpointPath(HttpMethod.GET, "/"), new Node(new Uri("http://localhost:9200")));
 
-	[Theory]
-	[InlineData(true)]
-	[InlineData(false)]
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
 	public async Task DeserializationFailureDisposesBufferedStream(bool async)
 	{
 		var (config, factory) = Configure(disableDirectStreaming: true);
@@ -62,9 +61,9 @@ public class DisposeOnErrorTests
 		_ = factory.Created.All(s => s.IsDisposed).Should().BeTrue("the buffered copy of the body is ours to release");
 	}
 
-	[Theory]
-	[InlineData(true)]
-	[InlineData(false)]
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
 	public async Task FailureWhileBufferingTheBodyDisposesTheBufferedStream(bool async)
 	{
 		var (config, factory) = Configure(disableDirectStreaming: true);
@@ -103,9 +102,9 @@ public class DisposeOnErrorTests
 		public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 	}
 
-	[Theory]
-	[InlineData(true)]
-	[InlineData(false)]
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
 	public async Task InMemoryInvokerDisposesItsResponseStreamWhenDeserializationFails(bool async)
 	{
 		var factory = new TrackingMemoryStreamFactory();
@@ -129,7 +128,7 @@ public class DisposeOnErrorTests
 
 #if !NET11_0_OR_GREATER
 	// Below .NET 11 the invoker's response stream comes from the factory, so a factory that pools sees it.
-	[Fact]
+	[Test]
 	public void InMemoryInvokerReleasesItsResponseStreamOnSuccess()
 	{
 		var factory = new TrackingMemoryStreamFactory();
@@ -141,7 +140,7 @@ public class DisposeOnErrorTests
 		_ = factory.Created.Should().ContainSingle().Which.IsDisposed.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void InMemoryInvokerKeepsTheStreamOpenForAStreamResponseUntilItIsDisposed()
 	{
 		var factory = new TrackingMemoryStreamFactory();

@@ -6,8 +6,7 @@ using System;
 using System.Text;
 using System.Text.Json.Nodes;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -43,7 +42,7 @@ public class DynamicResponseProperties
 		return (transport.Get<DynamicResponse>("/"), transport.Get<JsonResponse>("/"));
 	}
 
-	[Fact]
+	[Test]
 	public void BothResponseTypesReadTheSameValueAtTheSamePath() =>
 		Json.Sample(body =>
 		{
@@ -58,7 +57,7 @@ public class DynamicResponseProperties
 			_ = dynamic.Get<bool>("o.deep.b").Should().Be(json.Get<bool>("o.deep.b"));
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void BothAgreeWithTheBodyThatWasSent() =>
 		Json.Sample(body =>
 		{

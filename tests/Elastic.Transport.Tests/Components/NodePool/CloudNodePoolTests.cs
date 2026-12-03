@@ -5,8 +5,7 @@
 using System;
 using System.Linq;
 using System.Text;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Components.NodePool;
 
@@ -17,7 +16,7 @@ public class CloudNodePoolTests
 
 	private static readonly ApiKey TestCredentials = new("dGVzdGtleQ==");
 
-	[Fact]
+	[Test]
 	public void ParsesBasicCloudId()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid$kibana-uuid");
@@ -26,7 +25,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://es-uuid.us-east-1.aws.elastic.co"));
 	}
 
-	[Fact]
+	[Test]
 	public void ParsesCloudIdTargetingElasticsearch()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid$kibana-uuid");
@@ -35,7 +34,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://es-uuid.us-east-1.aws.elastic.co"));
 	}
 
-	[Fact]
+	[Test]
 	public void ParsesCloudIdTargetingKibana()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid$kibana-uuid");
@@ -44,7 +43,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://kibana-uuid.us-east-1.aws.elastic.co"));
 	}
 
-	[Fact]
+	[Test]
 	public void ParsesCloudIdWithCustomPortOnHost()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co:9243$es-uuid$kibana-uuid");
@@ -53,7 +52,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://es-uuid.us-east-1.aws.elastic.co:9243"));
 	}
 
-	[Fact]
+	[Test]
 	public void ParsesCloudIdWithCustomPortOnHostTargetingKibana()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co:9243$es-uuid$kibana-uuid");
@@ -62,7 +61,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://kibana-uuid.us-east-1.aws.elastic.co:9243"));
 	}
 
-	[Fact]
+	[Test]
 	public void ParsesCloudIdWithPerServicePorts()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co:9243$es-uuid:9344$kibana-uuid:5601");
@@ -71,7 +70,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://es-uuid.us-east-1.aws.elastic.co:9344"));
 	}
 
-	[Fact]
+	[Test]
 	public void ParsesCloudIdWithPerServicePortsTargetingKibana()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co:9243$es-uuid:9344$kibana-uuid:5601");
@@ -80,7 +79,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://kibana-uuid.us-east-1.aws.elastic.co:5601"));
 	}
 
-	[Fact]
+	[Test]
 	public void DefaultPortIs443AndOmittedFromUri()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid$kibana-uuid");
@@ -91,7 +90,7 @@ public class CloudNodePoolTests
 		uri.ToString().Should().NotContain(":443");
 	}
 
-	[Fact]
+	[Test]
 	public void ThrowsWhenKibanaUuidMissingAndTargetingKibana()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid");
@@ -100,7 +99,7 @@ public class CloudNodePoolTests
 		act.Should().Throw<ArgumentException>().WithMessage("*Kibana*");
 	}
 
-	[Fact]
+	[Test]
 	public void ThrowsWhenKibanaUuidEmptyAndTargetingKibana()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid$");
@@ -109,7 +108,7 @@ public class CloudNodePoolTests
 		act.Should().Throw<ArgumentException>().WithMessage("*Kibana*");
 	}
 
-	[Fact]
+	[Test]
 	public void ParsesCloudIdWithOnlyTwoPartsForElasticsearch()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid");
@@ -118,21 +117,21 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://es-uuid.us-east-1.aws.elastic.co"));
 	}
 
-	[Fact]
+	[Test]
 	public void ThrowsOnEmptyCloudId()
 	{
 		var act = () => new CloudNodePool("", TestCredentials);
 		act.Should().Throw<ArgumentException>();
 	}
 
-	[Fact]
+	[Test]
 	public void ThrowsOnMissingBase64Data()
 	{
 		var act = () => new CloudNodePool("my-cluster:", TestCredentials);
 		act.Should().Throw<ArgumentException>();
 	}
 
-	[Fact]
+	[Test]
 	public void ThrowsOnMissingElasticsearchUuid()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$");
@@ -141,7 +140,7 @@ public class CloudNodePoolTests
 		act.Should().Throw<ArgumentException>();
 	}
 
-	[Fact]
+	[Test]
 	public void OldTwoParamConstructorStillWorks()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "us-east-1.aws.elastic.co$es-uuid$kibana-uuid");
@@ -151,7 +150,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://es-uuid.us-east-1.aws.elastic.co"));
 	}
 
-	[Fact]
+	[Test]
 	public void UriConstructorStillWorks()
 	{
 		var pool = new CloudNodePool(new Uri("https://my-cluster.elastic.co"), TestCredentials);
@@ -160,7 +159,7 @@ public class CloudNodePoolTests
 		pool.Nodes.First().Uri.Should().Be(new Uri("https://my-cluster.elastic.co"));
 	}
 
-	[Fact]
+	[Test]
 	public void HostPortOverrideByServicePort()
 	{
 		var cloudId = EncodeCloudId("my-cluster", "host.elastic.co:9243$es-uuid:9344$kibana-uuid");

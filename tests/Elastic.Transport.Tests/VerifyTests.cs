@@ -5,8 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -15,7 +14,7 @@ public class VerifyTests
 {
 	private static readonly int[] OneItem = [1];
 
-	[Fact]
+	[Test]
 	public void NotNullReturnsTheArgumentItselfSoAFieldCanBeSetWithIt()
 	{
 		var stream = new MemoryStream();
@@ -23,7 +22,7 @@ public class VerifyTests
 		Verify.NotNull(stream).Should().BeSameAs(stream);
 	}
 
-	[Fact]
+	[Test]
 	public void NotNullNamesTheParameterAfterTheExpressionItWasGiven()
 	{
 		Stream candidate = null;
@@ -34,7 +33,7 @@ public class VerifyTests
 		thrown.Message.Should().Be(new ArgumentNullException("candidate").Message, "the standard message is unchanged");
 	}
 
-	[Fact]
+	[Test]
 	public void NotNullTakesTheNameItIsGivenWhenTheArgumentIsNotAPlainParameter()
 	{
 		var holder = new { Stream = (Stream)null };
@@ -43,7 +42,7 @@ public class VerifyTests
 			.Should().Throw<ArgumentNullException>().WithParameterName("Stream");
 	}
 
-	[Fact]
+	[Test]
 	public void NotNullAddsItsMessageToTheName()
 	{
 		Action writer = null;
@@ -55,7 +54,7 @@ public class VerifyTests
 		thrown.Message.Should().Be(new ArgumentNullException("writer", "Both writers are needed").Message);
 	}
 
-	[Fact]
+	[Test]
 	public void NotEmptyRejectsNullAsNullAndNoItemsAsAnArgumentException()
 	{
 		IEnumerable<int> missing = null;
@@ -68,7 +67,7 @@ public class VerifyTests
 		thrown.ParamName.Should().Be("new List<int>()", "the expression is the name unless one is given");
 	}
 
-	[Fact]
+	[Test]
 	public void NotEmptyNamesTheCallersParameterWhenTheCheckedValueIsALocalCopy()
 	{
 		var copy = new List<int>();
@@ -77,7 +76,7 @@ public class VerifyTests
 			.Should().Throw<ArgumentException>().WithParameterName("items");
 	}
 
-	[Fact]
+	[Test]
 	public void NotEmptyAcceptsAnythingWithAnItemAndReadsALazySequenceOnlyToItsFirstItem()
 	{
 		var read = 0;

@@ -10,8 +10,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CsCheck;
 using Elastic.Transport.Extensions;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -80,7 +79,7 @@ public class SerializerOverloadProperties
 	private static void Same(JsonNode? actual, JsonNode expected, string overload) =>
 		_ = JsonNode.DeepEquals(actual, expected).Should().BeTrue($"{overload} gave {actual?.ToJsonString()}, expected {expected.ToJsonString()}");
 
-	[Fact]
+	[Test]
 	public void EveryDeserializeOverloadReadsTheSameJsonTheSameWay() =>
 		Json.Sample(expected =>
 		{
@@ -113,7 +112,7 @@ public class SerializerOverloadProperties
 			}
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void EverySerializeOverloadWritesTheSameJson() =>
 		Json.Sample(node =>
 		{
@@ -139,7 +138,7 @@ public class SerializerOverloadProperties
 			}
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void SerializingThenDeserializingGivesTheValueBackWhateverTheFormatting() =>
 		Json.Sample(node =>
 		{
@@ -150,7 +149,7 @@ public class SerializerOverloadProperties
 			}
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void IndentedAndCompactJsonDiffOnlyInWhitespace() =>
 		Json.Sample(node =>
 		{

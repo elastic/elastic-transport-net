@@ -4,14 +4,13 @@
 
 using System;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.BuildingBlocks;
 
 public class KeepingTrackOfNodes
 {
-	[Fact]
+	[Test]
 	public void Creating()
 	{
 		var node = new Node(new Uri("http://localhost:9200"));
@@ -23,7 +22,7 @@ public class KeepingTrackOfNodes
 		node.IsResurrected.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void BuildingPaths()
 	{
 		var node = new Node(new Uri("http://test.example/elasticsearch"));
@@ -37,7 +36,7 @@ public class KeepingTrackOfNodes
 		combinedPath.AbsolutePath.Should().Be("/elasticsearch/index/type/_search");
 	}
 
-	[Fact]
+	[Test]
 	public void MarkNodes()
 	{
 		var node = new Node(new Uri("http://localhost:9200"));
@@ -59,7 +58,7 @@ public class KeepingTrackOfNodes
 		node.IsAlive.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void Equality()
 	{
 		var node = new Node(new Uri("http://localhost:9200"), ElasticsearchNodeFeatures.Default);

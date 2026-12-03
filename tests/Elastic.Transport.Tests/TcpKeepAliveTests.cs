@@ -3,8 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 #if NET && !TRANSPORT_LEGACY_ASSET
 using System.Net;
 using System.Net.Http;
@@ -23,7 +22,7 @@ public class TcpKeepAliveTests
 {
 	private static readonly Uri Node = new("http://localhost:9200");
 
-	[Fact]
+	[Test]
 	public void DefaultsAreFiveMinutesThenOneSecond()
 	{
 		var bound = new BoundConfiguration(new TransportConfiguration(Node), null);
@@ -32,7 +31,7 @@ public class TcpKeepAliveTests
 		_ = bound.KeepAliveInterval.Should().Be(1_000);
 	}
 
-	[Fact]
+	[Test]
 	public void ConfiguredValuesStillWin()
 	{
 		var settings = new TransportConfiguration(Node) { KeepAliveTime = TimeSpan.FromSeconds(60), KeepAliveInterval = TimeSpan.FromSeconds(5) };
@@ -53,7 +52,7 @@ public class TcpKeepAliveTests
 		return (client, listener);
 	}
 
-	[Fact]
+	[Test]
 	public async Task AConnectionSendsKeepAliveProbesAsConfigured()
 	{
 		var (client, listener) = await ConnectAsync(TimeSpan.FromSeconds(300), TimeSpan.FromSeconds(7));
@@ -68,7 +67,7 @@ public class TcpKeepAliveTests
 		_ = client.NoDelay.Should().BeTrue("SocketsHttpHandler's own connect sets it");
 	}
 
-	[Fact]
+	[Test]
 	public async Task ARequestWorksThroughTheCustomConnect()
 	{
 		var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -96,7 +95,7 @@ public class TcpKeepAliveTests
 		_ = created.Should().BeOfType<SocketsHttpHandler>().Which.ConnectCallback.Should().NotBeNull("it is what opens the socket with keep-alive");
 	}
 
-	[Fact]
+	[Test]
 	public async Task AFailedConnectReleasesTheSocket()
 	{
 		// nothing listens on this port

@@ -12,8 +12,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -22,7 +21,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.Sticky;
 public class StickySniffingConnectionPool
 {
 
-	[Fact]
+	[Test]
 	public void EachViewStartsAtNextPositionAndWrapsOver()
 	{
 		var numberOfNodes = 10;
@@ -38,7 +37,7 @@ public class StickySniffingConnectionPool
 		startingPositions.Should().Equal(expectedOrder);
 	}
 
-	[Fact]
+	[Test]
 	public async Task FavorsNodeWithGreatestWeightAndFallsOver()
 	{
 		IEnumerable<Node> Nodes(int start) => Enumerable.Range(start, 4)
@@ -80,7 +79,7 @@ public class StickySniffingConnectionPool
 			new ClientCall { { HealthyResponse, 9211 } }
 		);
 	}
-	[Fact]
+	[Test]
 	public async Task SniffOnStartupReseedsPutsMostWeightedNodeToFront()
 	{
 		IEnumerable<Node> Nodes(int start) => Enumerable.Range(start, 4)
@@ -120,7 +119,7 @@ public class StickySniffingConnectionPool
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PicksADifferentNodeEachTimeAnodeIsDown()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(4)

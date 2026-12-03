@@ -8,17 +8,17 @@ using System.Threading.Tasks;
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.IntegrationTests.Plumbing.Stubs;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
-using Xunit;
 
 namespace Elastic.Transport.IntegrationTests.Http;
 
+[ClassDataSource<TestServerFixture>(Shared = SharedType.PerAssembly)]
 public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyServerTestsBase(instance)
 {
 	private const string DefaultVendorMime = "application/vnd.elasticsearch+json;compatible-with=8";
 
-	[Fact]
+	[Test]
 	public async Task AddsExpectedVendorInformationForRestApiCompaitbility()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -35,7 +35,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 		await SendAsync(requestInvoker);
 	}
 
-	[Fact]
+	[Test]
 	public async Task OverridingAcceptWithVendorMimeAppendsCompatibleWith()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -47,7 +47,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 		await SendAsync(requestInvoker, new RequestConfiguration { Accept = "application/vnd.elasticsearch+json" });
 	}
 
-	[Fact]
+	[Test]
 	public async Task OverridingAcceptWithExplicitCompatibleWithIsRespected()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -59,7 +59,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 		await SendAsync(requestInvoker, new RequestConfiguration { Accept = "application/vnd.elasticsearch+json;compatible-with=9" });
 	}
 
-	[Fact]
+	[Test]
 	public async Task OverridingAcceptWithPlainJsonIsLeftUnchanged()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -71,7 +71,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 		await SendAsync(requestInvoker, new RequestConfiguration { Accept = "application/json" });
 	}
 
-	[Fact]
+	[Test]
 	public async Task OverridingAcceptWithTextPlainIsLeftUnchanged()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -83,7 +83,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 		await SendAsync(requestInvoker, new RequestConfiguration { Accept = "text/plain" });
 	}
 
-	[Fact]
+	[Test]
 	public async Task OverridingContentTypeWithVendorMimeAppendsCompatibleWith()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -95,7 +95,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 		await SendAsync(requestInvoker, new RequestConfiguration { ContentType = "application/vnd.elasticsearch+x-ndjson" });
 	}
 
-	[Fact]
+	[Test]
 	public async Task WithoutClientMajorVersionDefaultsToBareVendorMime()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -107,7 +107,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 		await SendWithDefaultRegistrationAsync(requestInvoker, requestConfiguration: null);
 	}
 
-	[Fact]
+	[Test]
 	public async Task WithoutClientMajorVersionHeaderOverridesAreNotTransformed()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -132,10 +132,10 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 			PostData.String("{}"),
 			default,
 			requestConfiguration,
-			TestContext.Current.CancellationToken);
+			TestContext.Current!.Execution.CancellationToken);
 	}
 
-	[Fact]
+	[Test]
 	public async Task MultiValueAcceptListAppendsCompatibleWithToEachVendorEntry()
 	{
 		var requestInvoker = new TrackingRequestInvoker(responseMessage =>
@@ -165,7 +165,7 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 			PostData.String("{}"),
 			default,
 			requestConfiguration,
-			TestContext.Current.CancellationToken);
+			TestContext.Current!.Execution.CancellationToken);
 	}
 
 	private static void AssertHeader(System.Net.Http.HttpResponseMessage responseMessage, string headerName, string expected)

@@ -4,8 +4,7 @@
 
 using System;
 using System.Collections.Specialized;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -16,7 +15,7 @@ public class BoundConfigurationHeaderTests
 
 	private static NameValueCollection Global() => new() { { "X-Team", "search" }, { "X-Env", "prod" } };
 
-	[Fact]
+	[Test]
 	public void RequestsThatAddNoHeadersSeeTheTransportHeaders()
 	{
 		var bound = new BoundConfiguration(SettingsWith(Global()), new RequestConfiguration { MaxRetries = 1 });
@@ -25,7 +24,7 @@ public class BoundConfigurationHeaderTests
 		_ = bound.Headers["X-Env"].Should().Be("prod");
 	}
 
-	[Fact]
+	[Test]
 	public void RequestHeadersOverrideAndAddWithoutTouchingTheTransportHeaders()
 	{
 		var snapshot = new NameValueCollection(Global());
@@ -43,7 +42,7 @@ public class BoundConfigurationHeaderTests
 		_ = snapshot["X-Env"].Should().Be("prod");
 	}
 
-	[Fact]
+	[Test]
 	public void RequestsThatAddNoHeadersShareOneSnapshotAndLaterChangesToTheOriginalDoNotLeakIn()
 	{
 		var original = Global();
@@ -58,7 +57,7 @@ public class BoundConfigurationHeaderTests
 		_ = first.Headers["X-Late"].Should().BeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void NoHeadersAnywhereMeansNoHeaders()
 	{
 		var bound = new BoundConfiguration(new TransportConfiguration(new Uri("http://localhost:9200")), new RequestConfiguration { MaxRetries = 1 });

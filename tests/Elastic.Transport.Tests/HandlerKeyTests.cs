@@ -6,8 +6,7 @@
 #if !NETFRAMEWORK
 using System;
 using System.Net.Http;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -29,7 +28,7 @@ public class HandlerKeyTests
 		return created;
 	}
 
-	[Fact]
+	[Test]
 	public void DifferentRequestTimeoutsShareOneConnectionPool()
 	{
 		var settings = new TransportConfiguration(Node);
@@ -42,7 +41,7 @@ public class HandlerKeyTests
 		_ = created.Should().Be(1, "the handler never reads the request timeout; it is set on the HttpClient");
 	}
 
-	[Fact]
+	[Test]
 	public void TheTimeoutStillAppliesToTheClient()
 	{
 		var settings = new TransportConfiguration(Node);
@@ -53,7 +52,7 @@ public class HandlerKeyTests
 		_ = client.Timeout.Should().Be(TimeSpan.FromSeconds(7));
 	}
 
-	[Fact]
+	[Test]
 	public void DifferentProxyCredentialsNeverShareAHandler()
 	{
 		var a = new TransportConfiguration(Node) { ProxyAddress = "http://proxy:8080", ProxyUsername = "alice", ProxyPassword = "x" };
@@ -66,7 +65,7 @@ public class HandlerKeyTests
 		_ = factory.InUseHandlers.Should().Be(2);
 	}
 
-	[Fact]
+	[Test]
 	public void SettingsTheHandlerIsBuiltFromAreNotSilentlyShared()
 	{
 		// Same proxy, compression and timeouts: the old hash was equal. Different settings objects (and so a different
@@ -81,14 +80,14 @@ public class HandlerKeyTests
 		_ = factory.InUseHandlers.Should().Be(2);
 	}
 
-	[Fact]
+	[Test]
 	public void TheSameConfigurationReusesItsHandler()
 	{
 		var settings = new TransportConfiguration(Node);
 		_ = HandlersCreatedFor(settings, null, null, new RequestConfiguration { MaxRetries = 1 }).Should().Be(1);
 	}
 
-	[Fact]
+	[Test]
 	public void TheSameTimeoutReusesTheClient()
 	{
 		var settings = new TransportConfiguration(Node);
@@ -100,7 +99,7 @@ public class HandlerKeyTests
 		_ = second.Should().BeSameAs(first);
 	}
 
-	[Fact]
+	[Test]
 	public void AnotherTimeoutGetsItsOwnClientOverTheSameHandlerAndKeepsItsTimeout()
 	{
 		var settings = new TransportConfiguration(Node);
@@ -121,7 +120,7 @@ public class HandlerKeyTests
 		_ = created.Should().Be(1, "one handler, so one connection pool, whatever the timeout");
 	}
 
-	[Fact]
+	[Test]
 	public void ClientsForDifferentHandlersAreDifferent()
 	{
 		var one = new TransportConfiguration(Node) { ConnectionLimit = 5 };
@@ -131,7 +130,7 @@ public class HandlerKeyTests
 		_ = factory.CreateClient(new BoundConfiguration(one)).Should().NotBeSameAs(factory.CreateClient(new BoundConfiguration(other)));
 	}
 
-	[Fact]
+	[Test]
 	public void ManyThreadsOnceTheClientIsCachedAllGetIt()
 	{
 		var settings = new TransportConfiguration(Node);
@@ -144,7 +143,7 @@ public class HandlerKeyTests
 		_ = seen.Should().OnlyContain(c => ReferenceEquals(c, cached));
 	}
 
-	[Fact]
+	[Test]
 	public void ARotatedHandlerNeverHandsOutTheOldClient()
 	{
 		// A short DNS refresh makes the handler entry expire, and the cached client goes with it.

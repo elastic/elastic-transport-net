@@ -6,7 +6,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Xunit;
 
 namespace Elastic.Transport.Pipes.IntegrationTests;
 
@@ -23,14 +22,15 @@ namespace Elastic.Transport.Pipes.IntegrationTests;
 /// Integration tests that verify the ASP.NET Core example endpoints work correctly
 /// by setting up both a mock Elasticsearch server and an ASP.NET Core test host.
 /// </summary>
-public class AspNetCoreIntegrationTests : IAsyncLifetime
+public class AspNetCoreIntegrationTests : IAsyncDisposable
 {
 	private IHost? _mockElasticsearch;
 	private IHost? _aspNetCoreApp;
 	private HttpClient? _client;
 	private Uri? _elasticsearchUri;
 
-	public async ValueTask InitializeAsync()
+	[Before(HookType.Test)]
+	public async Task InitializeAsync()
 	{
 		// Start mock Elasticsearch server
 		_mockElasticsearch = await StartMockElasticsearchAsync();
@@ -61,7 +61,7 @@ public class AspNetCoreIntegrationTests : IAsyncLifetime
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task ForwardDocumentForwardsRequestUsingPipeReader()
 	{
 		// Arrange
@@ -84,7 +84,7 @@ public class AspNetCoreIntegrationTests : IAsyncLifetime
 		responseDoc.GetProperty("result").GetString().Should().Be("created");
 	}
 
-	[Fact]
+	[Test]
 	public async Task SearchStreamsResponseUsingPipeWriter()
 	{
 		// Act
@@ -101,7 +101,7 @@ public class AspNetCoreIntegrationTests : IAsyncLifetime
 		searchResult.GetProperty("hits").GetProperty("total").GetProperty("value").GetInt32().Should().Be(2);
 	}
 
-	[Fact]
+	[Test]
 	public async Task BulkFullProxyWithPipeReaderAndPipeWriter()
 	{
 		// Arrange - NDJSON bulk format
@@ -126,7 +126,7 @@ public class AspNetCoreIntegrationTests : IAsyncLifetime
 		bulkResult.GetProperty("items").GetArrayLength().Should().Be(2);
 	}
 
-	[Fact]
+	[Test]
 	public async Task GetDocumentDeserializesUsingPipeReader()
 	{
 		// Act
@@ -142,7 +142,7 @@ public class AspNetCoreIntegrationTests : IAsyncLifetime
 		document.GetProperty("_id").GetString().Should().Be("doc-123");
 	}
 
-	[Fact]
+	[Test]
 	public async Task IndexTypedSerializesUsingPipeWriterCallback()
 	{
 		// Arrange

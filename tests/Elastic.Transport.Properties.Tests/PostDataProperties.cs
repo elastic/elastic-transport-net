@@ -10,8 +10,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -51,7 +50,7 @@ public class PostDataProperties
 		return stream.ToArray();
 	}
 
-	[Fact]
+	[Test]
 	public void EveryBodyWritesTheSameBytesSyncOrAsyncBufferedOrNot() =>
 		Bodies.Sample(body =>
 		{
@@ -62,7 +61,7 @@ public class PostDataProperties
 			}
 		}, iter: 600);
 
-	[Fact]
+	[Test]
 	public void WhenBufferedTheBytesKeptForDiagnosticsAreTheBytesThatWereSent() =>
 		Bodies.Sample(body =>
 		{
@@ -72,7 +71,7 @@ public class PostDataProperties
 			_ = (body.Data.WrittenBytes ?? []).Should().Equal(sent, body.Kind);
 		}, iter: 400);
 
-	[Fact]
+	[Test]
 	public void ABodyCanBeWrittenAgainAndGivesTheSameBytes() =>
 		Bodies.Sample(body =>
 		{

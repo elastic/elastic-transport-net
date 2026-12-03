@@ -4,8 +4,7 @@
 
 using System;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -30,7 +29,7 @@ public class DeadTimeProperties
 		return (before, result, DateTimeOffset.UtcNow);
 	}
 
-	[Fact]
+	[Test]
 	public void TheWaitIsTheDocumentedBackOffCappedAtTheMaximum() =>
 		Inputs.Sample(i =>
 		{
@@ -41,7 +40,7 @@ public class DeadTimeProperties
 			_ = result.Should().BeOnOrBefore(after + expected + TimeSpan.FromMilliseconds(1));
 		}, iter: 2000);
 
-	[Fact]
+	[Test]
 	public void MoreFailuresNeverMeanAShorterWait() =>
 		Gen.Select(Gen.Int[1, 59], Gen.Int[1, 300].Nullable(), Gen.Int[1, 7200].Nullable()).Sample(i =>
 		{
@@ -62,7 +61,7 @@ public class DeadTimeProperties
 			_ = r2.Should().BeOnOrBefore(a2 + TimeSpan.FromMilliseconds(longer) + tolerance);
 		}, iter: 500);
 
-	[Fact]
+	[Test]
 	public void NoWaitEverExceedsTheMaximum() =>
 		Inputs.Where(i => i.MaxSeconds is not null).Sample(i =>
 		{

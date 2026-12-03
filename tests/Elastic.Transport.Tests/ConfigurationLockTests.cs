@@ -3,8 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -16,7 +15,7 @@ public class ConfigurationLockTests
 {
 	private static TransportConfigurationDescriptor Descriptor() => new(new Uri("http://localhost:9200"), null);
 
-	[Fact]
+	[Test]
 	public void ADescriptorCanBeChangedUntilATransportUsesIt()
 	{
 		var descriptor = Descriptor();
@@ -27,7 +26,7 @@ public class ConfigurationLockTests
 		_ = ((ITransportConfiguration)descriptor).MaxRetries.Should().Be(3);
 	}
 
-	[Fact]
+	[Test]
 	public void ChangingADescriptorAfterATransportUsesItThrows()
 	{
 		var descriptor = Descriptor();
@@ -38,7 +37,7 @@ public class ConfigurationLockTests
 		_ = change.Should().Throw<InvalidOperationException>().WithMessage("*in use by a transport*");
 	}
 
-	[Fact]
+	[Test]
 	public void EveryDescriptorMethodChecks()
 	{
 		var descriptor = Descriptor();
@@ -50,7 +49,7 @@ public class ConfigurationLockTests
 		_ = FluentActions.Invoking(() => descriptor.OnRequestCompleted(_ => { })).Should().Throw<InvalidOperationException>();
 	}
 
-	[Fact]
+	[Test]
 	public void ASubclassUsingTheProtectedHelperIsLockedToo()
 	{
 		var descriptor = new Derived(new SingleNodePool(new Uri("http://localhost:9200")));
@@ -60,7 +59,7 @@ public class ConfigurationLockTests
 		_ = FluentActions.Invoking(() => descriptor.Mark("after")).Should().Throw<InvalidOperationException>();
 	}
 
-	[Fact]
+	[Test]
 	public void ACopyOfALockedConfigurationCanBeChanged()
 	{
 		var descriptor = Descriptor();
@@ -72,7 +71,7 @@ public class ConfigurationLockTests
 		_ = ((ITransportConfiguration)descriptor).MaxRetries.Should().BeNull("the original is untouched");
 	}
 
-	[Fact]
+	[Test]
 	public void TwoTransportsCanShareOneConfiguration()
 	{
 		var descriptor = Descriptor().MaximumRetries(2);
@@ -81,7 +80,7 @@ public class ConfigurationLockTests
 		_ = new DistributedTransport(descriptor);
 	}
 
-	[Fact]
+	[Test]
 	public void ARecordConfigurationStaysImmutableAndCopiesWithWith()
 	{
 		var config = new TransportConfiguration(new Uri("http://localhost:9200"));

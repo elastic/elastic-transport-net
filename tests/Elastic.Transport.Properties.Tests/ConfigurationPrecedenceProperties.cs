@@ -5,8 +5,7 @@
 using System;
 using System.Linq;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -59,7 +58,7 @@ public class ConfigurationPrecedenceProperties
 			};
 	}
 
-	[Fact]
+	[Test]
 	public void EveryResolvedSettingIsRequestThenTransportThenDefault() =>
 		Gen.Select(Layer.Generator, Layer.Generator).Sample((transport, request) =>
 		{

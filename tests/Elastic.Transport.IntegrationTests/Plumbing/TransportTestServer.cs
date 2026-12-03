@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Xunit;
+using TUnit.Core.Interfaces;
 
 namespace Elastic.Transport.IntegrationTests.Plumbing;
 
@@ -26,7 +26,7 @@ public interface IHttpTransportTestServer
 
 public class TestServerFixture : TransportTestServer<DefaultStartup>;
 
-public abstract class TransportTestServer<TStartup> : IHttpTransportTestServer, IDisposable, IAsyncLifetime
+public abstract class TransportTestServer<TStartup> : IHttpTransportTestServer, IDisposable, IAsyncInitializer, IAsyncDisposable
 	where TStartup : class
 {
 	private readonly IHost _host;
@@ -82,7 +82,7 @@ public abstract class TransportTestServer<TStartup> : IHttpTransportTestServer, 
 		GC.SuppressFinalize(this);
 	}
 
-	public ValueTask InitializeAsync() => StartAsync();
+	public Task InitializeAsync() => StartAsync().AsTask();
 
 	public ValueTask DisposeAsync()
 	{

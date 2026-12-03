@@ -90,7 +90,7 @@ After an intended change, regenerate the files and commit them with the change. 
 
 ```bash
 ./build.sh api
-SNAPSHOT_ACCEPT=1 dotnet test tests/Elastic.Transport.PublicApi.Tests -c Release
+SNAPSHOT_ACCEPT=1 dotnet test --project tests/Elastic.Transport.PublicApi.Tests -c Release
 ```
 
 On a pull request the `api-changes` job comments with what the change does to the API compared with the latest release on nuget.org, and sets the `breaking` label for a major change or `feature` for a minor one. A breaking change fails the check until a maintainer adds the `breaking-allowed` label, which says the break is intended.

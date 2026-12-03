@@ -4,8 +4,7 @@
 
 using System.IO.Pipelines;
 using System.Text.Json;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Pipes.IntegrationTests;
 
@@ -13,7 +12,8 @@ namespace Elastic.Transport.Pipes.IntegrationTests;
 /// Tests for <see cref="PostData.PipeWriter{T}"/> which uses a callback to write data
 /// via a <see cref="PipeWriter"/> for efficient serialization.
 /// </summary>
-public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
+[ClassDataSource<MockElasticsearchServer>(Shared = SharedType.PerClass)]
+public class PostDataPipeWriterTests
 {
 	private readonly MockElasticsearchServer _server;
 	private readonly ITransport _transport;
@@ -26,7 +26,7 @@ public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
 		_transport = new DistributedTransport(config);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeWriterSerializesObjectToServer()
 	{
 		// Arrange
@@ -52,7 +52,7 @@ public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
 		responseDoc.Value.Should().Be(42);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeWriterWorksWithIndexEndpoint()
 	{
 		// Arrange
@@ -78,7 +78,7 @@ public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
 		responseDoc.GetProperty("result").GetString().Should().Be("created");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeWriterSerializesLargeObject()
 	{
 		// Arrange
@@ -103,7 +103,7 @@ public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
 		responseDoc!.Content.Should().HaveLength(50_000);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeWriterWithDisableDirectStreamingCapturesBytes()
 	{
 		// Arrange
@@ -136,7 +136,7 @@ public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
 		capturedDoc!.Title.Should().Be("Buffered");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeWriterWorksWithAnonymousTypes()
 	{
 		// Arrange
@@ -162,7 +162,7 @@ public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
 		responseDoc.GetProperty("active").GetBoolean().Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public async Task PipeWriterWorksWithJsonSerializerOptions()
 	{
 		// Arrange
@@ -191,7 +191,7 @@ public class PostDataPipeWriterTests : IClassFixture<MockElasticsearchServer>
 		response.Body.Should().Contain("\"value\":");
 	}
 
-	[Fact]
+	[Test]
 	public void PipeWriterThrowsOnNullAsyncWriter()
 	{
 		// Arrange

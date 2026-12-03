@@ -12,8 +12,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -22,7 +21,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.Sticky;
 public class Sticky
 {
 
-	[Fact]
+	[Test]
 	public void EachViewStartsAtNextPositionAndWrapsOver()
 	{
 		var numberOfNodes = 10;

@@ -7,8 +7,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -26,19 +25,19 @@ public class StreamContentTypeTests
 
 	private static readonly EndpointPath Path = new(HttpMethod.POST, "/converse/async");
 
-	[Fact]
+	[Test]
 	public async Task AMismatchOnASuccessfulStreamResponseThrowsAndNamesBothContentTypes()
 	{
 		var transport = TransportReturning("application/octet-stream");
 		var accept = new RequestConfiguration { Accept = "text/event-stream" };
 
-		var thrown = await Assert.ThrowsAnyAsync<TransportException>(() => transport.RequestAsync<StreamResponse>(Path, null, null, accept));
+		var thrown = (await FluentActions.Awaiting(() => transport.RequestAsync<StreamResponse>(Path, null, null, accept)).Should().ThrowAsync<TransportException>()).Which;
 
 		var message = thrown.ToString();
 		_ = message.Should().Contain("text/event-stream").And.Contain("application/octet-stream");
 	}
 
-	[Fact]
+	[Test]
 	public void TheSyncPathThrowsToo()
 	{
 		var transport = TransportReturning("application/octet-stream");
@@ -48,17 +47,17 @@ public class StreamContentTypeTests
 	}
 
 #if NET10_0_OR_GREATER && !TRANSPORT_LEGACY_ASSET
-	[Fact]
+	[Test]
 	public async Task APipeResponseThrowsToo()
 	{
 		var transport = TransportReturning("application/octet-stream");
 		var accept = new RequestConfiguration { Accept = "text/event-stream" };
 
-		_ = await Assert.ThrowsAnyAsync<TransportException>(() => transport.RequestAsync<PipeResponse>(Path, null, null, accept));
+		_ = await FluentActions.Awaiting(() => transport.RequestAsync<PipeResponse>(Path, null, null, accept)).Should().ThrowAsync<TransportException>();
 	}
 #endif
 
-	[Fact]
+	[Test]
 	public async Task AWildcardAcceptSkipsTheCheckAndGivesTheBody()
 	{
 		var transport = TransportReturning("application/octet-stream");
@@ -70,7 +69,7 @@ public class StreamContentTypeTests
 		_ = (await reader.ReadToEndAsync()).Should().Be("data: hello\n\n");
 	}
 
-	[Fact]
+	[Test]
 	public async Task AResponseWithoutAContentTypeIsLeftAsItWas()
 	{
 		// no Content-Type at all is not "a different type": it keeps returning the details with an empty body, as before
@@ -82,7 +81,7 @@ public class StreamContentTypeTests
 		_ = response.Body.Should().BeSameAs(Stream.Null);
 	}
 
-	[Fact]
+	[Test]
 	public async Task AMatchingContentTypeStillWorks()
 	{
 		var transport = TransportReturning("text/event-stream; charset=utf-8");
@@ -94,7 +93,7 @@ public class StreamContentTypeTests
 		_ = (await reader.ReadToEndAsync()).Should().Be("data: hello\n\n");
 	}
 
-	[Fact]
+	[Test]
 	public async Task AnErrorStatusStillReturnsItsDetailsInsteadOfThrowing()
 	{
 		// a 502 page from a proxy is html: the caller reads the status and the body from the details as before
@@ -107,7 +106,7 @@ public class StreamContentTypeTests
 		_ = response.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNullOrEmpty();
 	}
 
-	[Fact]
+	[Test]
 	public async Task AJsonResponseWithAMismatchKeepsItsBehaviour()
 	{
 		// this change is about responses that hand over the raw stream; typed responses keep reporting through ApiCallDetails
@@ -118,7 +117,7 @@ public class StreamContentTypeTests
 		_ = response.ApiCallDetails.HasExpectedContentType.Should().BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void TheElasticsearchProductAcceptsTheWildcardToo() =>
 		_ = new ElasticsearchProductRegistration().IsExpectedResponseContentType("*/*", "application/octet-stream").Should().BeTrue();
 }

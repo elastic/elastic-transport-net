@@ -13,8 +13,7 @@ using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using Elastic.Transport.Tests.Plumbing;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -23,7 +22,7 @@ public class PostDataSerializableTests
 	private static readonly TransportConfiguration Settings = InMemoryConnectionFactory.Create();
 	private static readonly char[] NewLineSeparator = ['\n'];
 
-	[Fact]
+	[Test]
 	public void TypeInfoOverloadSerializesCorrectly()
 	{
 		var document = new TestDocument { Name = "test", Value = 42 };
@@ -39,7 +38,7 @@ public class PostDataSerializableTests
 		_ = parsed.RootElement.GetProperty("value").GetInt32().Should().Be(42);
 	}
 
-	[Fact]
+	[Test]
 	public async Task TypeInfoOverloadSerializesCorrectlyAsync()
 	{
 		var document = new TestDocument { Name = "async-test", Value = 99 };
@@ -55,7 +54,7 @@ public class PostDataSerializableTests
 		_ = parsed.RootElement.GetProperty("value").GetInt32().Should().Be(99);
 	}
 
-	[Fact]
+	[Test]
 	public void TypeInfoOverloadCapturesWrittenBytesWhenDirectStreamingDisabled()
 	{
 		var document = new TestDocument { Name = "buffered", Value = 1 };
@@ -70,14 +69,14 @@ public class PostDataSerializableTests
 		_ = json.Should().Contain("\"name\":\"buffered\"");
 	}
 
-	[Fact]
+	[Test]
 	public void TypeInfoOverloadSetsPostTypeToSerializable()
 	{
 		var postData = PostData.Serializable(new TestDocument(), TestSerializerContext.Default.TestDocument);
 		_ = postData.Type.Should().Be(PostType.Serializable);
 	}
 
-	[Fact]
+	[Test]
 	public void TypeInfoOverloadProducesSameOutputAsReflectionOverload()
 	{
 		var document = new TestDocument { Name = "compare", Value = 7 };
@@ -102,7 +101,7 @@ public class PostDataSerializableTests
 		_ = reflectionDoc.RootElement.GetProperty("value").GetInt32().Should().Be(7);
 	}
 
-	[Fact]
+	[Test]
 	public void MultiJsonTypeInfoOverloadSerializesCorrectly()
 	{
 		var documents = new[]
@@ -129,7 +128,7 @@ public class PostDataSerializableTests
 		_ = second.RootElement.GetProperty("value").GetInt32().Should().Be(2);
 	}
 
-	[Fact]
+	[Test]
 	public async Task MultiJsonTypeInfoOverloadSerializesCorrectlyAsync()
 	{
 		var documents = new[]
@@ -154,7 +153,7 @@ public class PostDataSerializableTests
 		_ = second.RootElement.GetProperty("name").GetString().Should().Be("async-second");
 	}
 
-	[Fact]
+	[Test]
 	public void MultiJsonTypeInfoOverloadSetsPostType()
 	{
 		var postData = PostData.MultiJson(new[] { new TestDocument() }, TestSerializerContext.Default.TestDocument);
@@ -162,7 +161,7 @@ public class PostDataSerializableTests
 	}
 
 #if NET8_0_OR_GREATER
-	[Fact]
+	[Test]
 	public void SerializerThrowsForUnregisteredTypeWhenReflectionDisabled()
 	{
 		// Create a serializer with a context that does NOT include UnregisteredType
@@ -179,7 +178,7 @@ public class PostDataSerializableTests
 			.WithMessage("*UnregisteredType*not registered*");
 	}
 
-	[Fact]
+	[Test]
 	public async Task SerializerThrowsForUnregisteredTypeWhenReflectionDisabledAsync()
 	{
 		var options = new JsonSerializerOptions

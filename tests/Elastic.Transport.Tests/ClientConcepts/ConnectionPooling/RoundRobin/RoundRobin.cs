@@ -13,8 +13,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -25,7 +24,7 @@ public class RoundRobin
 
 	private const int NumberOfNodes = 10;
 
-	[Fact]
+	[Test]
 	public void EachViewStartsAtNexPositionAndWrapsOver()
 	{
 		var uris = Enumerable.Range(9200, NumberOfNodes).Select(p => new Uri("http://localhost:" + p));
@@ -60,7 +59,7 @@ public class RoundRobin
 		grouped.Select(p => p.Count()).Should().OnlyContain(p => p == 2);
 	}
 
-	public Thread CreateThreadCallingCreateView(NodePool pool, ConcurrentBag<int> startingPositions) => new Thread(() =>
+	private Thread CreateThreadCallingCreateView(NodePool pool, ConcurrentBag<int> startingPositions) => new Thread(() =>
 	{
 
 		var seenPorts = CallCreateView(pool).Take(NumberOfNodes * 10).ToList();

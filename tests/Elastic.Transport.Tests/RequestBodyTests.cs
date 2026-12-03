@@ -13,8 +13,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -121,7 +120,7 @@ public sealed class RequestBodyTests : IDisposable
 		return output.ToArray();
 	}
 
-	[Fact]
+	[Test]
 	public async Task UncompressedBytesAreSentAsTheyAre()
 	{
 		// Larger than any single buffer on the way, so a body cut short or sent twice would show.
@@ -135,7 +134,7 @@ public sealed class RequestBodyTests : IDisposable
 		_ = received.Headers.Should().NotContainKey("Content-Encoding");
 	}
 
-	[Fact]
+	[Test]
 	public async Task CompressedBytesAreStillGzipped()
 	{
 		var payload = Encoding.UTF8.GetBytes("{\"doc\":\"" + new string('x', 5_000) + "\"}");
@@ -147,7 +146,7 @@ public sealed class RequestBodyTests : IDisposable
 		_ = received.Headers["Content-Type"].Should().Be("application/json");
 	}
 
-	[Fact]
+	[Test]
 	public async Task OtherBodyTypesAreUnaffected()
 	{
 		var received = await Post(PostData.String("{\"a\":1}"), compress: false);
@@ -156,7 +155,7 @@ public sealed class RequestBodyTests : IDisposable
 		_ = received.Headers["Content-Type"].Should().Be("application/json");
 	}
 
-	[Fact]
+	[Test]
 	public async Task ChunkedBytesArriveIntact()
 	{
 		var payload = Encoding.UTF8.GetBytes("{\"doc\":\"" + new string('x', 100_000) + "\"}");
@@ -168,7 +167,7 @@ public sealed class RequestBodyTests : IDisposable
 		_ = received.Headers["Content-Type"].Should().Be("application/json");
 	}
 
-	[Fact]
+	[Test]
 	public async Task ChunkedCompressedBytesAreGzipped()
 	{
 		var payload = Encoding.UTF8.GetBytes("{\"doc\":\"" + new string('x', 50_000) + "\"}");
@@ -179,7 +178,7 @@ public sealed class RequestBodyTests : IDisposable
 		_ = Gunzip(received.Body).Should().Equal(payload);
 	}
 
-	[Fact]
+	[Test]
 	public async Task ChunkedStringBodiesArriveIntact()
 	{
 		var received = await Post(PostData.String("{\"a\":\"é😀\"}"), compress: false, chunked: true);

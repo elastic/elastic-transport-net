@@ -4,24 +4,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <IsPackable>false</IsPackable>
-    <NoWarn>xUnit1041</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="GitHubActionsTestLogger">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" VersionOverride="2.8.2">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="Elastic.Elasticsearch.Xunit" />
-    <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="Nullean.VsTest.Pretty.TestLogger" />
+    <!-- starts the ephemeral Elasticsearch: what the xunit-only Elastic.Elasticsearch.Xunit wraps -->
+    <PackageReference Include="Elastic.Elasticsearch.Ephemeral" />
   </ItemGroup>
 
   <ItemGroup>

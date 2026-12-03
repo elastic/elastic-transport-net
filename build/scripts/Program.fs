@@ -61,8 +61,8 @@ let main argv =
         | Test ->
             target [Build] {
                 // the tests of net10.0 are the ones that run everywhere, Windows adds the .NET Framework ones
-                let tfm = if OperatingSystem.IsWindows() then [] else ["-f"; "net10.0"]
-                sh $"dotnet test -c Release --logger:GithubActions {tfm}" }
+                let tfm = if OperatingSystem.IsWindows() then [] else ["--framework"; "net10.0"]
+                sh $"dotnet test --solution Elastic.Transport.slnx -c Release {tfm}" }
 
         | PristineCheck ->
             step [] {

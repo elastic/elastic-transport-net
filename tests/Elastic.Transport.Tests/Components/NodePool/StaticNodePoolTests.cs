@@ -2,16 +2,15 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Xunit;
 using System;
-using FluentAssertions;
+using AwesomeAssertions;
 using System.Linq;
 
 namespace Elastic.Transport.Tests.Components.NodePool
 {
 	public class StaticNodePoolTests
 	{
-		[Fact]
+		[Test]
 		public void MultipleRequestsWhenOnlyASingleEndpointIsConfiguredAndTheEndpointIsUnavailableDoNotThrowAnException()
 		{
 			Node[] nodes = [new Uri("http://localhost:9200")];

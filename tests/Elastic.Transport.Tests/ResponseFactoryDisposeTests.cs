@@ -9,73 +9,72 @@ using Elastic.Transport.Products;
 using Elastic.Transport.Products.Elasticsearch;
 using Elastic.Transport.Tests.Plumbing;
 using Elastic.Transport.Tests.SharedComponents;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
 public class ResponseFactoryDisposeTests
 {
-	[Fact]
+	[Test]
 	public async Task StreamResponseWithPotentialBodyStreamIsNotDisposed() =>
 		// We expect no streams to be created as the original response stream should be directly returned and not disposed
 		await AssertResponse<StreamResponse>(disableDirectStreaming: false, expectMemoryStreamDisposal: false);
 
-	[Fact]
+	[Test]
 	public async Task StreamResponseWithPotentialBodyAndDisableDirectStreamingMemoryStreamIsNotDisposed() =>
 		await AssertResponse<StreamResponse>(disableDirectStreaming: true, expectMemoryStreamDisposal: false, memoryStreamCreateExpected: 1);
 
-	[Fact]
+	[Test]
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingButInvalidContentTypeMemoryStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: true, contentType: "application/not-valid", expectMemoryStreamDisposal: true,
 			memoryStreamCreateExpected: 1);
 
-	[Fact]
+	[Test]
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingButSkippedStatusCodeMemoryStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: true, skipStatusCode: 200, expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
 
-	[Fact]
+	[Test]
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingButEmptyJsonMemoryStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: true, responseJson: "  ", expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
 
-	[Fact]
+	[Test]
 	public async Task ResponseWithPotentialBodyAndNotDisableDirectStreamingButEmptyJsonMemoryStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: false, responseJson: "  ", expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 0);
 
-	[Fact]
+	[Test]
 	// NOTE: The empty string here hits a fast path in STJ which returns default if the stream length is zero.
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingButNullResponseDuringDeserializationMemoryStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: true, responseJson: "", expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
 
-	[Fact]
+	[Test]
 	// NOTE: The empty string here hits a fast path in STJ which returns default if the stream length is zero.
 	public async Task ResponseWithPotentialBodyAndNotDisableDirectStreamingButNullResponseDuringDeserializationMemoryStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: false, responseJson: "", expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 0);
 
-	[Fact]
+	[Test]
 	// NOTE: We expect one memory stream factory creation when handling error responses even when not using DisableDirectStreaming
 	public async Task ResponseWithPotentialBodyAndNotDisableDirectStreamingAndErrorResponseStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: false, productRegistration: new ElasticsearchProductRegistration(), statusCode: 400,
 			expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
 
-	[Fact]
+	[Test]
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingAndErrorResponseStreamIsDisposed() =>
 		await AssertResponse<TestResponse>(disableDirectStreaming: true, productRegistration: new ElasticsearchProductRegistration(), statusCode: 400,
 			expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
 
-	[Fact]
+	[Test]
 	public async Task StringResponseWithPotentialBodyAndNotDisableDirectStreamingAndNotChunkedReponseNoMemoryStreamIsCreated() =>
 		await AssertResponse<StringResponse>(disableDirectStreaming: false, expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 0);
 
-	[Fact]
+	[Test]
 	public async Task StringResponseWithPotentialBodyAndNotDisableDirectStreamingAndChunkedReponseNoMemoryStreamIsCreated() =>
 		await AssertResponse<StringResponse>(disableDirectStreaming: false, expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 0, isChunked: true);
 
-	[Fact]
+	[Test]
 	public async Task StringResponseWithPotentialBodyAndDisableDirectStreamingAndChunkedReponseMemoryStreamIsDisposed() =>
 		await AssertResponse<StringResponse>(disableDirectStreaming: true, expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1, isChunked: true);
 
-	[Fact]
+	[Test]
 	public async Task StringResponseWithPotentialBodyAndDisableDirectStreamingAndNotChunkedReponseMemoryStreamIsDisposed() =>
 		await AssertResponse<StringResponse>(disableDirectStreaming: true, expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
 
