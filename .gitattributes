@@ -13,3 +13,5 @@
 # Mark files specifically as binary to avoid line ending conversion
 *.snk binary
 *.png binary
+# The verified files of the journeys and the public API compare byte for byte, so they stay LF on Windows too
+*.verified.* text eol=lf
