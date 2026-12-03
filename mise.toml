@@ -20,7 +20,9 @@ zizmor = "1"
 
 [tasks.setup]
 description = "Restore the local .NET tools (minver, nupkg-validator, assembly-differ, ...)"
-run = "dotnet tool restore"
+# A restore can fail partway, naming another tool's commands (https://github.com/dotnet/sdk/issues/53783); the second one
+# succeeds. The build project does the same.
+run = "dotnet tool restore || dotnet tool restore"
 
 [tasks.clean]
 description = "Delete build output"
