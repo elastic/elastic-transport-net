@@ -101,6 +101,7 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		}
 	}
 
+	/// <inheritdoc />
 	public ResponseFactory ResponseFactory => _inMemoryRequestInvoker.ResponseFactory;
 
 	private void UpdateCluster(VirtualCluster cluster)

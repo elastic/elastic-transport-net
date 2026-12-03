@@ -33,5 +33,11 @@ public abstract class MockProductRegistration
 	/// </summary>
 	public abstract bool IsSniffRequest(Endpoint endpoint);
 
+	/// <summary>
+	/// Used by <see cref="VirtualClusterRequestInvoker.Request{TResponse}"/> to determine if the current request is a ping request and should follow
+	/// the pinging rules.
+	/// </summary>
+	/// <param name="endpoint">The endpoint of the request.</param>
+	/// <returns>True when the request is a ping.</returns>
 	public abstract bool IsPingRequest(Endpoint endpoint);
 }
