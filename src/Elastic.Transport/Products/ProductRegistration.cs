@@ -80,15 +80,16 @@ public abstract class ProductRegistration
 	public abstract string? ServiceIdentifier { get; }
 
 	/// <summary>
-	/// Whether the product <see cref="ITransport{TConfiguration}"/> will call out to supports ping endpoints
+	/// Whether the product <see cref="ITransport{TConfiguration}"/> will call out to supports ping endpoints. False unless overridden,
+	/// in which case the ping members below need overriding too.
 	/// </summary>
-	public abstract bool SupportsPing { get; }
+	public virtual bool SupportsPing => false;
 
 	/// <summary>
 	/// Whether the product <see cref="ITransport{TConfiguration}"/> will call out to supports sniff endpoints that return
 	/// information about available nodes
 	/// </summary>
-	public abstract bool SupportsSniff { get; }
+	public virtual bool SupportsSniff => false;
 
 	/// <summary>
 	/// The set of headers to parse from all requests by default. These can be added to any consumer specific requirements.
@@ -99,40 +100,43 @@ public abstract class ProductRegistration
 	/// Create an instance of <see cref="BoundConfiguration"/> that describes where and how to ping see <paramref name="node" />
 	/// <para>All the parameters of this method correspond with <see cref="BoundConfiguration"/>'s constructor</para>
 	/// </summary>
-	public abstract Endpoint CreatePingEndpoint(Node node, IRequestConfiguration requestConfiguration);
+	public virtual Endpoint CreatePingEndpoint(Node node, IRequestConfiguration requestConfiguration) => throw Unsupported("ping");
 
 	/// <summary>
 	/// Provide an implementation that performs the ping directly using <see cref="IRequestInvoker.RequestAsync{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreatePingEndpoint"/>
 	/// </summary>
-	public abstract Task<TransportResponse> PingAsync(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken);
+	public virtual Task<TransportResponse> PingAsync(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken) => throw Unsupported("ping");
 
 	/// <summary>
 	/// Provide an implementation that performs the ping directly using <see cref="IRequestInvoker.Request{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreatePingEndpoint"/>
 	/// </summary>
-	public abstract TransportResponse Ping(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration);
+	public virtual TransportResponse Ping(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration) => throw Unsupported("ping");
 
 	/// <summary>
 	/// Create an instance of <see cref="BoundConfiguration"/> that describes where and how to sniff the cluster using <paramref name="node" />
 	/// <para>All the parameters of this method correspond with <see cref="BoundConfiguration"/>'s constructor</para>
 	/// </summary>
-	public abstract Endpoint CreateSniffEndpoint(Node node, IRequestConfiguration requestConfiguration, ITransportConfiguration settings);
+	public virtual Endpoint CreateSniffEndpoint(Node node, IRequestConfiguration requestConfiguration, ITransportConfiguration settings) => throw Unsupported("sniff");
 
 	/// <summary>
 	/// Provide an implementation that performs the sniff directly using <see cref="IRequestInvoker.Request{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreateSniffEndpoint"/>
 	/// </summary>
-	public abstract Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken);
+	public virtual Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken) => throw Unsupported("sniff");
 
 	/// <summary>
 	/// Provide an implementation that performs the sniff directly using <see cref="IRequestInvoker.Request{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreateSniffEndpoint"/>
 	/// </summary>
-	public abstract Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration);
+	public virtual Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration) => throw Unsupported("sniff");
+
+	private NotSupportedException Unsupported(string operation) =>
+		new($"The {Name} product does not support {operation}: override {(operation == "ping" ? nameof(SupportsPing) : nameof(SupportsSniff))} and the members that perform it.");
 
 	/// <summary> Allows certain nodes to be queried first to obtain sniffing information </summary>
-	public abstract int SniffOrder(Node node);
+	public virtual int SniffOrder(Node node) => -1;
 
 	/// <summary> Predicate indicating a node is allowed to be used for API calls</summary>
 	/// <param name="node">The node to inspect</param>
