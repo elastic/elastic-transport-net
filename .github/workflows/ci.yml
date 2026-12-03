@@ -84,7 +84,7 @@ jobs:
       env:
         MISE_JOBS: "1"
 
-    - run: mise run build
+    - run: mise run build -s
       name: Build
 
     # What the pull request changes in the public API of the libraries, against their latest release on nuget.org, and
@@ -101,11 +101,11 @@ jobs:
           src/Elastic.Transport.VirtualizedCluster/Elastic.Transport.VirtualizedCluster.csproj
 
     # a push and a tag have no pull request to comment on, and still must not release out of date API files
-    - run: mise run verifyapi
+    - run: mise run verify-api -s
       name: Verify the committed public API files
       if: github.event_name != 'pull_request'
 
-    - run: mise run test
+    - run: mise run test -s
       name: Test
       if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
 

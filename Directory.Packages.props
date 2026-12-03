@@ -3,14 +3,11 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Argu" Version="6.2.2" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.6" />
-    <PackageVersion Include="Bullseye" Version="6.0.0" />
     <PackageVersion Include="ConfigureAwaitChecker.Analyzer" Version="5.0.0.1" />
     <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="8.15.8" />
     <PackageVersion Include="Elastic.Elasticsearch.Xunit" Version="0.10.0" />
-    <PackageVersion Include="Fake.Tools.Git" Version="6.0.0" />
     <PackageVersion Include="FluentAssertions" Version="7.2.0" />
     <PackageVersion Include="GitHubActionsTestLogger" Version="2.4.1" />
     <PackageVersion Include="JetBrains.Profiler.Api" Version="1.4.10" />
@@ -25,8 +22,8 @@
     <PackageVersion Include="Nullean.Snapshots.PublicApi" Version="0.24.0" />
     <PackageVersion Include="Nullean.VsTest.Pretty.TestLogger" Version="0.11.0" />
     <PackageVersion Include="PolySharp" Version="1.15.0" />
-    <PackageVersion Include="Proc" Version="0.22.1" />
     <PackageVersion Include="Soenneker.Utils.AutoBogus" Version="2.1.388" />
+    <PackageVersion Include="Runna.Fs" Version="0.2.1" />
     <PackageVersion Include="SauceControl.InheritDoc" Version="2.0.1" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="10.0.0" />
     <PackageVersion Include="System.Text.Json" Version="10.0.0" />
