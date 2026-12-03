@@ -31,11 +31,18 @@ In those cases we tend to pull your code locally and write tests ourselves, but 
 
 The solution uses a number of awesome Open Source software tools to ease development:
 
-## Bullseye
+## mise and Bullseye
 
-[Bullseye](https://github.com/adamralph/bullseye) is used as the build automation system for the solution. To get started after cloning the solution, it's best to run the build script in the root directory.
+[mise](https://mise.jdx.dev) installs the toolchain (the .NET SDK from `global.json`) and is the entry point; [Bullseye](https://github.com/adamralph/bullseye) is the build automation behind it. After cloning:
 
-for Windows 
+```
+mise install
+mise run ci
+```
+
+`mise tasks ls` lists the tasks (`build`, `test`, `api`, `verifyapi`, `pack`, `ci`, `clean`), each of which runs one target of the build project. Without mise, the build script in the root directory does the same:
+
+for Windows
 
 ```
 .\build.bat

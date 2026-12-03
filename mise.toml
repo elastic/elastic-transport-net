@@ -1,0 +1,66 @@
+# Bootstraps the toolchain and is the one entry point: `mise run <task>`.
+# The .NET SDK version lives only in global.json: the first dotnet entry reads it from there (sdk.version is the first
+# "version" key). List further runtimes after it when tests run on older target frameworks too: mise installs only
+# what is listed, and the SDK carries only its own runtime.
+
+[env]
+DOTNET_NOLOGO = "1"
+DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+DOTNET_SKIP_FIRST_TIME_EXPERIENCE = "1"
+
+[tools]
+dotnet = [
+  """{{ read_file(path='global.json') | split(pat='"version"') | nth(n=1) | split(pat='"') | nth(n=1) }}""",
+  "10", # the net10.0 test legs
+]
+gh = "latest"
+zizmor = "1"
+
+# Every task runs one target of the build project (build/scripts); `./build.sh <target>` is the same thing.
+
+[tasks.setup]
+description = "Restore the local .NET tools (minver, nupkg-validator, assembly-differ, ...)"
+run = "dotnet tool restore"
+
+[tasks.clean]
+description = "Delete build output"
+run = "dotnet run --project build/scripts -- clean"
+
+[tasks.build]
+description = "Build the solution"
+depends = ["setup"]
+run = "dotnet run --project build/scripts -- build -s true"
+
+[tasks.test]
+description = "Run the tests (they build what they need)"
+depends = ["setup"]
+run = "dotnet run --project build/scripts -- test -s true"
+
+[tasks.api]
+description = "Regenerate the committed public API files in api/ (then accept the PublicApi snapshot)"
+depends = ["setup"]
+run = "dotnet run --project build/scripts -- api"
+
+[tasks.verifyapi]
+description = "Fail when the committed public API files do not match the build"
+depends = ["setup"]
+run = "dotnet run --project build/scripts -- verifyapi -s true"
+
+[tasks.pack]
+description = "Pack the NuGet packages and validate them"
+depends = ["setup"]
+run = [
+  "dotnet run --project build/scripts -- generatepackages -s true",
+  "dotnet run --project build/scripts -- validatepackages -s true",
+]
+
+[tasks.ci]
+description = "What CI runs on a push: build, API check, tests, packages"
+depends = ["setup"]
+run = [
+  "dotnet run --project build/scripts -- build -s true",
+  "dotnet run --project build/scripts -- verifyapi -s true",
+  "dotnet run --project build/scripts -- test -s true",
+  "dotnet run --project build/scripts -- generatepackages -s true",
+  "dotnet run --project build/scripts -- validatepackages -s true",
+]

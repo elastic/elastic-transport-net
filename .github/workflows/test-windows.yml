@@ -55,9 +55,12 @@ jobs:
             ${{ runner.os }}-nuget
 
       - name: Setup dotnet
-        uses: actions/setup-dotnet@v5
+        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
-          global-json-file: ./global.json
+          install_args: dotnet
+          cache: false
+        env:
+          MISE_JOBS: "1"
 
       - run: ./build.bat build -s true
         name: Build
