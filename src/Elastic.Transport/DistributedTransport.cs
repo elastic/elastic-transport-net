@@ -52,10 +52,10 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 	/// <param name="configuration">The configuration to use for this transport</param>
 	public DistributedTransport(TConfiguration configuration)
 	{
-		configuration.ThrowIfNull(nameof(configuration));
-		configuration.NodePool.ThrowIfNull(nameof(configuration.NodePool));
-		configuration.RequestInvoker.ThrowIfNull(nameof(configuration.RequestInvoker));
-		configuration.RequestResponseSerializer.ThrowIfNull(nameof(configuration.RequestResponseSerializer));
+		Verify.NotNull(configuration);
+		Verify.NotNull(configuration.NodePool, paramName: nameof(configuration.NodePool));
+		Verify.NotNull(configuration.RequestInvoker, paramName: nameof(configuration.RequestInvoker));
+		Verify.NotNull(configuration.RequestResponseSerializer, paramName: nameof(configuration.RequestResponseSerializer));
 
 		// from here on the configuration is the transport's: a later change would reach some requests and not others
 		(configuration as ILockableConfiguration)?.Lock();

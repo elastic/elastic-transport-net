@@ -189,7 +189,7 @@ internal sealed class BoundConfigurationContent : HttpContent
 	/// </summary>
 	internal abstract class DelegatingStream(Stream innerStream) : Stream
 	{
-		private readonly Stream _innerStream = innerStream ?? throw new ArgumentNullException(nameof(innerStream));
+		private readonly Stream _innerStream = Verify.NotNull(innerStream);
 
 		public override bool CanRead => _innerStream.CanRead;
 

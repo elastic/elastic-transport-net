@@ -18,7 +18,7 @@ internal abstract class TypedDiagnosticObserver<TOnNext>(
 	Action? onCompleted = null
 	) : IObserver<KeyValuePair<string, object>>
 {
-	private readonly Action<KeyValuePair<string, TOnNext>> _onNext = onNext ?? throw new ArgumentNullException(nameof(onNext));
+	private readonly Action<KeyValuePair<string, TOnNext>> _onNext = Verify.NotNull(onNext);
 	private readonly Action<Exception>? _onError = onError;
 	private readonly Action? _onCompleted = onCompleted;
 
@@ -47,8 +47,8 @@ public abstract class TypedDiagnosticObserver<TOnNextStart, TOnNextEnd>(
 	Action? onCompleted = null
 	) : IObserver<KeyValuePair<string, object>>
 {
-	private readonly Action<KeyValuePair<string, TOnNextStart>> _onNextStart = onNextStart ?? throw new ArgumentNullException(nameof(onNextStart));
-	private readonly Action<KeyValuePair<string, TOnNextEnd>> _onNextEnd = onNextEnd ?? throw new ArgumentNullException(nameof(onNextEnd));
+	private readonly Action<KeyValuePair<string, TOnNextStart>> _onNextStart = Verify.NotNull(onNextStart);
+	private readonly Action<KeyValuePair<string, TOnNextEnd>> _onNextEnd = Verify.NotNull(onNextEnd);
 	private readonly Action<Exception>? _onError = onError;
 	private readonly Action? _onCompleted = onCompleted;
 

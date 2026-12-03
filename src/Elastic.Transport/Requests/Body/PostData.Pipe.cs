@@ -68,7 +68,7 @@ public abstract partial class PostData
 
 		public PipeReaderData(PipeReader pipeReader)
 		{
-			_pipeReader = pipeReader ?? throw new ArgumentNullException(nameof(pipeReader));
+			_pipeReader = Verify.NotNull(pipeReader);
 			Type = PostType.Pipe;
 		}
 
@@ -148,7 +148,7 @@ public abstract partial class PostData
 		public PipeWriterData(T state, Func<T, PipeWriter, CancellationToken, Task> asyncWriter)
 		{
 			_state = state;
-			_asyncWriter = asyncWriter ?? throw new ArgumentNullException(nameof(asyncWriter), "PostData.PipeWriter requires an async writer handler");
+			_asyncWriter = Verify.NotNull(asyncWriter, "PostData.PipeWriter requires an async writer handler");
 			Type = PostType.Pipe;
 		}
 

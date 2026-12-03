@@ -32,12 +32,7 @@ public record RequestConfiguration : IRequestConfiguration
 	/// <inheritdoc cref="IRequestConfiguration"/>
 	public RequestConfiguration(IRequestConfiguration config)
 	{
-#if NET
-		ArgumentNullException.ThrowIfNull(config);
-#else
-		if (config is null)
-			throw new ArgumentNullException(nameof(config));
-#endif
+		Verify.NotNull(config);
 
 		Accept = config.Accept;
 		AllowedStatusCodes = config.AllowedStatusCodes;

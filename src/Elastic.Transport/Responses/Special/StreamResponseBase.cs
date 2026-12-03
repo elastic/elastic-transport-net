@@ -37,7 +37,7 @@ public abstract class StreamResponseBase : TransportResponse, IDisposable
 	/// <inheritdoc cref="StreamResponseBase"/>
 	protected StreamResponseBase(Stream responseStream, string? contentType = null)
 	{
-		responseStream.ThrowIfNull(nameof(responseStream));
+		Verify.NotNull(responseStream);
 		Stream = responseStream;
 		ContentType = contentType ?? string.Empty;
 	}

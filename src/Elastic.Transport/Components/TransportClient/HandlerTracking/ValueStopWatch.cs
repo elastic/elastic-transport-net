@@ -22,8 +22,7 @@ internal static class NonCapturingTimer
 {
 	public static Timer Create(TimerCallback callback, object state, TimeSpan dueTime, TimeSpan period)
 	{
-		if (callback is null)
-			throw new ArgumentNullException(nameof(callback));
+		Verify.NotNull(callback);
 
 		// Don't capture the current ExecutionContext and its AsyncLocals onto the timer
 		var restoreFlow = false;
