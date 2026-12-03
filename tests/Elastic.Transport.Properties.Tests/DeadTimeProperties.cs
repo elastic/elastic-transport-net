@@ -50,9 +50,16 @@ public class DeadTimeProperties
 
 			_ = longer.Should().BeGreaterThanOrEqualTo(shorter);
 
-			var (b1, r1, _) = Ask(i.Item1, i.Item2, i.Item3);
-			var (_, r2, a2) = Ask(i.Item1 + 1, i.Item2, i.Item3);
-			_ = (r2 - a2).Should().BeGreaterThanOrEqualTo(r1 - b1 - TimeSpan.FromMilliseconds(5), "measured against the clock at each call");
+			// Each answer is held to the model between the clock readings taken just before and just after it, so a
+			// pause between or around the two calls, as on a busy build machine, cannot fail the property: only a wait
+			// that is not the documented one can. With the model never decreasing, the waits cannot either.
+			var tolerance = TimeSpan.FromMilliseconds(1);
+			var (b1, r1, a1) = Ask(i.Item1, i.Item2, i.Item3);
+			var (b2, r2, a2) = Ask(i.Item1 + 1, i.Item2, i.Item3);
+			_ = r1.Should().BeOnOrAfter(b1 + TimeSpan.FromMilliseconds(shorter) - tolerance);
+			_ = r1.Should().BeOnOrBefore(a1 + TimeSpan.FromMilliseconds(shorter) + tolerance);
+			_ = r2.Should().BeOnOrAfter(b2 + TimeSpan.FromMilliseconds(longer) - tolerance);
+			_ = r2.Should().BeOnOrBefore(a2 + TimeSpan.FromMilliseconds(longer) + tolerance);
 		}, iter: 500);
 
 	[Fact]
