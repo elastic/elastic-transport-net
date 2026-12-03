@@ -57,18 +57,6 @@ internal static class Extensions
 	internal static IEnumerable<T> DistinctByCustom<T, TKey>(this IEnumerable<T> items, Func<T, TKey> property) =>
 		items.GroupBy(property).Select(x => x.First());
 
-	internal static void ThrowIfEmpty<T>(this IEnumerable<T>? @object, string parameterName)
-	{
-		var enumerated = (@object == null ? null : (@object as T[] ?? @object.ToArray())) ?? throw new ArgumentNullException(parameterName);
-		if (enumerated.Length == 0)
-			throw new ArgumentException("Argument can not be an empty collection", parameterName);
-	}
-	internal static void ThrowIfNull<T>(this T? value, string name) where T : class
-	{
-		if (value == null)
-			throw new ArgumentNullException(name);
-	}
-
 	internal static bool IsNullOrEmpty(this string? value) => string.IsNullOrEmpty(value);
 
 	internal static string? Utf8String(this byte[]? bytes) => bytes == null ? null : Encoding.UTF8.GetString(bytes, 0, bytes.Length);

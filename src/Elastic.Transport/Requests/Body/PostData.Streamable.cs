@@ -39,8 +39,8 @@ public abstract partial class PostData
 		{
 			_state = state;
 			const string message = "PostData.StreamHandler needs to handle both synchronous and async paths";
-			_syncWriter = syncWriter ?? throw new ArgumentNullException(nameof(syncWriter), message);
-			_asyncWriter = asyncWriter ?? throw new ArgumentNullException(nameof(asyncWriter), message);
+			_syncWriter = Verify.NotNull(syncWriter, message);
+			_asyncWriter = Verify.NotNull(asyncWriter, message);
 			Type = PostType.StreamHandler;
 		}
 

@@ -22,12 +22,7 @@ public class RequestConfigurationDescriptor : IRequestConfiguration
 	/// <inheritdoc cref="IRequestConfiguration"/>
 	public RequestConfigurationDescriptor(IRequestConfiguration config)
 	{
-#if NET
-		ArgumentNullException.ThrowIfNull(config);
-#else
-		if (config is null)
-			throw new ArgumentNullException(nameof(config));
-#endif
+		Verify.NotNull(config);
 
 		_accept = config.Accept;
 		_allowedStatusCodes = config.AllowedStatusCodes;

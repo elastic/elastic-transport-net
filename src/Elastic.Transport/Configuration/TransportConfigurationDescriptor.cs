@@ -129,12 +129,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	/// Expert usage: Create a new transport configuration based of a previously configured instance
 	protected TransportConfigurationDescriptorBase(ITransportConfiguration config)
 	{
-#if NET
-		ArgumentNullException.ThrowIfNull(config);
-#else
-		if (config is null)
-			throw new ArgumentNullException(nameof(config));
-#endif
+		Verify.NotNull(config);
 
 		// it's important url formatter is repointed to the new instance of ITransportConfiguration
 		_urlFormatter = new UrlFormatter(this);

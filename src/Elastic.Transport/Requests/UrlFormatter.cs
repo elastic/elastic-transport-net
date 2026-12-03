@@ -22,8 +22,7 @@ public sealed class UrlFormatter(ITransportConfiguration settings) : IFormatProv
 	/// <inheritdoc cref="ICustomFormatter.Format"/>>
 	public string Format(string? format, object? arg, IFormatProvider? formatProvider)
 	{
-		if (arg is null)
-			throw new ArgumentNullException(nameof(arg));
+		Verify.NotNull(arg);
 
 		if (format == "r")
 			return arg.ToString() ?? string.Empty;

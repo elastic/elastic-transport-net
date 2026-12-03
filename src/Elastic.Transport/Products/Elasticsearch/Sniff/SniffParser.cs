@@ -34,8 +34,7 @@ public static partial class SniffParser
 	/// </summary>
 	public static Uri ParseToUri(string boundAddress, bool forceHttp)
 	{
-		if (boundAddress is null)
-			throw new ArgumentNullException(nameof(boundAddress));
+		Verify.NotNull(boundAddress);
 
 		var suffix = forceHttp ? "s" : string.Empty;
 		var match = AddressRegex.Match(boundAddress);

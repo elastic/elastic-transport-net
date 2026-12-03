@@ -61,7 +61,7 @@ public class StaticNodePool : NodePool
 	private List<Node> Initialize(IEnumerable<Node> nodes)
 	{
 		var nodesProvided = nodes.ToList() ?? throw new ArgumentNullException(nameof(nodes));
-		nodesProvided.ThrowIfEmpty(nameof(nodes));
+		Verify.NotEmpty(nodesProvided, nameof(nodes));
 
 		string? scheme = null;
 		foreach (var node in nodesProvided)

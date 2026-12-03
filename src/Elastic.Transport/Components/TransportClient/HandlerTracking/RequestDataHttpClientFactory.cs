@@ -89,8 +89,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 
 	public HttpClient CreateClient(BoundConfiguration boundConfiguration)
 	{
-		if (boundConfiguration is null)
-			throw new ArgumentNullException(nameof(boundConfiguration));
+		Verify.NotNull(boundConfiguration);
 
 		var key = new HandlerKey(boundConfiguration);
 
@@ -100,8 +99,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 
 	private ActiveHandlerTrackingEntry GetEntry(HandlerKey key, BoundConfiguration boundConfiguration)
 	{
-		if (boundConfiguration is null)
-			throw new ArgumentNullException(nameof(boundConfiguration));
+		Verify.NotNull(boundConfiguration);
 
 #if !NETSTANDARD2_0 && !NETFRAMEWORK
 		var entry = _activeHandlers.GetOrAdd(key, _entryFactory, boundConfiguration).Value;

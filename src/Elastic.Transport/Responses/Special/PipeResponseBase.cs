@@ -30,7 +30,7 @@ public abstract class PipeResponseBase : TransportResponse, IAsyncDisposable, ID
 	/// <inheritdoc cref="PipeResponseBase"/>
 	protected PipeResponseBase(Stream responseStream, string? contentType)
 	{
-		responseStream.ThrowIfNull(nameof(responseStream));
+		Verify.NotNull(responseStream);
 		_stream = responseStream;
 		ContentType = contentType ?? string.Empty;
 		Pipe = PipeReader.Create(_stream, new StreamPipeReaderOptions(leaveOpen: false));
