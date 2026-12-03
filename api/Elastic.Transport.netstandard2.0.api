@@ -1210,10 +1210,10 @@ namespace Elastic.Transport.Products
     virtual IReadOnlyCollection<IResponseBuilder> ResponseBuilders { get; }
     abstract HeadersList ResponseHeadersToParse { get; }
     abstract string? ServiceIdentifier { get; }
-    abstract bool SupportsPing { get; }
-    abstract bool SupportsSniff { get; }
-    abstract Endpoint CreatePingEndpoint(Node node, IRequestConfiguration requestConfiguration)
-    abstract Endpoint CreateSniffEndpoint(Node node, IRequestConfiguration requestConfiguration, ITransportConfiguration settings)
+    virtual bool SupportsPing { get; }
+    virtual bool SupportsSniff { get; }
+    virtual Endpoint CreatePingEndpoint(Node node, IRequestConfiguration requestConfiguration)
+    virtual Endpoint CreateSniffEndpoint(Node node, IRequestConfiguration requestConfiguration, ITransportConfiguration settings)
     abstract IReadOnlyCollection<string> DefaultHeadersToParse()
     abstract bool HttpStatusCodeClassifier(HttpMethod method, int statusCode)
     virtual bool IsErrorContentType(string? contentType)
@@ -1222,11 +1222,11 @@ namespace Elastic.Transport.Products
     virtual bool IsValidResponse(ApiCallDetails? details)
     abstract bool NodePredicate(Node node)
     abstract Dictionary<string, object>? ParseOpenTelemetryAttributesFromApiCallDetails(ApiCallDetails callDetails)
-    abstract TransportResponse Ping(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration)
-    abstract Task<TransportResponse> PingAsync(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken)
-    abstract Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration)
-    abstract Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken)
-    abstract int SniffOrder(Node node)
+    virtual TransportResponse Ping(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration)
+    virtual Task<TransportResponse> PingAsync(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken)
+    virtual Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration)
+    virtual Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken)
+    virtual int SniffOrder(Node node)
     virtual string? TransformContentType(string? contentType)
     virtual ErrorResponse? TryExtractError(BoundConfiguration boundConfiguration, Stream responseStream)
     abstract bool TryGetServerErrorReason<TResponse>(TResponse response, out string? reason) where TResponse : TransportResponse
