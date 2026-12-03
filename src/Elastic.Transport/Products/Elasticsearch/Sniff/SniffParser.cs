@@ -23,8 +23,7 @@ public static partial class SniffParser
 	public static Regex AddressRegex { get; } = AddressRegexGen();
 #else
 	/// <summary> A regular expression that captures <c>fqdn</c>, <c>ip</c> and <c>port</c> </summary>
-	public static Regex AddressRegex { get; } =
-		new Regex(@"^((?<fqdn>[^/]+)/)?(?<ip>[^:]+|\[[\da-fA-F:\.]+\]):(?<port>\d+)$");
+	public static Regex AddressRegex { get; } = new Regex(@"^((?<fqdn>[^/]+)/)?(?<ip>[^:]+|\[[\da-fA-F:\.]+\]):(?<port>\d+)$");
 #endif
 
 	/// <summary>

@@ -25,8 +25,7 @@ internal static class Verify
 	/// <param name="message">What to tell the caller beyond the name, or null for the standard message.</param>
 	/// <param name="paramName">Filled in by the compiler; pass it only when the argument is not a plain parameter.</param>
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	public static T NotNull<T>([NotNull] T? value, string? message = null, [CallerArgumentExpression(nameof(value))] string? paramName = null)
-		where T : class
+	public static T NotNull<T>([NotNull] T? value, string? message = null, [CallerArgumentExpression(nameof(value))] string? paramName = null) where T : class
 	{
 		if (value is null)
 			ThrowNull(paramName, message);

@@ -21,26 +21,36 @@ internal sealed class DefaultResponseBuilder : IResponseBuilder
 	bool IResponseBuilder.CanBuild<TResponse>() => true;
 
 	/// <inheritdoc/>
-	public TResponse? Build<TResponse>(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration,
-		Stream responseStream, string contentType, long contentLength)
-		where TResponse : TransportResponse, new() =>
-			SetBodyCoreAsync<TResponse>(false, apiCallDetails, boundConfiguration, responseStream).EnsureCompleted();
+	public TResponse? Build<TResponse>(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength
+	) where TResponse : TransportResponse, new() => SetBodyCoreAsync<TResponse>(false, apiCallDetails, boundConfiguration, responseStream).EnsureCompleted();
 
 	/// <inheritdoc/>
 	public Task<TResponse?> BuildAsync<TResponse>(
-		ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength,
-		CancellationToken cancellationToken) where TResponse : TransportResponse, new() =>
-			SetBodyCoreAsync<TResponse>(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken).AsTask();
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new() =>
+		SetBodyCoreAsync<TResponse>(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken).AsTask();
 
-	private static async ValueTask<TResponse?> SetBodyCoreAsync<TResponse>(bool isAsync,
-		ApiCallDetails details, BoundConfiguration boundConfiguration, Stream responseStream,
-		CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
+	private static async ValueTask<TResponse?> SetBodyCoreAsync<TResponse>(
+		bool isAsync,
+		ApiCallDetails details,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new()
 	{
 		TResponse? response = null;
 
-		if (details.HttpStatusCode.HasValue &&
-			boundConfiguration.SkipDeserializationForStatusCodes.Contains(details.HttpStatusCode.Value))
+		if (details.HttpStatusCode.HasValue && boundConfiguration.SkipDeserializationForStatusCodes.Contains(details.HttpStatusCode.Value))
 			return response;
 
 		try
@@ -48,12 +58,18 @@ internal sealed class DefaultResponseBuilder : IResponseBuilder
 			var beforeTicks = Stopwatch.GetTimestamp();
 
 			response = isAsync
-				? await boundConfiguration.ConnectionSettings.RequestResponseSerializer.DeserializeAsync<TResponse>(responseStream, cancellationToken).ConfigureAwait(false)
+				? await boundConfiguration
+					.ConnectionSettings
+					.RequestResponseSerializer
+					.DeserializeAsync<TResponse>(responseStream, cancellationToken)
+					.ConfigureAwait(false)
 				: boundConfiguration.ConnectionSettings.RequestResponseSerializer.Deserialize<TResponse>(responseStream);
 
 			var deserializeResponseMs = (Stopwatch.GetTimestamp() - beforeTicks) / (Stopwatch.Frequency / 1000);
 
-			if (deserializeResponseMs > OpenTelemetry.MinimumMillisecondsToEmitTimingSpanAttribute && OpenTelemetry.CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested)
+			if (
+				deserializeResponseMs > OpenTelemetry.MinimumMillisecondsToEmitTimingSpanAttribute && OpenTelemetry.CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested
+			)
 				_ = (Activity.Current?.SetTag(OpenTelemetryAttributes.ElasticTransportDeserializeResponseMs, deserializeResponseMs));
 
 			return response;

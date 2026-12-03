@@ -26,26 +26,22 @@ public sealed class SealedVirtualCluster : IDisposable
 		_productRegistration = productRegistration;
 	}
 
-	private TransportConfigurationDescriptor CreateSettings() =>
-		new(_nodePool, _requestInvoker, serializer: null, _productRegistration.ProductRegistration);
+	private TransportConfigurationDescriptor CreateSettings() => new(_nodePool, _requestInvoker, serializer: null, _productRegistration.ProductRegistration);
 
 
 	/// <summary> Create the cluster using all defaults on <see cref="TransportConfigurationDescriptor"/> </summary>
-	public VirtualizedCluster AllDefaults() =>
-		new(CreateSettings());
+	public VirtualizedCluster AllDefaults() => new(CreateSettings());
 
 	/// <summary> Create the cluster using <paramref name="selector"/> to provide configuration changes </summary>
 	/// <param name="selector">Provide custom configuration options</param>
-	public VirtualizedCluster Settings(Func<TransportConfigurationDescriptor, TransportConfigurationDescriptor> selector) =>
-		new(selector(CreateSettings()));
+	public VirtualizedCluster Settings(Func<TransportConfigurationDescriptor, TransportConfigurationDescriptor> selector) => new(selector(CreateSettings()));
 
 	/// <summary>
 	/// Allows you to create an instance of `<see cref="VirtualClusterConnection"/> using the DSL provided by <see cref="Virtual"/>
 	/// </summary>
 	/// <param name="selector">Provide custom configuration options</param>
 	public VirtualClusterRequestInvoker VirtualClusterConnection(Func<TransportConfigurationDescriptor, TransportConfigurationDescriptor> selector = null) =>
-		new VirtualizedCluster(selector == null ? CreateSettings() : selector(CreateSettings()))
-			.Connection;
+		new VirtualizedCluster(selector == null ? CreateSettings() : selector(CreateSettings())).Connection;
 
 	/// <inheritdoc />
 	public void Dispose() => _requestInvoker?.Dispose();

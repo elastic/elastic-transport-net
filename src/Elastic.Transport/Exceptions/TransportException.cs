@@ -25,12 +25,11 @@ public class TransportException : Exception
 	public TransportException(string message) : base(message) => FailureReason = PipelineFailure.Unexpected;
 
 	/// <inheritdoc cref="TransportException"/>
-	public TransportException(PipelineFailure failure, string message, Exception? innerException = null)
-		: base(message, innerException) => FailureReason = failure;
+	public TransportException(PipelineFailure failure, string message, Exception? innerException = null) : base(message, innerException) =>
+		FailureReason = failure;
 
 	/// <inheritdoc cref="TransportException"/>
-	public TransportException(PipelineFailure failure, string message, TransportResponse response)
-		: this(message)
+	public TransportException(PipelineFailure failure, string message, TransportResponse response) : this(message)
 	{
 		ApiCallDetails = response.ApiCallDetails;
 		FailureReason = failure;
@@ -70,9 +69,7 @@ public class TransportException : Exception
 			if (FailureReason == PipelineFailure.Unexpected && AuditTrail.HasAny(out var auditTrail) && auditTrail!.Length > 0)
 				failureReason = "Unrecoverable/Unexpected " + auditTrail[^1].Event.ToStringFast();
 
-			_ = sb.Append("# FailureReason: ")
-				.Append(failureReason)
-				.Append(" while attempting ");
+			_ = sb.Append("# FailureReason: ").Append(failureReason).Append(" while attempting ");
 
 			if (Endpoint is not null)
 			{
@@ -82,9 +79,7 @@ public class TransportException : Exception
 			else
 			{
 				_ = ApiCallDetails is not null
-					? sb.Append(ApiCallDetails.HttpMethod.GetStringValue())
-					.Append(" on ")
-					.AppendLine(ApiCallDetails.Uri?.ToString())
+					? sb.Append(ApiCallDetails.HttpMethod.GetStringValue()).Append(" on ").AppendLine(ApiCallDetails.Uri?.ToString())
 					: sb.AppendLine("a request");
 			}
 
@@ -98,13 +93,10 @@ public class TransportException : Exception
 
 			if (InnerException != null)
 			{
-				_ = sb.Append("# Inner Exception: ")
-					.AppendLine(InnerException.Message)
-					.AppendLine(InnerException.ToString());
+				_ = sb.Append("# Inner Exception: ").AppendLine(InnerException.Message).AppendLine(InnerException.ToString());
 			}
 
-			_ = sb.AppendLine("# Exception:")
-				.AppendLine(ToString());
+			_ = sb.AppendLine("# Exception:").AppendLine(ToString());
 			return sb.ToString();
 		}
 	}

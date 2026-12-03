@@ -344,12 +344,11 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 			return DynamicDictionary.Create(dict);
 		else if (_value is JsonElement e && e.ValueKind == JsonValueKind.Object)
 		{
-			var d = e.EnumerateObject()
-				.Aggregate(new Dictionary<string, object?>(), (dictionary, je) =>
-				{
-					dictionary.Add(je.Name, je.Value);
-					return dictionary;
-				});
+			var d = e.EnumerateObject().Aggregate(new Dictionary<string, object?>(), (dictionary, je) =>
+			{
+				dictionary.Add(je.Name, je.Value);
+				return dictionary;
+			});
 			return DynamicDictionary.Create(d);
 		}
 
@@ -412,20 +411,13 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 		}
 		if (Value is IList l)
 		{
-			var projected = l
-				.Cast<object>()
-				.Select(i => SelfOrNew(i).Dispatch(out var o, name) ? o : null)
-				.Where(i => i != null)
-				.ToArray();
+			var projected = l.Cast<object>().Select(i => SelfOrNew(i).Dispatch(out var o, name) ? o : null).Where(i => i != null).ToArray();
 			result = SelfOrNew(projected);
 			return projected.Length > 0;
 		}
 		if (Value is IList<object> lo)
 		{
-			var projected = lo
-				.Select(i => SelfOrNew(i).Dispatch(out var o, name) ? o : null)
-				.Where(i => i != null)
-				.ToArray();
+			var projected = lo.Select(i => SelfOrNew(i).Dispatch(out var o, name) ? o : null).Where(i => i != null).ToArray();
 			result = SelfOrNew(projected);
 			return projected.Length > 0;
 		}
@@ -439,10 +431,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 		}
 		if (Value is JsonElement a && a.ValueKind == JsonValueKind.Array)
 		{
-			var projected = a.EnumerateArray()
-				.Select(i => SelfOrNew(i).Dispatch(out var o, name) ? o : null)
-				.Where(i => i != null)
-				.ToArray();
+			var projected = a.EnumerateArray().Select(i => SelfOrNew(i).Dispatch(out var o, name) ? o : null).Where(i => i != null).ToArray();
 			result = SelfOrNew(projected);
 			return projected.Length > 0;
 		}
@@ -468,8 +457,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 			catch
 			{
 				var typeName = _value!.GetType().Name;
-				var message = string.Format(CultureInfo.InvariantCulture, "Cannot convert value of type '{0}' to type '{1}'",
-					typeName, typeof(T).Name);
+				var message = string.Format(CultureInfo.InvariantCulture, "Cannot convert value of type '{0}' to type '{1}'", typeName, typeof(T).Name);
 
 				throw new InvalidCastException(message);
 			}
@@ -547,7 +535,12 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 	[UnconditionalSuppressMessage("AssemblyLoadTrimming", "IL2027:DynamicallyAccessMembers", Justification = "Manually verified, only uses system types")]
 	[UnconditionalSuppressMessage("AssemblyLoadTrimming", "IL2062:DynamicallyAccessMembers", Justification = "Manually verified, only uses system types")]
 	[UnconditionalSuppressMessage("AssemblyLoadTrimming", "IL2072:DynamicallyAccessMembers", Justification = "Manually verified, only uses system types")]
-	private bool TryParse(object? defaultValue, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type targetReturnType, object value, out object? newObject)
+	private bool TryParse(
+		object? defaultValue,
+		[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type targetReturnType,
+		object value,
+		out object? newObject
+	)
 	{
 		newObject = defaultValue;
 		if (value == null)
@@ -580,10 +573,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 				}
 				var ar = (object[])value;
 				var t = targetReturnType.GetElementType()!;
-				var objectArray = ar
-					.Select(a => TryParse(defaultValue, t!, a, out var o) ? o : null)
-					.Where(a => a != null)
-					.ToArray();
+				var objectArray = ar.Select(a => TryParse(defaultValue, t!, a, out var o) ? o : null).Where(a => a != null).ToArray();
 
 				var arr = Array.CreateInstance(t, objectArray.Length);
 				Array.Copy(objectArray, arr, objectArray.Length);
@@ -599,8 +589,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 
 			var stringValue = value as string;
 
-			if (targetReturnType == typeof(DateTime)
-				&& DateTime.TryParse(stringValue!, InvariantCulture, DateTimeStyles.None, out var result))
+			if (targetReturnType == typeof(DateTime) && DateTime.TryParse(stringValue!, InvariantCulture, DateTimeStyles.None, out var result))
 			{
 				newObject = result;
 				return true;
@@ -637,7 +626,6 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 				newObject = DynamicDictionary.Create((value as Dictionary<string, object>)!);
 				return true;
 			}
-
 			else if (targetReturnType == typeof(object))
 			{
 				newObject = value;
@@ -680,10 +668,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 			return false;
 		}
 
-		if (ReferenceEquals(this, obj)
-			|| ReferenceEquals(_value, obj)
-			|| Equals(_value, obj)
-		)
+		if (ReferenceEquals(this, obj) || ReferenceEquals(_value, obj) || Equals(_value, obj))
 		{
 			return true;
 		}
@@ -726,8 +711,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 			return false;
 		}
 
-		var convert =
-			Binder.Convert(CSharpBinderFlags.None, arg.GetType(), typeof(DynamicValue));
+		var convert = Binder.Convert(CSharpBinderFlags.None, arg.GetType(), typeof(DynamicValue));
 
 		if (!TryConvert((ConvertBinder)convert, out var resultOfCast))
 		{
@@ -872,9 +856,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 	{
 		if (dynamicValue._value is JsonElement e && e.TryGetDateTime(out var v))
 			return v;
-		return dynamicValue._value is DateTime dateTime
-			? dateTime
-			: DateTime.Parse(dynamicValue.ToString(InvariantCulture), InvariantCulture);
+		return dynamicValue._value is DateTime dateTime ? dateTime : DateTime.Parse(dynamicValue.ToString(InvariantCulture), InvariantCulture);
 	}
 
 	public static implicit operator DateTimeOffset(DynamicValue dynamicValue)
@@ -885,9 +867,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 	}
 
 	public static implicit operator TimeSpan(DynamicValue dynamicValue) =>
-		dynamicValue._value is TimeSpan timeSpan
-			? timeSpan
-			: TimeSpan.Parse(dynamicValue.ToString(InvariantCulture), InvariantCulture);
+		dynamicValue._value is TimeSpan timeSpan ? timeSpan : TimeSpan.Parse(dynamicValue.ToString(InvariantCulture), InvariantCulture);
 
 	public static implicit operator long(DynamicValue dynamicValue)
 	{
@@ -953,9 +933,7 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 		else if (Value is JsonElement el && el.ValueKind == JsonValueKind.Object)
 			return ToDictionary()!.Values.Select(v => SelfOrNew(v)).GetEnumerator();
 
-		return Value == null
-			? Enumerable.Empty<DynamicValue>().GetEnumerator()
-			: new List<DynamicValue>() { this }.GetEnumerator();
+		return Value == null ? Enumerable.Empty<DynamicValue>().GetEnumerator() : new List<DynamicValue>() { this }.GetEnumerator();
 	}
 
 	public int Count

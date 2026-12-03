@@ -39,14 +39,13 @@ public static class HttpMethodExtensions
 	/// <summary>
 	/// Returns the string value for a given <see cref="HttpMethod"/>.
 	/// </summary>
-	public static string GetStringValue(this HttpMethod httpMethod) =>
-		httpMethod switch
-		{
-			HttpMethod.GET => "GET",
-			HttpMethod.POST => "POST",
-			HttpMethod.PUT => "PUT",
-			HttpMethod.DELETE => "DELETE",
-			HttpMethod.HEAD => "HEAD",
-			_ => throw new InvalidOperationException("Unknown enum value.")
-		};
+	public static string GetStringValue(this HttpMethod httpMethod) => httpMethod switch
+	{
+		HttpMethod.GET => "GET",
+		HttpMethod.POST => "POST",
+		HttpMethod.PUT => "PUT",
+		HttpMethod.DELETE => "DELETE",
+		HttpMethod.HEAD => "HEAD",
+		_ => throw new InvalidOperationException("Unknown enum value.")
+	};
 }

@@ -54,14 +54,12 @@ internal sealed class RuntimeVersionInfo : VersionInfo
 	private static readonly SemVersion Empty = new(0, 0, 0);
 
 	public RuntimeVersionInfo() : this(GetRuntimeVersion())
-	{
-	}
+	{ }
 
 	private RuntimeVersionInfo(SemVersion version) :
 		// We don't care about metadata
 		base(version.Update(null, null, null, null, string.Empty))
-	{
-	}
+	{ }
 
 	private static SemVersion GetRuntimeVersion()
 	{
@@ -145,7 +143,8 @@ internal sealed class RuntimeVersionInfo : VersionInfo
 		return false;
 	}
 
-	private static bool IsRunningInContainer => string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.Ordinal);
+	private static bool IsRunningInContainer =>
+		string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.Ordinal);
 #endif
 
 #if NETFRAMEWORK

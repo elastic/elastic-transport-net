@@ -45,14 +45,15 @@ internal readonly struct HandlerKey : IEquatable<HandlerKey>
 	}
 
 	public bool Equals(HandlerKey other) =>
-		_httpCompression == other._httpCompression
-		&& _disableAutomaticProxyDetection == other._disableAutomaticProxyDetection
-		&& _dnsRefreshTimeout == other._dnsRefreshTimeout
-		&& string.Equals(_proxyAddress, other._proxyAddress, StringComparison.Ordinal)
-		&& string.Equals(_proxyUsername, other._proxyUsername, StringComparison.Ordinal)
-		&& string.Equals(_proxyPassword, other._proxyPassword, StringComparison.Ordinal)
-		&& ReferenceEquals(_connectionSettings, other._connectionSettings)
-		&& ReferenceEquals(_clientCertificates, other._clientCertificates);
+		_httpCompression == other._httpCompression && _disableAutomaticProxyDetection == other._disableAutomaticProxyDetection && _dnsRefreshTimeout == other._dnsRefreshTimeout && string.Equals(
+			_proxyAddress,
+			other._proxyAddress,
+			StringComparison.Ordinal
+		) && string.Equals(_proxyUsername, other._proxyUsername, StringComparison.Ordinal) && string.Equals(
+			_proxyPassword,
+			other._proxyPassword,
+			StringComparison.Ordinal
+		) && ReferenceEquals(_connectionSettings, other._connectionSettings) && ReferenceEquals(_clientCertificates, other._clientCertificates);
 
 	public override bool Equals(object? obj) => obj is HandlerKey other && Equals(other);
 

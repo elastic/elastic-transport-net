@@ -15,17 +15,18 @@ namespace Elastic.Transport.Products.Elasticsearch;
 public sealed class ElasticsearchStringResponse : StringResponseBase, IElasticsearchResponse
 {
 	/// <inheritdoc cref="ElasticsearchStringResponse"/>
-	public ElasticsearchStringResponse() { }
+	public ElasticsearchStringResponse()
+	{ }
 
 	/// <inheritdoc cref="ElasticsearchStringResponse"/>
-	public ElasticsearchStringResponse(string body) : base(body) { }
+	public ElasticsearchStringResponse(string body) : base(body)
+	{ }
 
 	/// <inheritdoc />
 	public ElasticsearchServerError? ElasticsearchServerError => ElasticsearchResponseHelper.GetElasticsearchError(ApiCallDetails);
 
 	/// <inheritdoc />
-	public bool IsValidResponse =>
-		ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
+	public bool IsValidResponse => ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
 
 	/// <inheritdoc />
 	public IEnumerable<string> ElasticsearchWarnings => ElasticsearchResponseHelper.GetElasticsearchWarnings(ApiCallDetails);
@@ -34,8 +35,7 @@ public sealed class ElasticsearchStringResponse : StringResponseBase, IElasticse
 	public string DebugInformation => ElasticsearchResponseHelper.GetDebugInformation(IsValidResponse, ApiCallDetails);
 
 	/// <inheritdoc />
-	public bool TryGetOriginalException(out Exception? exception) =>
-		ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
+	public bool TryGetOriginalException(out Exception? exception) => ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
 
 	/// <inheritdoc />
 	public override string ToString() => DebugInformation;

@@ -22,8 +22,7 @@ public class Auditor : IReadOnlyCollection<Audit>
 	internal Auditor(DateTimeProvider dateTimeProvider) => _dateTimeProvider = dateTimeProvider;
 
 	/// <inheritdoc cref="IEnumerable{T}.GetEnumerator"/>
-	public IEnumerator<Audit> GetEnumerator() =>
-		_first is null ? new EmptyEnumerator<Audit>() : Enumerate();
+	public IEnumerator<Audit> GetEnumerator() => _first is null ? new EmptyEnumerator<Audit>() : Enumerate();
 
 	private IEnumerator<Audit> Enumerate()
 	{

@@ -25,15 +25,18 @@ internal static partial class JsonNodePathTraversal
 
 	public static T Get<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(JsonNode? node, string? path)
 	{
-		if (path == null || node == null) return default!;
+		if (path == null || node == null)
+			return default!;
 
 		var split = SplitRegex.Split(path);
-		if (split.Length == 0) return default!;
+		if (split.Length == 0)
+			return default!;
 
 		JsonNode? current = node;
 		for (var i = 0; i < split.Length; i++)
 		{
-			if (current == null) return default!;
+			if (current == null)
+				return default!;
 
 			var key = split[i].Replace(@"\.", ".");
 			var isLast = i == split.Length - 1;
@@ -112,70 +115,87 @@ internal static partial class JsonNodePathTraversal
 
 	private static T ConvertNode<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(JsonNode? node)
 	{
-		if (node == null) return default!;
+		if (node == null)
+			return default!;
 
 		var targetType = typeof(T);
-		if (targetType == typeof(JsonNode)) return (T)(object)node;
+		if (targetType == typeof(JsonNode))
+			return (T)(object)node;
 
 		if (node is JsonValue val)
 		{
 			// Try direct extraction for common types
 			if (targetType == typeof(string))
 			{
-				if (val.TryGetValue<string>(out var s)) return (T)(object)s;
+				if (val.TryGetValue<string>(out var s))
+					return (T)(object)s;
 				// For numbers/bools stored as JsonValue, convert to string
 				return (T)(object)node.ToJsonString().Trim('"');
 			}
 			if (targetType == typeof(int))
 			{
-				if (val.TryGetValue<int>(out var i)) return (T)(object)i;
-				if (val.TryGetValue<long>(out var l)) return (T)(object)(int)l;
-				if (val.TryGetValue<string>(out var s) && int.TryParse(s, out var parsed)) return (T)(object)parsed;
+				if (val.TryGetValue<int>(out var i))
+					return (T)(object)i;
+				if (val.TryGetValue<long>(out var l))
+					return (T)(object)(int)l;
+				if (val.TryGetValue<string>(out var s) && int.TryParse(s, out var parsed))
+					return (T)(object)parsed;
 				return default!;
 			}
 			if (targetType == typeof(long))
 			{
-				if (val.TryGetValue<long>(out var l)) return (T)(object)l;
-				if (val.TryGetValue<int>(out var i)) return (T)(object)(long)i;
+				if (val.TryGetValue<long>(out var l))
+					return (T)(object)l;
+				if (val.TryGetValue<int>(out var i))
+					return (T)(object)(long)i;
 				return default!;
 			}
 			if (targetType == typeof(double))
 			{
-				if (val.TryGetValue<double>(out var d)) return (T)(object)d;
+				if (val.TryGetValue<double>(out var d))
+					return (T)(object)d;
 				return default!;
 			}
 			if (targetType == typeof(float))
 			{
-				if (val.TryGetValue<float>(out var f)) return (T)(object)f;
-				if (val.TryGetValue<double>(out var d)) return (T)(object)(float)d;
+				if (val.TryGetValue<float>(out var f))
+					return (T)(object)f;
+				if (val.TryGetValue<double>(out var d))
+					return (T)(object)(float)d;
 				return default!;
 			}
 			if (targetType == typeof(decimal))
 			{
-				if (val.TryGetValue<decimal>(out var d)) return (T)(object)d;
+				if (val.TryGetValue<decimal>(out var d))
+					return (T)(object)d;
 				return default!;
 			}
 			if (targetType == typeof(bool))
 			{
-				if (val.TryGetValue<bool>(out var b)) return (T)(object)b;
+				if (val.TryGetValue<bool>(out var b))
+					return (T)(object)b;
 				return default!;
 			}
 			if (targetType == typeof(DateTime))
 			{
-				if (val.TryGetValue<DateTime>(out var dt)) return (T)(object)dt;
+				if (val.TryGetValue<DateTime>(out var dt))
+					return (T)(object)dt;
 				if (val.TryGetValue<string>(out var s) && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
 					return (T)(object)parsed;
 				return default!;
 			}
 			if (targetType == typeof(DateTimeOffset))
 			{
-				if (val.TryGetValue<DateTimeOffset>(out var dto)) return (T)(object)dto;
+				if (val.TryGetValue<DateTimeOffset>(out var dto))
+					return (T)(object)dto;
 				return default!;
 			}
 			if (targetType == typeof(Guid))
 			{
-				if (val.TryGetValue<Guid>(out var g)) return (T)(object)g;
-				if (val.TryGetValue<string>(out var s) && Guid.TryParse(s, out var parsed)) return (T)(object)parsed;
+				if (val.TryGetValue<Guid>(out var g))
+					return (T)(object)g;
+				if (val.TryGetValue<string>(out var s) && Guid.TryParse(s, out var parsed))
+					return (T)(object)parsed;
 				return default!;
 			}
 
@@ -191,7 +211,8 @@ internal static partial class JsonNodePathTraversal
 		}
 
 		// For JsonObject/JsonArray, if T is object just return as-is
-		if (targetType == typeof(object)) return (T)(object)node;
+		if (targetType == typeof(object))
+			return (T)(object)node;
 
 		return default!;
 	}

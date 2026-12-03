@@ -31,9 +31,7 @@ internal static class NameValueCollectionExtensions
 		// prefer stack allocated array for short lengths
 		// note: renting for larger lengths is slightly more efficient since no zeroing occurs
 		char[]? rentedFromPool = null;
-		var buffer = maxLength > MaxCharsOnStack
-			? rentedFromPool = ArrayPool<char>.Shared.Rent(maxLength)
-			: stackalloc char[maxLength];
+		var buffer = maxLength > MaxCharsOnStack ? rentedFromPool = ArrayPool<char>.Shared.Rent(maxLength) : stackalloc char[maxLength];
 
 		try
 		{

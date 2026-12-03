@@ -106,7 +106,12 @@ public class VirtualCluster
 	public SealedVirtualCluster SingleNodeConnection(Func<IList<Node>, IEnumerable<Node>> seedNodesSelector = null)
 	{
 		var nodes = seedNodesSelector?.Invoke(InternalNodes) ?? InternalNodes;
-		return new SealedVirtualCluster(this, new SingleNodePool(nodes.First().Uri) { DateTimeProvider = TestDateTimeProvider }, TestDateTimeProvider, ProductRegistration);
+		return new SealedVirtualCluster(
+			this,
+			new SingleNodePool(nodes.First().Uri) { DateTimeProvider = TestDateTimeProvider },
+			TestDateTimeProvider,
+			ProductRegistration
+		);
 	}
 
 	/// <summary>Uses a <see cref="Elastic.Transport.StaticNodePool"/>, without randomizing the order of the nodes.</summary>
@@ -126,7 +131,12 @@ public class VirtualCluster
 	public SealedVirtualCluster SniffingNodePool(Func<IList<Node>, IEnumerable<Node>> seedNodesSelector = null)
 	{
 		var nodes = seedNodesSelector?.Invoke(InternalNodes) ?? InternalNodes;
-		return new SealedVirtualCluster(this, new SniffingNodePool(nodes, false) { DateTimeProvider = TestDateTimeProvider }, TestDateTimeProvider, ProductRegistration);
+		return new SealedVirtualCluster(
+			this,
+			new SniffingNodePool(nodes, false) { DateTimeProvider = TestDateTimeProvider },
+			TestDateTimeProvider,
+			ProductRegistration
+		);
 	}
 
 	/// <summary>Uses a <see cref="Elastic.Transport.StickyNodePool"/>.</summary>
@@ -142,11 +152,14 @@ public class VirtualCluster
 	/// <param name="sorter">Scores the nodes; by default the pool's own.</param>
 	/// <param name="seedNodesSelector">Chooses or reorders the nodes to start from; by default all of them.</param>
 	/// <returns>The cluster, ready to have its settings chosen.</returns>
-	public SealedVirtualCluster StickySniffingNodePool(Func<Node, float> sorter = null,
-		Func<IList<Node>, IEnumerable<Node>> seedNodesSelector = null
-	)
+	public SealedVirtualCluster StickySniffingNodePool(Func<Node, float> sorter = null, Func<IList<Node>, IEnumerable<Node>> seedNodesSelector = null)
 	{
 		var nodes = seedNodesSelector?.Invoke(InternalNodes) ?? InternalNodes;
-		return new SealedVirtualCluster(this, new StickySniffingNodePool(nodes, sorter) { DateTimeProvider = TestDateTimeProvider }, TestDateTimeProvider, ProductRegistration);
+		return new SealedVirtualCluster(
+			this,
+			new StickySniffingNodePool(nodes, sorter) { DateTimeProvider = TestDateTimeProvider },
+			TestDateTimeProvider,
+			ProductRegistration
+		);
 	}
 }

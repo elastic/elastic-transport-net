@@ -26,10 +26,7 @@ namespace Elastic.Transport;
 /// A dictionary that supports dynamic access.
 /// </summary>
 [UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "Manually verified")]
-public sealed partial class DynamicDictionary
-	: DynamicObject,
-		IEquatable<DynamicDictionary>,
-		IDictionary<string, DynamicValue>
+public sealed partial class DynamicDictionary : DynamicObject, IEquatable<DynamicDictionary>, IDictionary<string, DynamicValue>
 {
 	private readonly IDictionary<string, DynamicValue> _backingDictionary = new Dictionary<string, DynamicValue>(StringComparer.OrdinalIgnoreCase);
 
@@ -44,7 +41,10 @@ public sealed partial class DynamicDictionary
 	/// </summary>
 	/// <returns></returns>
 	public Dictionary<string, object?> ToDictionary() =>
-		_backingDictionary.ToDictionary(kv => kv.Key, kv => kv.Value.Value is JsonElement e ? DynamicValue.ConsumeJsonElement(typeof(object), e) : kv.Value.Value);
+		_backingDictionary.ToDictionary(
+			kv => kv.Key,
+			kv => kv.Value.Value is JsonElement e ? DynamicValue.ConsumeJsonElement(typeof(object), e) : kv.Value.Value
+		);
 
 	/// <summary>
 	/// Returns an empty dynamic dictionary.
@@ -80,7 +80,8 @@ public sealed partial class DynamicDictionary
 	/// <returns>T or default</returns>
 	public T Get<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string? path)
 	{
-		if (path is null) return default!;
+		if (path is null)
+			return default!;
 
 		var split = SplitRegex.Split(path);
 		var queue = new Queue<string>(split);
@@ -102,10 +103,12 @@ public sealed partial class DynamicDictionary
 		if (key == "_arbitrary_key_")
 		{
 			var dict = d?.ToDictionary();
-			if (dict == null || dict.Count == 0) return DynamicValue.NullValue;
+			if (dict == null || dict.Count == 0)
+				return DynamicValue.NullValue;
 
 			var firstKey = dict.Keys.First();
-			if (isLast) return new DynamicValue(firstKey);
+			if (isLast)
+				return new DynamicValue(firstKey);
 			return dict[firstKey];
 		}
 

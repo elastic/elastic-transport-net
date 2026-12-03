@@ -9,7 +9,8 @@ namespace Elastic.Transport;
 /// </summary>
 public abstract class ErrorResponse
 {
-	internal ErrorResponse() { }
+	internal ErrorResponse()
+	{ }
 
 	/// <summary>
 	/// May be called by transport to establish whether the instance represents a valid, complete error.

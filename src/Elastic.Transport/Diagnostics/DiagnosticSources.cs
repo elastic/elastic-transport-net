@@ -107,7 +107,8 @@ internal static class DiagnosticSources
 
 	internal class EmptyDisposable : IDisposable
 	{
-		public void Dispose() { }
+		public void Dispose()
+		{ }
 	}
 
 	internal static EmptyDisposable SingletonDisposable { get; } = new EmptyDisposable();

@@ -34,16 +34,14 @@ internal static class ConnectionInfo
 			if (AppContext.TryGetSwitch("System.Net.Http.UseSocketsHttpHandler", out var isEnabled))
 				return !isEnabled;
 
-			var environmentVariable =
-				Environment.GetEnvironmentVariable("DOTNET_SYSTEM_NET_HTTP_USESOCKETSHTTPHANDLER");
+			var environmentVariable = Environment.GetEnvironmentVariable("DOTNET_SYSTEM_NET_HTTP_USESOCKETSHTTPHANDLER");
 
 			// SocketsHandler exists and no environment variable exists to disable it.
 			// Must be using SocketsHandler and not CurlHandler
 			if (environmentVariable == null)
 				return false;
 
-			return environmentVariable.Equals("false", StringComparison.OrdinalIgnoreCase) ||
-				environmentVariable.Equals("0");
+			return environmentVariable.Equals("false", StringComparison.OrdinalIgnoreCase) || environmentVariable.Equals("0");
 #endif
 		}
 	}

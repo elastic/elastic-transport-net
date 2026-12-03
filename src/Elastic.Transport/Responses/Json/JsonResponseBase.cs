@@ -16,7 +16,8 @@ namespace Elastic.Transport;
 public abstract class JsonResponseBase : TransportResponse<JsonNode>
 {
 	/// <inheritdoc cref="JsonResponseBase"/>
-	protected JsonResponseBase() { }
+	protected JsonResponseBase()
+	{ }
 
 	/// <inheritdoc cref="JsonResponseBase"/>
 	protected JsonResponseBase(JsonNode node) => Body = node;
@@ -31,6 +32,5 @@ public abstract class JsonResponseBase : TransportResponse<JsonNode>
 	/// <param name="path">path into the stored object, keys are separated with a dot and the last key is returned as T</param>
 	/// <typeparam name="T"></typeparam>
 	/// <returns>T or default</returns>
-	public T Get<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string path) =>
-		JsonNodePathTraversal.Get<T>(Body, path);
+	public T Get<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string path) => JsonNodePathTraversal.Get<T>(Body, path);
 }

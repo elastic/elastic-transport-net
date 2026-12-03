@@ -50,11 +50,7 @@ public abstract class Serializer
 	/// Formatting hint. Note that not all implementations of <see cref="Serializer"/> are able to
 	/// satisfy this hint, including the default serializer that is shipped with 8.0.
 	/// </param>
-	public abstract void Serialize<T>(
-		T data,
-		Stream stream,
-		SerializationFormatting formatting = SerializationFormatting.None
-	);
+	public abstract void Serialize<T>(T data, Stream stream, SerializationFormatting formatting = SerializationFormatting.None);
 
 	/// <inheritdoc cref="Serialize{T}"/>
 	public abstract Task SerializeAsync(

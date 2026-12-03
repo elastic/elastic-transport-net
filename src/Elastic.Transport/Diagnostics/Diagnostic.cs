@@ -15,16 +15,13 @@ namespace Elastic.Transport.Diagnostics;
 internal class Diagnostic<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TState> : Diagnostic<TState, TState>
 {
 	[RequiresUnreferencedCode(WriteOfTRequiresUnreferencedCode)]
-	public Diagnostic(string operationName, DiagnosticSource source, TState state)
-		: base(operationName, source, state) =>
-		EndState = state;
+	public Diagnostic(string operationName, DiagnosticSource source, TState state) : base(operationName, source, state) => EndState = state;
 }
 
-internal class Diagnostic<
-	[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TState,
-	[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TStateEnd> : Activity, IDisposable
+internal class Diagnostic<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TState, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TStateEnd> : Activity, IDisposable
 {
-	internal const string WriteOfTRequiresUnreferencedCode = "Only the properties of the T type will be preserved. Properties of referenced types and properties of derived types may be trimmed.";
+	internal const string WriteOfTRequiresUnreferencedCode =
+		"Only the properties of the T type will be preserved. Properties of referenced types and properties of derived types may be trimmed.";
 
 	public static Diagnostic<TState, TStateEnd> Default { get; } = new Diagnostic<TState, TStateEnd>();
 

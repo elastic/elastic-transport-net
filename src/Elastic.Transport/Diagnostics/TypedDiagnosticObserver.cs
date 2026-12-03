@@ -16,7 +16,7 @@ internal abstract class TypedDiagnosticObserver<TOnNext>(
 	Action<KeyValuePair<string, TOnNext>> onNext,
 	Action<Exception>? onError = null,
 	Action? onCompleted = null
-	) : IObserver<KeyValuePair<string, object>>
+) : IObserver<KeyValuePair<string, object>>
 {
 	private readonly Action<KeyValuePair<string, TOnNext>> _onNext = Verify.NotNull(onNext);
 	private readonly Action<Exception>? _onError = onError;
@@ -32,7 +32,6 @@ internal abstract class TypedDiagnosticObserver<TOnNext>(
 			_onNext.Invoke(new KeyValuePair<string, TOnNext>(value.Key, next));
 		else if (value.Value == null)
 			_onNext.Invoke(new KeyValuePair<string, TOnNext>(value.Key, default!));
-
 		else
 			throw new Exception($"{value.Key} received unexpected type {value.Value.GetType()}");
 
@@ -45,7 +44,7 @@ public abstract class TypedDiagnosticObserver<TOnNextStart, TOnNextEnd>(
 	Action<KeyValuePair<string, TOnNextEnd>> onNextEnd,
 	Action<Exception>? onError = null,
 	Action? onCompleted = null
-	) : IObserver<KeyValuePair<string, object>>
+) : IObserver<KeyValuePair<string, object>>
 {
 	private readonly Action<KeyValuePair<string, TOnNextStart>> _onNextStart = Verify.NotNull(onNextStart);
 	private readonly Action<KeyValuePair<string, TOnNextEnd>> _onNextEnd = Verify.NotNull(onNextEnd);
@@ -62,12 +61,10 @@ public abstract class TypedDiagnosticObserver<TOnNextStart, TOnNextEnd>(
 			_onNextStart.Invoke(new KeyValuePair<string, TOnNextStart>(value.Key, nextStart));
 		else if (value.Key.EndsWith(".Start", StringComparison.Ordinal) && value.Value is null)
 			_onNextStart.Invoke(new KeyValuePair<string, TOnNextStart>(value.Key, default!));
-
 		else if (value.Value is TOnNextEnd nextEnd)
 			_onNextEnd.Invoke(new KeyValuePair<string, TOnNextEnd>(value.Key, nextEnd));
 		else if (value.Key.EndsWith(".Stop", StringComparison.Ordinal) && value.Value is null)
 			_onNextEnd.Invoke(new KeyValuePair<string, TOnNextEnd>(value.Key, default!));
-
 		else
 			throw new Exception($"{value.Key} received unexpected type {value.Value.GetType()}");
 

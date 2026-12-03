@@ -131,10 +131,7 @@ internal static class ResponseStatics
 
 		if (!string.IsNullOrEmpty(uri.UserInfo))
 		{
-			var builder = new UriBuilder(uri)
-			{
-				Password = "redacted"
-			};
+			var builder = new UriBuilder(uri) { Password = "redacted" };
 			uri = builder.Uri;
 		}
 		_ = sb.Append($" Node: {uri}");

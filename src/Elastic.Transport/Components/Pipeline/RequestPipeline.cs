@@ -62,15 +62,13 @@ internal sealed class RequestPipeline
 
 			return field;
 		}
-
 		set;
 	}
 
 	private bool DepletedRetries(DateTimeOffset startedOn, int attemptedNodes) => attemptedNodes >= MaxRetries + 1 || IsTakingTooLong(startedOn);
 
 	private bool FirstPoolUsageNeedsSniffing =>
-		!RequestDisabledSniff
-		&& _nodePool.SupportsReseeding && _settings.SniffsOnStartup && !_nodePool.SniffedOnStartup;
+		!RequestDisabledSniff && _nodePool.SupportsReseeding && _settings.SniffsOnStartup && !_nodePool.SniffedOnStartup;
 
 	private bool IsTakingTooLong(DateTimeOffset startedOn)
 	{
@@ -89,18 +87,11 @@ internal sealed class RequestPipeline
 	private int MaxRetries => _boundConfiguration.MaxRetries;
 
 
-	private IEnumerable<Node> SniffNodes(Auditor? auditor) => _nodePool
-		.CreateView(auditor)
-		.ToList()
-		.OrderBy(n => _productRegistration.SniffOrder(n));
+	private IEnumerable<Node> SniffNodes(Auditor? auditor) => _nodePool.CreateView(auditor).ToList().OrderBy(n => _productRegistration.SniffOrder(n));
 
-	private bool SniffsOnConnectionFailure =>
-		!RequestDisabledSniff
-		&& _nodePool.SupportsReseeding && _settings.SniffsOnConnectionFault;
+	private bool SniffsOnConnectionFailure => !RequestDisabledSniff && _nodePool.SupportsReseeding && _settings.SniffsOnConnectionFault;
 
-	private bool SniffsOnStaleCluster =>
-		!RequestDisabledSniff
-		&& _nodePool.SupportsReseeding && _settings.SniffInformationLifeSpan.HasValue;
+	private bool SniffsOnStaleCluster => !RequestDisabledSniff && _nodePool.SupportsReseeding && _settings.SniffInformationLifeSpan.HasValue;
 
 	private bool StaleClusterState
 	{
@@ -138,33 +129,58 @@ internal sealed class RequestPipeline
 		PostData? postData,
 		TransportException exception,
 		IReadOnlyCollection<Audit>? auditTrail
-	)
-		where TResponse : TransportResponse, new()
+	) where TResponse : TransportResponse, new()
 	{
 		if (response == null)
 		{
 			//make sure we copy over the error body in case we disabled direct streaming.
 			var s = callDetails?.ResponseBodyInBytes == null ? Stream.Null : ReadOnlyStreams.Over(_memoryStreamFactory, callDetails.ResponseBodyInBytes);
 			var m = callDetails?.ResponseContentType ?? BoundConfiguration.DefaultContentType;
-			response = _requestInvoker.ResponseFactory.Create<TResponse>(endpoint, boundConfiguration, postData, exception, callDetails?.HttpStatusCode, null, s, m, callDetails?.ResponseBodyInBytes?.Length ?? -1, null, null);
+			response = _requestInvoker.ResponseFactory.Create<TResponse>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				exception,
+				callDetails?.HttpStatusCode,
+				null,
+				s,
+				m,
+				callDetails?.ResponseBodyInBytes?.Length ?? -1,
+				null,
+				null
+			);
 		}
 
 		response.ApiCallDetails.AuditTrail = auditTrail;
 	}
 
 	/// Call the product's API endpoint ensuring rich enough exceptions are thrown
-	public TResponse CallProductEndpoint<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Auditor? auditor)
-		where TResponse : TransportResponse, new()
-		=> CallProductEndpointCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData, auditor).EnsureCompleted();
+	public TResponse CallProductEndpoint<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		Auditor? auditor
+	) where TResponse : TransportResponse, new() =>
+		CallProductEndpointCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData, auditor).EnsureCompleted();
 
 	/// Call the product's API endpoint ensuring rich enough exceptions are thrown
-	public Task<TResponse> CallProductEndpointAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Auditor? auditor, CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
-		=> CallProductEndpointCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, auditor, cancellationToken).AsTask();
+	public Task<TResponse> CallProductEndpointAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		Auditor? auditor,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new() =>
+		CallProductEndpointCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, auditor, cancellationToken).AsTask();
 
 	private async ValueTask<TResponse> CallProductEndpointCoreAsync<TResponse>(
-		bool isAsync, Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Auditor? auditor, CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
+		bool isAsync,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		Auditor? auditor,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new()
 	{
 		using var audit = auditor?.Add(HealthyResponse, _dateTimeProvider, endpoint.Node);
 
@@ -204,8 +220,7 @@ internal sealed class RequestPipeline
 		DateTimeOffset startedOn,
 		int attemptedNodes,
 		List<PipelineException>? seenExceptions
-	)
-		where TResponse : TransportResponse, new()
+	) where TResponse : TransportResponse, new()
 	{
 		if (_productRegistration.IsValidResponse(callDetails))
 			return null;
@@ -219,9 +234,7 @@ internal sealed class RequestPipeline
 		}
 
 		var statusCode = callDetails?.HttpStatusCode != null ? callDetails.HttpStatusCode.Value.ToString(CultureInfo.InvariantCulture) : "unknown";
-		var resource = callDetails == null
-			? "unknown resource"
-			: $"Status code {statusCode} from: {callDetails.HttpMethod} {callDetails.Uri?.PathAndQuery}";
+		var resource = callDetails == null ? "unknown resource" : $"Status code {statusCode} from: {callDetails.HttpMethod} {callDetails.Uri?.PathAndQuery}";
 
 		var exceptionMessage = innerException?.Message ?? "Request failed to execute";
 
@@ -348,8 +361,7 @@ internal sealed class RequestPipeline
 	/// Fast path for <see cref="MoveNext"/> if only a single node could ever be yielded this save an IEnumerator allocation
 	public bool TryGetSingleNode(out Node? node)
 	{
-		if (_nodePool.Nodes.Count <= 1 && _nodePool.MaxRetries <= _nodePool.Nodes.Count &&
-			!_nodePool.SupportsPinging && !_nodePool.SupportsReseeding)
+		if (_nodePool.Nodes.Count <= 1 && _nodePool.MaxRetries <= _nodePool.Nodes.Count && !_nodePool.SupportsPinging && !_nodePool.SupportsReseeding)
 		{
 			node = _nodePool.Nodes.FirstOrDefault();
 
@@ -418,8 +430,8 @@ internal sealed class RequestPipeline
 	public void Ping(Node node, Auditor? auditor) => PingCoreAsync(false, node, auditor).EnsureCompleted();
 
 	/// ping <paramref name="node"/> as a fast path ensuring its alive
-	public Task PingAsync(Node node, Auditor? auditor, CancellationToken cancellationToken = default)
-		=> PingCoreAsync(true, node, auditor, cancellationToken).AsTask();
+	public Task PingAsync(Node node, Auditor? auditor, CancellationToken cancellationToken = default) =>
+		PingCoreAsync(true, node, auditor, cancellationToken).AsTask();
 
 	private async ValueTask PingCoreAsync(bool isAsync, Node node, Auditor? auditor, CancellationToken cancellationToken = default)
 	{
@@ -455,8 +467,12 @@ internal sealed class RequestPipeline
 		{
 			var pipelineException = e as PipelineException;
 			response = pipelineException?.Response;
-			TransportMetrics.RecordClusterOperation("ping",
-				pipelineException is { FailureReason: PipelineFailure.BadAuthentication } ? nameof(PipelineFailure.BadAuthentication) : nameof(PipelineFailure.PingFailure));
+			TransportMetrics.RecordClusterOperation(
+				"ping",
+				pipelineException is { FailureReason: PipelineFailure.BadAuthentication }
+					? nameof(PipelineFailure.BadAuthentication)
+					: nameof(PipelineFailure.PingFailure)
+			);
 			if (audit is not null)
 			{
 				audit.Event = PingFailure;
@@ -475,8 +491,8 @@ internal sealed class RequestPipeline
 	public void Sniff(Auditor? auditor, RequestAttempt? attempt = null) => SniffCoreAsync(false, auditor, attempt).EnsureCompleted();
 
 	/// Discover the products network topology to yield all available nodes
-	public Task SniffAsync(Auditor? auditor, RequestAttempt? attempt = null, CancellationToken cancellationToken = default)
-		=> SniffCoreAsync(true, auditor, attempt, cancellationToken).AsTask();
+	public Task SniffAsync(Auditor? auditor, RequestAttempt? attempt = null, CancellationToken cancellationToken = default) =>
+		SniffCoreAsync(true, auditor, attempt, cancellationToken).AsTask();
 
 	private async ValueTask SniffCoreAsync(bool isAsync, Auditor? auditor, RequestAttempt? attempt, CancellationToken cancellationToken = default)
 	{
@@ -495,11 +511,14 @@ internal sealed class RequestPipeline
 			try
 			{
 				result = isAsync
-					? await _productRegistration
-						.SniffAsync(_requestInvoker, _nodePool.UsingSsl, sniffEndpoint, _boundConfiguration, cancellationToken)
-						.ConfigureAwait(false)
-					: _productRegistration
-						.Sniff(_requestInvoker, _nodePool.UsingSsl, sniffEndpoint, _boundConfiguration);
+					? await _productRegistration.SniffAsync(
+						_requestInvoker,
+						_nodePool.UsingSsl,
+						sniffEndpoint,
+						_boundConfiguration,
+						cancellationToken
+					).ConfigureAwait(false)
+					: _productRegistration.Sniff(_requestInvoker, _nodePool.UsingSsl, sniffEndpoint, _boundConfiguration);
 
 				ThrowBadAuthPipelineExceptionWhenNeeded(result.Item1.ApiCallDetails);
 
@@ -516,21 +535,21 @@ internal sealed class RequestPipeline
 
 				TransportMetrics.RecordClusterOperation("sniff", TransportMetrics.Success);
 				return;
-				}
-				catch (Exception e)
+			}
+			catch (Exception e)
+			{
+				if (audit is not null)
 				{
-					if (audit is not null)
-					{
-						audit.Event = SniffFailure;
-						audit.Exception = e;
-					}
-					exceptions.Add(e);
+					audit.Event = SniffFailure;
+					audit.Exception = e;
+				}
+				exceptions.Add(e);
 
-					// Bad credentials will not get better on the next node.
-					if (e is PipelineException { FailureReason: PipelineFailure.BadAuthentication })
-						break;
-				}
-				}
+				// Bad credentials will not get better on the next node.
+				if (e is PipelineException { FailureReason: PipelineFailure.BadAuthentication })
+					break;
+			}
+		}
 
 		// Only give up once every node has had its chance.
 		if (exceptions.Count > 0)

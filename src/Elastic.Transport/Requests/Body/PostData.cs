@@ -102,11 +102,11 @@ public abstract partial class PostData
 	/// </summary>
 	protected async
 #if !NETSTANDARD2_0 && !NETFRAMEWORK
-		ValueTask
+	ValueTask
 #else
 		Task
 #endif
-		FinishStreamAsync(Stream writableStream, MemoryStream? buffer, bool disableDirectStreaming, CancellationToken ctx)
+	FinishStreamAsync(Stream writableStream, MemoryStream? buffer, bool disableDirectStreaming, CancellationToken ctx)
 	{
 		if (buffer == null || !disableDirectStreaming)
 			return;

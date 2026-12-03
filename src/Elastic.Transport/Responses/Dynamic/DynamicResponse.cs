@@ -16,8 +16,10 @@ namespace Elastic.Transport;
 public sealed class DynamicResponse : DynamicResponseBase
 {
 	/// <inheritdoc cref="DynamicResponse"/>
-	public DynamicResponse() { }
+	public DynamicResponse()
+	{ }
 
 	/// <inheritdoc cref="DynamicResponse"/>
-	public DynamicResponse(DynamicDictionary dictionary) : base(dictionary) { }
+	public DynamicResponse(DynamicDictionary dictionary) : base(dictionary)
+	{ }
 }

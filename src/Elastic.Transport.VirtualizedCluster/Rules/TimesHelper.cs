@@ -23,6 +23,7 @@ public static class TimesHelper
 	/// <summary>The marker type of <see cref="Always"/>: a rule option holds either this or a number of times.</summary>
 	public class AllTimes
 	{
-		internal AllTimes() { }
+		internal AllTimes()
+		{ }
 	}
 }

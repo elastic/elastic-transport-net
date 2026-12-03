@@ -21,16 +21,18 @@ namespace Elastic.Transport;
 /// <param name="converters">Add more default converters onto <see cref="JsonSerializerOptions"/> being used</param>
 [method: UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 [method: UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-internal sealed class LowLevelRequestResponseSerializer(IReadOnlyCollection<JsonConverter>? converters) : SystemTextJsonSerializer(new TransportSerializerOptionsProvider([
-			new ExceptionConverter(),
-			new ErrorCauseConverter(),
-			new ErrorConverter(),
-			new DynamicDictionaryConverter()
-		], converters, options =>
-		{
-			options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
-			options.TypeInfoResolver = JsonTypeInfoResolver.Combine(new DefaultJsonTypeInfoResolver(), ElasticsearchTransportSerializerContext.Default);
-		}))
+internal sealed class LowLevelRequestResponseSerializer(
+	IReadOnlyCollection<JsonConverter>? converters
+) : SystemTextJsonSerializer(new TransportSerializerOptionsProvider([
+	new ExceptionConverter(),
+	new ErrorCauseConverter(),
+	new ErrorConverter(),
+	new DynamicDictionaryConverter()
+], converters, options =>
+{
+	options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+	options.TypeInfoResolver = JsonTypeInfoResolver.Combine(new DefaultJsonTypeInfoResolver(), ElasticsearchTransportSerializerContext.Default);
+}))
 {
 	/// <summary>
 	/// Provides a static reusable reference to an instance of <see cref="LowLevelRequestResponseSerializer"/> to promote reuse.
@@ -38,5 +40,6 @@ internal sealed class LowLevelRequestResponseSerializer(IReadOnlyCollection<Json
 	internal static readonly LowLevelRequestResponseSerializer Instance = new();
 
 	/// <inheritdoc cref="LowLevelRequestResponseSerializer"/>>
-	public LowLevelRequestResponseSerializer() : this(null) { }
+	public LowLevelRequestResponseSerializer() : this(null)
+	{ }
 }

@@ -45,10 +45,8 @@ public readonly struct HeadersList : IEnumerable<string>
 	}
 
 	/// <summary> Represents a unique, case-insensitive, immutable collection of header names. </summary>
-	public HeadersList(IEnumerable<string> headers, IEnumerable<string> otherHeaders)
-		: this(new HeadersList(headers), new HeadersList(otherHeaders))
-	{
-	}
+	public HeadersList(IEnumerable<string> headers, IEnumerable<string> otherHeaders) : this(new HeadersList(headers), new HeadersList(otherHeaders))
+	{ }
 
 	/// <summary>
 	/// Initializes a new instance of <see cref="HeadersList"/> by combining two existing <see cref="HeadersList"/> instances.

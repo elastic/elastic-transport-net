@@ -17,12 +17,15 @@ namespace Elastic.Transport;
 public sealed class StickySniffingNodePool : SniffingNodePool
 {
 	/// <inheritdoc cref="StickySniffingNodePool"/>
-	public StickySniffingNodePool(IEnumerable<Uri> uris, Func<Node, float>? nodeScorer = null)
-		: base(uris.Select(uri => new Node(uri)), nodeScorer ?? DefaultNodeScore) { }
+	public StickySniffingNodePool(IEnumerable<Uri> uris, Func<Node, float>? nodeScorer = null) : base(
+			uris.Select(uri => new Node(uri)),
+			nodeScorer ?? DefaultNodeScore
+		)
+	{ }
 
 	/// <inheritdoc cref="StickySniffingNodePool"/>
-	public StickySniffingNodePool(IEnumerable<Node> nodes, Func<Node, float>? nodeScorer = null)
-		: base(nodes, nodeScorer ?? DefaultNodeScore) { }
+	public StickySniffingNodePool(IEnumerable<Node> nodes, Func<Node, float>? nodeScorer = null) : base(nodes, nodeScorer ?? DefaultNodeScore)
+	{ }
 
 	/// <inheritdoc cref="NodePool.SupportsPinging"/>
 	public override bool SupportsPinging => true;

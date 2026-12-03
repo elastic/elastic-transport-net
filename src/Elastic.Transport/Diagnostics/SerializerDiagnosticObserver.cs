@@ -13,6 +13,6 @@ internal sealed class SerializerDiagnosticObserver(
 	Action<KeyValuePair<string, SerializerRegistrationInformation>> onNext,
 	Action<Exception>? onError = null,
 	Action? onCompleted = null
-	) : TypedDiagnosticObserver<SerializerRegistrationInformation>(onNext, onError, onCompleted)
+) : TypedDiagnosticObserver<SerializerRegistrationInformation>(onNext, onError, onCompleted)
 {
 }

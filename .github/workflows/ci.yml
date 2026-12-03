@@ -87,6 +87,10 @@ jobs:
     - run: mise run build -s
       name: Build
 
+    - run: mise run format-check
+      name: Check the formatting
+      if: github.event_name == 'pull_request'
+
     # What the pull request changes in the public API of the libraries, against their latest release on nuget.org, and
     # whether the committed api/*.api files match the build: one comment, the release label, and a failure on a
     # breaking change until someone adds breaking-allowed, or on files that are out of date.

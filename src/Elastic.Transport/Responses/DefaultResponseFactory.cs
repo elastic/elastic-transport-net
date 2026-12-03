@@ -48,9 +48,22 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		string? contentType,
 		long contentLength,
 		IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats,
-		IReadOnlyDictionary<TcpState, int>? tcpStats) =>
-			CreateCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData, ex, statusCode, headers, responseStream,
-				contentType, contentLength, threadPoolStats, tcpStats).EnsureCompleted();
+		IReadOnlyDictionary<TcpState, int>? tcpStats
+	) =>
+		CreateCoreAsync<TResponse>(
+			false,
+			endpoint,
+			boundConfiguration,
+			postData,
+			ex,
+			statusCode,
+			headers,
+			responseStream,
+			contentType,
+			contentLength,
+			threadPoolStats,
+			tcpStats
+		).EnsureCompleted();
 
 	/// <inheritdoc/>
 	public override Task<TResponse> CreateAsync<TResponse>(
@@ -65,9 +78,23 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		long contentLength,
 		IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats,
 		IReadOnlyDictionary<TcpState, int>? tcpStats,
-		CancellationToken cancellationToken = default) =>
-			CreateCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, ex, statusCode, headers, responseStream,
-				contentType, contentLength, threadPoolStats, tcpStats, cancellationToken).AsTask();
+		CancellationToken cancellationToken = default
+	) =>
+		CreateCoreAsync<TResponse>(
+			true,
+			endpoint,
+			boundConfiguration,
+			postData,
+			ex,
+			statusCode,
+			headers,
+			responseStream,
+			contentType,
+			contentLength,
+			threadPoolStats,
+			tcpStats,
+			cancellationToken
+		).AsTask();
 
 	private async ValueTask<TResponse> CreateCoreAsync<TResponse>(
 		bool isAsync,
@@ -82,18 +109,29 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		long contentLength,
 		IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats,
 		IReadOnlyDictionary<TcpState, int>? tcpStats,
-		CancellationToken cancellationToken = default) where TResponse : TransportResponse, new()
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new()
 	{
 		TResponse? response = null;
-		var details = InitializeApiCallDetails(endpoint, boundConfiguration, postData, ex, statusCode, headers, contentType, threadPoolStats, tcpStats, contentLength);
+		var details = InitializeApiCallDetails(
+			endpoint,
+			boundConfiguration,
+			postData,
+			ex,
+			statusCode,
+			headers,
+			contentType,
+			threadPoolStats,
+			tcpStats,
+			contentLength
+		);
 
 		if (!MayHaveBody(statusCode, endpoint.Method, contentLength) || responseStream is null)
 			return FinalizeResponse();
 
 		var productRegistration = boundConfiguration.ConnectionSettings.ProductRegistration;
 
-		var mayHaveErrorBody = statusCode.HasValue &&
-			!productRegistration.HttpStatusCodeClassifier(endpoint.Method, statusCode.Value);
+		var mayHaveErrorBody = statusCode.HasValue && !productRegistration.HttpStatusCodeClassifier(endpoint.Method, statusCode.Value);
 
 		var ownsStream = false;
 
@@ -131,14 +169,19 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		// A stream or pipe response hands the body to the caller. On a mismatch it would be empty, so a 200 with the wrong
 		// Content-Type (an SSE endpoint answering application/octet-stream, say) looks like a success with no data.
 		// Say what happened instead. An Accept of */* turns the check off. Other responses report it through ApiCallDetails.
-		if (builder is not null && details.HasSuccessfulStatusCode && !details.HasExpectedContentType && !string.IsNullOrEmpty(contentType) && IsRawStreamResponse<TResponse>())
+		if (
+			builder is not null && details.HasSuccessfulStatusCode && !details.HasExpectedContentType &&
+			!string.IsNullOrEmpty(contentType) && IsRawStreamResponse<TResponse>()
+		)
 		{
 			if (ownsStream)
 				responseStream.Dispose();
 
-			throw new TransportException(PipelineFailure.BadResponse,
+			throw new TransportException(
+				PipelineFailure.BadResponse,
 				$"The server answered with the content type '{contentType}' but the request accepts '{boundConfiguration.Accept}', " +
-				$"so no {typeof(TResponse).Name} body is available. Set the request's Accept to the type the server returns, or to '*/*' to accept any.");
+					$"so no {typeof(TResponse).Name} body is available. Set the request's Accept to the type the server returns, or to '*/*' to accept any."
+			);
 		}
 
 		// We only attempt to build a response when the Content-Type matches the accepted type.
@@ -147,7 +190,14 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 			try
 			{
 				response = isAsync
-					? await builder.BuildAsync<TResponse>(details, boundConfiguration, responseStream, contentType ?? string.Empty, contentLength, cancellationToken).ConfigureAwait(false)
+					? await builder.BuildAsync<TResponse>(
+						details,
+						boundConfiguration,
+						responseStream,
+						contentType ?? string.Empty,
+						contentLength,
+						cancellationToken
+					).ConfigureAwait(false)
 					: builder.Build<TResponse>(details, boundConfiguration, responseStream, contentType ?? string.Empty, contentLength);
 			}
 			catch
@@ -182,9 +232,13 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 	/// Buffers the response stream into a seekable in-memory stream and records the bytes in
 	/// <see cref="ApiCallDetails.ResponseBodyInBytes"/>. Returns the new in-memory stream.
 	/// </summary>
-	private static async ValueTask<Stream> BufferResponseStreamAsync(bool isAsync,
-		BoundConfiguration boundConfiguration, ApiCallDetails details,
-		Stream responseStream, CancellationToken cancellationToken)
+	private static async ValueTask<Stream> BufferResponseStreamAsync(
+		bool isAsync,
+		BoundConfiguration boundConfiguration,
+		ApiCallDetails details,
+		Stream responseStream,
+		CancellationToken cancellationToken
+	)
 	{
 		var inMemoryStream = boundConfiguration.MemoryStreamFactory.Create();
 
@@ -209,9 +263,13 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 	/// Captures the response bytes for diagnostics from a seekable stream without replacing it.
 	/// The stream position is restored after reading.
 	/// </summary>
-	private static async ValueTask CaptureResponseBytesAsync(bool isAsync,
-		BoundConfiguration boundConfiguration, ApiCallDetails details,
-		Stream responseStream, CancellationToken cancellationToken)
+	private static async ValueTask CaptureResponseBytesAsync(
+		bool isAsync,
+		BoundConfiguration boundConfiguration,
+		ApiCallDetails details,
+		Stream responseStream,
+		CancellationToken cancellationToken
+	)
 	{
 		var position = responseStream.Position;
 		var inMemoryStream = boundConfiguration.MemoryStreamFactory.Create();
@@ -232,8 +290,10 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		}
 	}
 
-	private bool TryResolveBuilder<TResponse>(IReadOnlyCollection<IResponseBuilder> responseBuilders,
-		IReadOnlyCollection<IResponseBuilder> productResponseBuilders, out IResponseBuilder? builder
+	private bool TryResolveBuilder<TResponse>(
+		IReadOnlyCollection<IResponseBuilder> responseBuilders,
+		IReadOnlyCollection<IResponseBuilder> productResponseBuilders,
+		out IResponseBuilder? builder
 	) where TResponse : TransportResponse, new()
 	{
 		var type = typeof(TResponse);
@@ -250,7 +310,12 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 
 		return TryFindResponseBuilder(type, productResponseBuilders, _resolvedBuilders, ref builder);
 
-		static bool TryFindResponseBuilder(Type type, IEnumerable<IResponseBuilder> responseBuilders, ConcurrentDictionary<Type, IResponseBuilder> resolvedBuilders, ref IResponseBuilder? builder)
+		static bool TryFindResponseBuilder(
+			Type type,
+			IEnumerable<IResponseBuilder> responseBuilders,
+			ConcurrentDictionary<Type, IResponseBuilder> resolvedBuilders,
+			ref IResponseBuilder? builder
+		)
 		{
 			foreach (var potentialBuilder in responseBuilders)
 			{

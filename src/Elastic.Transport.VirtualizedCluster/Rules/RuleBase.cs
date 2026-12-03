@@ -48,8 +48,7 @@ public interface IRule
 
 /// <summary>The part of a rule that is the same for client calls, pings and sniffs, with the fluent methods that set it.</summary>
 /// <typeparam name="TRule">The rule itself, so the methods can return it.</typeparam>
-public abstract class RuleBase<TRule> : IRule
-	where TRule : RuleBase<TRule>, IRule
+public abstract class RuleBase<TRule> : IRule where TRule : RuleBase<TRule>, IRule
 {
 	private int _executeCount;
 	RuleOption<Exception, int>? IRule.AfterSucceeds { get; set; }
@@ -100,8 +99,7 @@ public abstract class RuleBase<TRule> : IRule
 	/// <summary>Answer with <paramref name="response"/>, serialized as JSON.</summary>
 	/// <param name="response">The object to serialize into the body of the response.</param>
 	/// <typeparam name="T">The type of the response.</typeparam>
-	public TRule ReturnResponse<T>(T response)
-		where T : class
+	public TRule ReturnResponse<T>(T response) where T : class
 	{
 		byte[] r;
 		using (var ms = TransportConfiguration.DefaultMemoryStreamFactory.Create())

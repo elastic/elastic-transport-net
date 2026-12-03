@@ -49,16 +49,14 @@ public sealed class CloudNodePool : SingleNodePool
 	/// <para> Read more here: https://www.elastic.co/guide/en/cloud/current/ec-cloud-id.html</para>
 	/// </param>
 	/// <param name="credentials">The credentials to use for authentication.</param>
-	public CloudNodePool(string cloudId, AuthorizationHeader credentials)
-		: this(ParseCloudId(cloudId), CloudService.Elasticsearch) =>
+	public CloudNodePool(string cloudId, AuthorizationHeader credentials) : this(ParseCloudId(cloudId), CloudService.Elasticsearch) =>
 		AuthenticationHeader = credentials;
 
 	/// <inheritdoc cref="CloudNodePool(string, AuthorizationHeader)"/>
 	/// <param name="cloudId"><inheritdoc cref="CloudNodePool(string, AuthorizationHeader)" path="/param[@name='cloudId']"/></param>
 	/// <param name="credentials"><inheritdoc cref="CloudNodePool(string, AuthorizationHeader)" path="/param[@name='credentials']"/></param>
 	/// <param name="service">Which cloud service to target. Defaults to <see cref="CloudService.Elasticsearch"/>.</param>
-	public CloudNodePool(string cloudId, AuthorizationHeader credentials, CloudService service)
-		: this(ParseCloudId(cloudId), service) =>
+	public CloudNodePool(string cloudId, AuthorizationHeader credentials, CloudService service) : this(ParseCloudId(cloudId), service) =>
 		AuthenticationHeader = credentials;
 
 	/// <summary>
@@ -158,7 +156,5 @@ public sealed class CloudNodePool : SingleNodePool
 	}
 
 	private static Uri BuildServiceUri(string serviceId, string host, string port) =>
-		port == "443"
-			? new Uri($"https://{serviceId}.{host}")
-			: new Uri($"https://{serviceId}.{host}:{port}");
+		port == "443" ? new Uri($"https://{serviceId}.{host}") : new Uri($"https://{serviceId}.{host}:{port}");
 }

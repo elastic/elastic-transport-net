@@ -26,20 +26,20 @@ public class VirtualizedCluster
 	internal VirtualizedCluster(TransportConfigurationDescriptor settings)
 	{
 		_settings = settings;
-		_dateTimeProvider = ((ITransportConfiguration)_settings).DateTimeProvider as TestableDateTimeProvider
-			?? throw new ArgumentException("DateTime provider is not a TestableDateTimeProvider", nameof(settings));
+		_dateTimeProvider = ((ITransportConfiguration)_settings).DateTimeProvider as TestableDateTimeProvider ??
+			throw new ArgumentException("DateTime provider is not a TestableDateTimeProvider", nameof(settings));
 		_exposingRequestPipeline = new ExposingPipelineFactory<ITransportConfiguration>(settings);
 
-		_syncCall = (t, r) => t.Request<VirtualResponse>(
-			path: RootPath,
-			postData: PostData.Serializable(new { }),
-			null,
-			localConfiguration: r?.Invoke(new RequestConfigurationDescriptor())
-		);
+		_syncCall =
+			(t, r) => t.Request<VirtualResponse>(
+				path: RootPath,
+				postData: PostData.Serializable(new { }),
+				null,
+				localConfiguration: r?.Invoke(new RequestConfigurationDescriptor())
+			);
 		_asyncCall = async (t, r) =>
 		{
-			var res = await t.RequestAsync<VirtualResponse>
-			(
+			var res = await t.RequestAsync<VirtualResponse>(
 				path: RootPath,
 				postData: PostData.Serializable(new { }),
 				null,
@@ -93,8 +93,7 @@ public class VirtualizedCluster
 
 	private bool? _throws;
 
-	private Func<RequestConfigurationDescriptor, IRequestConfiguration> WithThrows(Func<RequestConfigurationDescriptor, IRequestConfiguration> requestOverrides) =>
-		_throws is not { } throws
-			? requestOverrides
-			: d => requestOverrides is null ? d.ThrowExceptions(throws) : requestOverrides(d.ThrowExceptions(throws));
+	private Func<RequestConfigurationDescriptor, IRequestConfiguration> WithThrows(
+		Func<RequestConfigurationDescriptor, IRequestConfiguration> requestOverrides
+	) => _throws is not { } throws ? requestOverrides : d => requestOverrides is null ? d.ThrowExceptions(throws) : requestOverrides(d.ThrowExceptions(throws));
 }

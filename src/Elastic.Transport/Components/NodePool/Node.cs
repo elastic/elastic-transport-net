@@ -128,14 +128,7 @@ public sealed class Node : IEquatable<Node>
 	/// Create a clone of the current node. This is used by <see cref="NodePool"/> implementations that supports reseeding the
 	/// list of nodes through <see cref="NodePool.Reseed"/>
 	/// </summary>
-	public Node Clone() =>
-		new(Uri, Features)
-		{
-			Id = Id,
-			Name = Name,
-			Settings = Settings,
-			_health = Volatile.Read(ref _health),
-		};
+	public Node Clone() => new(Uri, Features) { Id = Id, Name = Name, Settings = Settings, _health = Volatile.Read(ref _health), };
 
 	/// <summary> Two <see cref="Node"/>'s that point to the same <see cref="Uri"/> are considered equal</summary>
 	public bool Equals(Node? other)

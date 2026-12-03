@@ -13,6 +13,5 @@ internal sealed class DefaultRequestPipelineFactory : RequestPipelineFactory
 	/// <summary>
 	/// returns instances of <c>RequestPipeline</c>
 	/// </summary>
-	public override RequestPipeline Create(BoundConfiguration boundConfiguration) =>
-			new(boundConfiguration);
+	public override RequestPipeline Create(BoundConfiguration boundConfiguration) => new(boundConfiguration);
 }

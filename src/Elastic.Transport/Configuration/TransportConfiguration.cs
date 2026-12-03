@@ -31,10 +31,10 @@ public record TransportConfiguration : ITransportConfiguration, IHasPipelineProv
 	/// The default memory stream factory if none is configured on <see cref="ITransportConfiguration.MemoryStreamFactory"/>
 	/// </summary>
 	public static MemoryStreamFactory DefaultMemoryStreamFactory { get; } =
-		// A plain MemoryStream on purpose: it is the least surprising. A pool keeps memory for reuse, which is exactly what
-		// a memory dump of a healthy application then shows, and people read that as the library leaking. Opt in to pooling
-		// with RecyclableMemoryStreamFactory when large bodies make it worth it.
-		Transport.DefaultMemoryStreamFactory.Default;
+	// A plain MemoryStream on purpose: it is the least surprising. A pool keeps memory for reuse, which is exactly what
+	// a memory dump of a healthy application then shows, and people read that as the library leaking. Opt in to pooling
+	// with RecyclableMemoryStreamFactory when large bodies make it worth it.
+	Transport.DefaultMemoryStreamFactory.Default;
 
 	/// <summary>
 	/// The default timeout before a TCP connection is forcefully recycled so that DNS updates come through
@@ -58,46 +58,69 @@ public record TransportConfiguration : ITransportConfiguration, IHasPipelineProv
 	/// </summary>
 	/// <param name="uri">The root of the Elastic stack product node we want to connect to. Defaults to http://localhost:9200</param>
 	/// <param name="productRegistration"><inheritdoc cref="ProductRegistration" path="/summary"/></param>
-	public TransportConfiguration(Uri? uri = null, ProductRegistration? productRegistration = null)
-		: this(new SingleNodePool(uri ?? new Uri("http://localhost:9200")), productRegistration: productRegistration) { }
+	public TransportConfiguration(Uri? uri = null, ProductRegistration? productRegistration = null) : this(
+			new SingleNodePool(uri ?? new Uri("http://localhost:9200")),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary>
 	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
 	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
 	/// </summary>
-	public TransportConfiguration(string cloudId, BasicAuthentication credentials, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials), productRegistration: productRegistration) { }
-
-	/// <summary>
-	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
-	/// targeting the specified <paramref name="service"/>.
-	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
-	/// </summary>
-	public TransportConfiguration(string cloudId, BasicAuthentication credentials, CloudService service, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials, service), productRegistration: productRegistration) { }
-
-	/// <summary>
-	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
-	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
-	/// </summary>
-	public TransportConfiguration(string cloudId, ApiKey credentials, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials), productRegistration: productRegistration) { }
+	public TransportConfiguration(string cloudId, BasicAuthentication credentials, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudId, credentials),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary>
 	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
 	/// targeting the specified <paramref name="service"/>.
 	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
 	/// </summary>
-	public TransportConfiguration(string cloudId, ApiKey credentials, CloudService service, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials, service), productRegistration: productRegistration) { }
+	public TransportConfiguration(
+		string cloudId,
+		BasicAuthentication credentials,
+		CloudService service,
+		ProductRegistration? productRegistration = null
+	) : this(new CloudNodePool(cloudId, credentials, service), productRegistration: productRegistration)
+	{ }
+
+	/// <summary>
+	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
+	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
+	/// </summary>
+	public TransportConfiguration(string cloudId, ApiKey credentials, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudId, credentials),
+			productRegistration: productRegistration
+		)
+	{ }
+
+	/// <summary>
+	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
+	/// targeting the specified <paramref name="service"/>.
+	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
+	/// </summary>
+	public TransportConfiguration(string cloudId, ApiKey credentials, CloudService service, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudId, credentials, service),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary> Sets up the client to communicate to Elastic Cloud.</summary>
-	public TransportConfiguration(Uri cloudEndpoint, BasicAuthentication credentials, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudEndpoint, credentials), productRegistration: productRegistration) { }
+	public TransportConfiguration(Uri cloudEndpoint, BasicAuthentication credentials, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudEndpoint, credentials),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary> Sets up the client to communicate to Elastic Cloud. </summary>
-	public TransportConfiguration(Uri cloudEndpoint, ApiKey credentials, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudEndpoint, credentials), productRegistration: productRegistration) { }
+	public TransportConfiguration(Uri cloudEndpoint, ApiKey credentials, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudEndpoint, credentials),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary> <inheritdoc cref="TransportConfigurationDescriptor" path="/summary"/></summary>
 	/// <param name="nodePool"><inheritdoc cref="NodePool" path="/summary"/></param>
@@ -365,4 +388,3 @@ public record TransportConfiguration : ITransportConfiguration, IHasPipelineProv
 	public IReadOnlyCollection<IResponseBuilder> ResponseBuilders { get; init; } = [];
 	// ReSharper restore UnusedAutoPropertyAccessor.Global
 }
-

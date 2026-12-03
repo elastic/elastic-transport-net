@@ -14,6 +14,6 @@ internal sealed class AuditDiagnosticObserver(
 	Action<KeyValuePair<string, Audit>> onNext,
 	Action<Exception>? onError = null,
 	Action? onCompleted = null
-	) : TypedDiagnosticObserver<Audit>(onNext, onError, onCompleted)
+) : TypedDiagnosticObserver<Audit>(onNext, onError, onCompleted)
 {
 }

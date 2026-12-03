@@ -36,11 +36,10 @@ public static class CertificateValidations
 	/// </param>
 	/// <param name="revocationMode">By default we do not check revocation, it is however recommended to check this (either offline or online).</param>
 	public static Func<object, X509Certificate, X509Chain, SslPolicyErrors, bool> AuthorityPartOfChain(
-		X509Certificate caCertificate, bool trustRoot = true, X509RevocationMode revocationMode = X509RevocationMode.NoCheck
-	) =>
-		(_, cert, chain, errors) =>
-			errors == SslPolicyErrors.None
-			|| ValidIntermediateCa(caCertificate, cert, chain, trustRoot, revocationMode);
+		X509Certificate caCertificate,
+		bool trustRoot = true,
+		X509RevocationMode revocationMode = X509RevocationMode.NoCheck
+	) => (_, cert, chain, errors) => errors == SslPolicyErrors.None || ValidIntermediateCa(caCertificate, cert, chain, trustRoot, revocationMode);
 
 	/// <summary>
 	/// Helper to create a certificate validation callback based on the certificate authority certificate that we used to
@@ -55,15 +54,12 @@ public static class CertificateValidations
 	/// </param>
 	/// <param name="revocationMode">By default we do not check revocation, it is however recommended to check this (either offline or online).</param>
 	public static Func<object, X509Certificate, X509Chain, SslPolicyErrors, bool> AuthorityIsRoot(
-		X509Certificate caCertificate, bool trustRoot = true, X509RevocationMode revocationMode = X509RevocationMode.NoCheck
-	) =>
-		(_, cert, _, errors) =>
-			errors == SslPolicyErrors.None
-			|| ValidRootCa(caCertificate, cert, trustRoot, revocationMode);
+		X509Certificate caCertificate,
+		bool trustRoot = true,
+		X509RevocationMode revocationMode = X509RevocationMode.NoCheck
+	) => (_, cert, _, errors) => errors == SslPolicyErrors.None || ValidRootCa(caCertificate, cert, trustRoot, revocationMode);
 
-	private static bool ValidRootCa(X509Certificate caCertificate, X509Certificate certificate, bool trustRoot,
-		X509RevocationMode revocationMode
-	)
+	private static bool ValidRootCa(X509Certificate caCertificate, X509Certificate certificate, bool trustRoot, X509RevocationMode revocationMode)
 	{
 		var ca = new X509Certificate2(caCertificate);
 		var privateChain = new X509Chain { ChainPolicy = { RevocationMode = revocationMode } };
@@ -89,7 +85,11 @@ public static class CertificateValidations
 		return true;
 	}
 
-	private static bool ValidIntermediateCa(X509Certificate caCertificate, X509Certificate certificate, X509Chain chain, bool trustRoot,
+	private static bool ValidIntermediateCa(
+		X509Certificate caCertificate,
+		X509Certificate certificate,
+		X509Chain chain,
+		bool trustRoot,
 		X509RevocationMode revocationMode
 	)
 	{

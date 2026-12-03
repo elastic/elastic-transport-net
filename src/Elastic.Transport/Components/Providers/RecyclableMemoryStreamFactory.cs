@@ -24,14 +24,16 @@ public sealed class RecyclableMemoryStreamFactory : MemoryStreamFactory
 	public const long DefaultMaximumFreeBytes = 50L * 1024 * 1024;
 
 	/// <summary>A factory over 128 KB blocks that keeps at most <see cref="DefaultMaximumFreeBytes"/> idle.</summary>
-	public RecyclableMemoryStreamFactory() : this(blockSize: 128 * 1024) { }
+	public RecyclableMemoryStreamFactory() : this(blockSize: 128 * 1024)
+	{ }
 
 	/// <summary>
 	/// A factory whose pool hands out blocks of <paramref name="blockSize"/> bytes. Every stream in use holds at least one
 	/// block, so smaller blocks keep less memory pooled when many requests are in flight. At most
 	/// <see cref="DefaultMaximumFreeBytes"/> is kept idle.
 	/// </summary>
-	public RecyclableMemoryStreamFactory(int blockSize) : this(blockSize, DefaultMaximumFreeBytes) { }
+	public RecyclableMemoryStreamFactory(int blockSize) : this(blockSize, DefaultMaximumFreeBytes)
+	{ }
 
 	/// <summary>
 	/// A factory whose pool keeps at most <paramref name="maximumFreeBytes"/> idle for reuse. A buffer returned beyond that is

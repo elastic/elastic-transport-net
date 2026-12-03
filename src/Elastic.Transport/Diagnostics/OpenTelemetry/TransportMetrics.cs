@@ -24,28 +24,39 @@ internal static class TransportMetrics
 
 	/// <summary>Duration of a whole request, retries and failovers included, by how it ended.</summary>
 	internal static readonly Histogram<double> RequestDuration = Meter.CreateHistogram<double>(
-		"elastic.transport.request.duration", "s",
-		"Duration of a request through the transport, including retries and failover to other nodes. 'outcome' is 'success' or the name of the PipelineFailure.");
+		"elastic.transport.request.duration",
+		"s",
+		"Duration of a request through the transport, including retries and failover to other nodes. 'outcome' is 'success' or the name of the PipelineFailure."
+	);
 
 	/// <summary>How many nodes a request needed: 1 is a request that did not have to be retried.</summary>
 	internal static readonly Histogram<int> RequestAttempts = Meter.CreateHistogram<int>(
-		"elastic.transport.request.attempts", "{attempt}",
-		"Number of nodes attempted for a request. Pings and sniffs are not included, see elastic.transport.cluster.operations.");
+		"elastic.transport.request.attempts",
+		"{attempt}",
+		"Number of nodes attempted for a request. Pings and sniffs are not included, see elastic.transport.cluster.operations."
+	);
 
 	/// <summary>A node taken out of rotation.</summary>
 	internal static readonly Counter<long> NodeDead = Meter.CreateCounter<long>(
-		"elastic.transport.node.dead", "{node}",
-		"Number of times a node was marked dead and taken out of rotation.");
+		"elastic.transport.node.dead",
+		"{node}",
+		"Number of times a node was marked dead and taken out of rotation."
+	);
 
 	/// <summary>Pings and sniffs, which as HTTP requests are indistinguishable from API calls.</summary>
 	internal static readonly Counter<long> ClusterOperations = Meter.CreateCounter<long>(
-		"elastic.transport.cluster.operations", "{operation}",
-		"Number of cluster operations: 'operation' is 'ping' or 'sniff', 'outcome' is 'success' or the name of the PipelineFailure.");
+		"elastic.transport.cluster.operations",
+		"{operation}",
+		"Number of cluster operations: 'operation' is 'ping' or 'sniff', 'outcome' is 'success' or the name of the PipelineFailure."
+	);
 
 #pragma warning disable IDE0052, CA1823 // kept alive by the Meter, which owns it
 	private static readonly ObservableGauge<int> Nodes = Meter.CreateObservableGauge(
-		"elastic.transport.nodes", ObserveNodes, "{node}",
-		"Number of nodes in the node pools of the transports of this process, by 'state': 'alive' or 'dead'.");
+		"elastic.transport.nodes",
+		ObserveNodes,
+		"{node}",
+		"Number of nodes in the node pools of the transports of this process, by 'state': 'alive' or 'dead'."
+	);
 #pragma warning restore IDE0052, CA1823
 
 	private static readonly object PoolsLock = new();
@@ -70,11 +81,7 @@ internal static class TransportMetrics
 		if (!NodeDead.Enabled)
 			return;
 
-		var tags = new TagList
-		{
-			{ SemanticConventions.ServerAddress, node.Uri.Host },
-			{ SemanticConventions.ServerPort, node.Uri.Port }
-		};
+		var tags = new TagList { { SemanticConventions.ServerAddress, node.Uri.Host }, { SemanticConventions.ServerPort, node.Uri.Port } };
 		NodeDead.Add(1, tags);
 	}
 
@@ -134,8 +141,7 @@ internal static class TransportMetrics
 			}
 		}
 
-		return
-		[
+		return [
 			new Measurement<int>(alive, new KeyValuePair<string, object?>("state", "alive")),
 			new Measurement<int>(dead, new KeyValuePair<string, object?>("state", "dead"))
 		];

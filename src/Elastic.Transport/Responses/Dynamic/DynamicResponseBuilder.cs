@@ -15,14 +15,32 @@ namespace Elastic.Transport;
 
 internal class DynamicResponseBuilder<T> : TypedResponseBuilder<T> where T : DynamicResponseBase, new()
 {
-	protected override T Build(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength) =>
-		BuildCoreAsync(false, apiCallDetails, boundConfiguration, responseStream, contentType, contentLength).EnsureCompleted();
+	protected override T Build(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength
+	) => BuildCoreAsync(false, apiCallDetails, boundConfiguration, responseStream, contentType, contentLength).EnsureCompleted();
 
-	protected override Task<T> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default) =>
-		BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, contentType, contentLength, cancellationToken).AsTask();
+	protected override Task<T> BuildAsync(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength,
+		CancellationToken cancellationToken = default
+	) => BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, contentType, contentLength, cancellationToken).AsTask();
 
-	private static async ValueTask<T> BuildCoreAsync(bool isAsync, ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream,
-		string contentType, long contentLength, CancellationToken cancellationToken = default)
+	private static async ValueTask<T> BuildCoreAsync(
+		bool isAsync,
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength,
+		CancellationToken cancellationToken = default
+	)
 	{
 		//if not json store the result under "body"
 		if (!boundConfiguration.ConnectionSettings.ProductRegistration.IsJsonContentType(contentType))
@@ -34,10 +52,7 @@ internal class DynamicResponseBuilder<T> : TypedResponseBuilder<T> where T : Dyn
 			{
 				stringValue = Encoding.UTF8.GetString(apiCallDetails.ResponseBodyInBytes);
 
-				dictionary = new DynamicDictionary
-				{
-					["body"] = new DynamicValue(stringValue)
-				};
+				dictionary = new DynamicDictionary { ["body"] = new DynamicValue(stringValue) };
 
 				return new T { Body = dictionary };
 			}
@@ -63,22 +78,18 @@ internal class DynamicResponseBuilder<T> : TypedResponseBuilder<T> where T : Dyn
 
 			if (isAsync)
 			{
-				stringValue = await sr.ReadToEndAsync
-			(
+				stringValue = await sr.ReadToEndAsync(
 #if NET
 				cancellationToken
 #endif
-			).ConfigureAwait(false);
+				).ConfigureAwait(false);
 			}
 			else
 			{
 				stringValue = sr.ReadToEnd();
 			}
 
-			dictionary = new DynamicDictionary
-			{
-				["body"] = new DynamicValue(stringValue)
-			};
+			dictionary = new DynamicDictionary { ["body"] = new DynamicValue(stringValue) };
 
 			return new T { Body = dictionary };
 		}

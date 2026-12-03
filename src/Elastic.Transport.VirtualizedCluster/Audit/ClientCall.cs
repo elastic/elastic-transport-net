@@ -12,7 +12,8 @@ namespace Elastic.Transport.VirtualizedCluster.Audit;
 public sealed class ClientCall : List<CallTraceState>
 {
 	/// <summary>An expected call that uses the configuration of the cluster.</summary>
-	public ClientCall() { }
+	public ClientCall()
+	{ }
 
 	/// <summary>An expected call made with its own request configuration.</summary>
 	/// <param name="requestOverrides">Builds the request configuration of the call.</param>

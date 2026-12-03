@@ -24,16 +24,13 @@ public static class ElasticsearchNodeFeatures
 	public const string MasterEligible = "node.master";
 
 	/// <summary> The default collection of features, which enables ALL Features </summary>
-	public static readonly IReadOnlyCollection<string> Default =
-		new[] { HoldsData, MasterEligible, IngestEnabled, HttpEnabled }.ToList().AsReadOnly();
+	public static readonly IReadOnlyCollection<string> Default = new[] { HoldsData, MasterEligible, IngestEnabled, HttpEnabled }.ToList().AsReadOnly();
 
 	/// <summary> The node only has the <see cref="MasterEligible"/> and <see cref="HttpEnabled"/> features</summary>
-	public static readonly IReadOnlyCollection<string> MasterEligibleOnly =
-		new[] { MasterEligible, HttpEnabled }.ToList().AsReadOnly();
+	public static readonly IReadOnlyCollection<string> MasterEligibleOnly = new[] { MasterEligible, HttpEnabled }.ToList().AsReadOnly();
 
 	/// <summary> The node has all features EXCEPT <see cref="MasterEligible"/></summary>
 	// ReSharper disable once UnusedMember.Global
-	public static readonly IReadOnlyCollection<string> NotMasterEligible =
-		Default.Except([MasterEligible]).ToList().AsReadOnly();
+	public static readonly IReadOnlyCollection<string> NotMasterEligible = Default.Except([MasterEligible]).ToList().AsReadOnly();
 
 }

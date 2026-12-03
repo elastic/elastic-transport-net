@@ -20,5 +20,7 @@ public sealed class VoidResponse : TransportResponse<VoidResponse.VoidBody>
 	/// <summary>
 	/// A class that represents the absence of having read the servers response to completion.
 	/// </summary>
-	public class VoidBody { }
+	public class VoidBody
+	{
+	}
 }

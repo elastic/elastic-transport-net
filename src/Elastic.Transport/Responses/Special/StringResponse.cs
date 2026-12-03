@@ -10,8 +10,10 @@ namespace Elastic.Transport;
 public sealed class StringResponse : StringResponseBase
 {
 	/// <inheritdoc cref="StringResponse"/>
-	public StringResponse() { }
+	public StringResponse()
+	{ }
 
 	/// <inheritdoc cref="StringResponse"/>
-	public StringResponse(string body) : base(body) { }
+	public StringResponse(string body) : base(body)
+	{ }
 }

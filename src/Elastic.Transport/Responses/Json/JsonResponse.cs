@@ -15,8 +15,10 @@ namespace Elastic.Transport;
 public sealed class JsonResponse : JsonResponseBase
 {
 	/// <inheritdoc cref="JsonResponse"/>
-	public JsonResponse() { }
+	public JsonResponse()
+	{ }
 
 	/// <inheritdoc cref="JsonResponse"/>
-	public JsonResponse(JsonNode node) : base(node) { }
+	public JsonResponse(JsonNode node) : base(node)
+	{ }
 }

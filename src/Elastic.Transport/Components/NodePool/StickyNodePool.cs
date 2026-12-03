@@ -16,10 +16,12 @@ namespace Elastic.Transport;
 public sealed class StickyNodePool : StaticNodePool
 {
 	/// <inheritdoc cref="StickyNodePool"/>
-	public StickyNodePool(IEnumerable<Uri> uris) : base(uris, false) { }
+	public StickyNodePool(IEnumerable<Uri> uris) : base(uris, false)
+	{ }
 
 	/// <inheritdoc cref="StickyNodePool"/>
-	public StickyNodePool(IEnumerable<Node> nodes) : base(nodes, false) { }
+	public StickyNodePool(IEnumerable<Node> nodes) : base(nodes, false)
+	{ }
 
 	/// <inheritdoc cref="StaticNodePool.CreateView"/>
 	public override IEnumerable<Node> CreateView(Auditor? auditor)
@@ -47,5 +49,6 @@ public sealed class StickyNodePool : StaticNodePool
 	}
 
 	/// <inheritdoc cref="StaticNodePool.Reseed"/>
-	public override void Reseed(IEnumerable<Node> nodes) { }
+	public override void Reseed(IEnumerable<Node> nodes)
+	{ }
 }

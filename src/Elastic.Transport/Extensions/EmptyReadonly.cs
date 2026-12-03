@@ -29,4 +29,3 @@ internal static class EmptyReadOnly<TKey, TValue> where TKey : notnull
 {
 	public static readonly IReadOnlyDictionary<TKey, TValue> Dictionary = new ReadOnlyDictionary<TKey, TValue>(new Dictionary<TKey, TValue>(0));
 }
-

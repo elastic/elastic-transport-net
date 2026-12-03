@@ -115,4 +115,3 @@ internal static class AuditEventExtensions
 	};
 
 }
-

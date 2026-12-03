@@ -17,8 +17,7 @@ public class ErrorCause
 	//private static readonly IReadOnlyCollection<string> DefaultCollection =
 	//	new ReadOnlyCollection<string>(new string[0]);
 
-	private static readonly IReadOnlyDictionary<string, object> DefaultDictionary =
-		new ReadOnlyDictionary<string, object>(new Dictionary<string, object>());
+	private static readonly IReadOnlyDictionary<string, object> DefaultDictionary = new ReadOnlyDictionary<string, object>(new Dictionary<string, object>());
 
 	//private static readonly IReadOnlyCollection<ShardFailure> DefaultFailedShards =
 	//	new ReadOnlyCollection<ShardFailure>(new ShardFailure[0]);
@@ -84,7 +83,6 @@ public class ErrorCause
 #pragma warning restore 1591
 
 	/// <summary> A human readable string representation of the exception returned by Elasticsearch </summary>
-	public override string ToString() => CausedBy == null
-		? $"Type: {Type} Reason: \"{Reason}\""
-		: $"Type: {Type} Reason: \"{Reason}\" CausedBy: \"{CausedBy}\"";
+	public override string ToString() =>
+		CausedBy == null ? $"Type: {Type} Reason: \"{Reason}\"" : $"Type: {Type} Reason: \"{Reason}\" CausedBy: \"{CausedBy}\"";
 }

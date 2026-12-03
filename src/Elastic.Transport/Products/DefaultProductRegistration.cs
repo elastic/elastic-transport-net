@@ -28,9 +28,8 @@ public sealed class DefaultProductRegistration : ProductRegistration
 		_headers = new();
 		_metaHeaderProvider = new DefaultMetaHeaderProvider(typeof(ITransport), ServiceIdentifier ?? "et");
 
-		ProductAssemblyVersion = typeof(ProductRegistration).Assembly
-			.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-			.InformationalVersion ?? "unknown";
+		ProductAssemblyVersion = typeof(ProductRegistration).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ??
+			"unknown";
 	}
 
 	/// <summary> A static instance of <see cref="DefaultProductRegistration"/> to promote reuse </summary>
@@ -70,8 +69,7 @@ public sealed class DefaultProductRegistration : ProductRegistration
 	public override IReadOnlyDictionary<string, object>? DefaultOpenTelemetryAttributes { get; }
 
 	/// <inheritdoc cref="ProductRegistration.HttpStatusCodeClassifier"/>
-	public override bool HttpStatusCodeClassifier(HttpMethod method, int statusCode) =>
-		statusCode is >= 200 and < 300;
+	public override bool HttpStatusCodeClassifier(HttpMethod method, int statusCode) => statusCode is >= 200 and < 300;
 
 	/// <inheritdoc cref="ProductRegistration.TryGetServerErrorReason{TResponse}"/>>
 	public override bool TryGetServerErrorReason<TResponse>(TResponse response, out string? reason)
@@ -85,20 +83,32 @@ public sealed class DefaultProductRegistration : ProductRegistration
 		throw new NotImplementedException();
 
 	/// <inheritdoc cref="ProductRegistration.SniffAsync"/>
-	public override Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken) =>
-		throw new NotImplementedException();
+	public override Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(
+		IRequestInvoker requestInvoker,
+		bool forceSsl,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		CancellationToken cancellationToken
+	) => throw new NotImplementedException();
 
 	/// <inheritdoc cref="ProductRegistration.Sniff"/>
-	public override Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration) =>
-		throw new NotImplementedException();
+	public override Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(
+		IRequestInvoker requestInvoker,
+		bool forceSsl,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration
+	) => throw new NotImplementedException();
 
 	/// <inheritdoc cref="ProductRegistration.CreatePingEndpoint"/>
-	public override Endpoint CreatePingEndpoint(Node node, IRequestConfiguration requestConfiguration) =>
-		throw new NotImplementedException();
+	public override Endpoint CreatePingEndpoint(Node node, IRequestConfiguration requestConfiguration) => throw new NotImplementedException();
 
 	/// <inheritdoc cref="ProductRegistration.PingAsync"/>
-	public override Task<TransportResponse> PingAsync(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken) =>
-		throw new NotImplementedException();
+	public override Task<TransportResponse> PingAsync(
+		IRequestInvoker requestInvoker,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		CancellationToken cancellationToken
+	) => throw new NotImplementedException();
 
 	/// <inheritdoc cref="ProductRegistration.Ping"/>
 	public override TransportResponse Ping(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration) =>

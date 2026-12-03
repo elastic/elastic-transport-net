@@ -30,8 +30,13 @@ public interface IResponseBuilder
 	/// <param name="contentType">The value of the Content-Type header for the response.</param>
 	/// <param name="contentLength">The length of the content, if available in the response headers.</param>
 	/// <returns>A potentiall null response of type <typeparamref name="TResponse"/>.</returns>
-	TResponse? Build<TResponse>(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration,
-		Stream responseStream, string contentType, long contentLength) where TResponse : TransportResponse, new();
+	TResponse? Build<TResponse>(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength
+	) where TResponse : TransportResponse, new();
 
 	/// <summary>
 	/// Build a <typeparamref name="TResponse"/> from the supplied <see cref="Stream"/>.
@@ -44,6 +49,12 @@ public interface IResponseBuilder
 	/// <param name="contentLength">The length of the content, if available in the response headers.</param>
 	/// <param name="cancellationToken">An optional <see cref="CancellationToken"/> that can trigger cancellation.</param>
 	/// <returns>A potentiall null response of type <typeparamref name="TResponse"/>.</returns>
-	Task<TResponse?> BuildAsync<TResponse>(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration,
-		Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default) where TResponse : TransportResponse, new();
+	Task<TResponse?> BuildAsync<TResponse>(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new();
 }

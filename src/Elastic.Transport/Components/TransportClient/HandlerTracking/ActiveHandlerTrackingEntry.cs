@@ -27,10 +27,7 @@ internal sealed class ActiveHandlerTrackingEntry
 	private Timer? _timer;
 	private TimerCallback? _callback;
 
-	public ActiveHandlerTrackingEntry(
-		HandlerKey key,
-		LifetimeTrackingHttpMessageHandler handler,
-		TimeSpan lifetime)
+	public ActiveHandlerTrackingEntry(HandlerKey key, LifetimeTrackingHttpMessageHandler handler, TimeSpan lifetime)
 	{
 		Key = key;
 		Handler = handler;

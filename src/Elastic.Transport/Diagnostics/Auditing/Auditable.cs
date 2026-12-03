@@ -15,21 +15,12 @@ internal class Auditable : IDisposable
 		_dateTimeProvider = dateTimeProvider;
 
 		var started = _dateTimeProvider.Now();
-		Audit = new Audit(type, started)
-		{
-			Node = node
-		};
+		Audit = new Audit(type, started) { Node = node };
 	}
 
-	public AuditEvent Event
-	{
-		set => Audit.Event = value;
-	}
+	public AuditEvent Event { set => Audit.Event = value; }
 
-	public Exception Exception
-	{
-		set => Audit.Exception = value;
-	}
+	public Exception Exception { set => Audit.Exception = value; }
 
 	public Audit Audit { get; }
 

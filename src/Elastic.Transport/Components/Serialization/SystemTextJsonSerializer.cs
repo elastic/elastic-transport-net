@@ -29,10 +29,7 @@ public abstract class SystemTextJsonSerializer : Serializer
 	{
 		provider ??= new TransportSerializerOptionsProvider();
 		_options = provider.CreateJsonSerializerOptions();
-		_indentedOptions = new JsonSerializerOptions(_options)
-		{
-			WriteIndented = true
-		};
+		_indentedOptions = new JsonSerializerOptions(_options) { WriteIndented = true };
 	}
 
 	#region Serializer
@@ -84,8 +81,7 @@ public abstract class SystemTextJsonSerializer : Serializer
 	/// <inheritdoc />
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
-	public override void Serialize<T>(T data, Stream stream,
-		SerializationFormatting formatting = SerializationFormatting.None)
+	public override void Serialize<T>(T data, Stream stream, SerializationFormatting formatting = SerializationFormatting.None)
 	{
 		var options = GetJsonSerializerOptions(formatting);
 		ThrowOnEmptyTypeInfo<T>(options);
@@ -95,8 +91,13 @@ public abstract class SystemTextJsonSerializer : Serializer
 	/// <inheritdoc />
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
-	public override void Serialize(object? data, Type type, Stream stream, SerializationFormatting formatting = SerializationFormatting.None,
-		CancellationToken cancellationToken = default)
+	public override void Serialize(
+		object? data,
+		Type type,
+		Stream stream,
+		SerializationFormatting formatting = SerializationFormatting.None,
+		CancellationToken cancellationToken = default
+	)
 	{
 		var options = GetJsonSerializerOptions(formatting);
 		ThrowOnEmptyTypeInfo(type, options);
@@ -106,9 +107,12 @@ public abstract class SystemTextJsonSerializer : Serializer
 	/// <inheritdoc />
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
-	public override Task SerializeAsync<T>(T data, Stream stream,
+	public override Task SerializeAsync<T>(
+		T data,
+		Stream stream,
 		SerializationFormatting formatting = SerializationFormatting.None,
-		CancellationToken cancellationToken = default)
+		CancellationToken cancellationToken = default
+	)
 	{
 		var options = GetJsonSerializerOptions(formatting);
 		ThrowOnEmptyTypeInfo<T>(options);
@@ -118,8 +122,13 @@ public abstract class SystemTextJsonSerializer : Serializer
 	/// <inheritdoc />
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "Types serialized through this path are expected to be registered in the configured JsonSerializerContext.")]
-	public override Task SerializeAsync(object? data, Type type, Stream stream, SerializationFormatting formatting = SerializationFormatting.None,
-		CancellationToken cancellationToken = default)
+	public override Task SerializeAsync(
+		object? data,
+		Type type,
+		Stream stream,
+		SerializationFormatting formatting = SerializationFormatting.None,
+		CancellationToken cancellationToken = default
+	)
 	{
 		var options = GetJsonSerializerOptions(formatting);
 		ThrowOnEmptyTypeInfo(type, options);
@@ -191,8 +200,10 @@ public abstract class SystemTextJsonSerializer : Serializer
 				$"Register the type with [JsonSerializable(typeof({type.Name}))] or use PostData.Serializable<T>(T, JsonTypeInfo<T>).");
 	}
 #else
-	private static void ThrowOnEmptyTypeInfo<T>(JsonSerializerOptions options) { }
+	private static void ThrowOnEmptyTypeInfo<T>(JsonSerializerOptions options)
+	{ }
 
-	private static void ThrowOnEmptyTypeInfo(Type type, JsonSerializerOptions options) { }
+	private static void ThrowOnEmptyTypeInfo(Type type, JsonSerializerOptions options)
+	{ }
 #endif
 }

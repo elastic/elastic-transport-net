@@ -16,7 +16,8 @@ namespace Elastic.Transport.Products.Elasticsearch;
 public sealed class ElasticsearchServerError : ErrorResponse
 {
 	/// <inheritdoc cref="ElasticsearchServerError"/>
-	public ElasticsearchServerError() { }
+	public ElasticsearchServerError()
+	{ }
 
 	/// <inheritdoc cref="ElasticsearchServerError"/>
 	public ElasticsearchServerError(Error error, int? statusCode)
@@ -57,8 +58,7 @@ public sealed class ElasticsearchServerError : ErrorResponse
 	/// Use the clients default <see cref="LowLevelRequestResponseSerializer"/> to create an instance
 	/// of <see cref="ElasticsearchServerError"/> from <paramref name="stream"/>
 	/// </summary>
-	public static ElasticsearchServerError Create(Stream stream) =>
-		LowLevelRequestResponseSerializer.Instance.Deserialize<ElasticsearchServerError>(stream);
+	public static ElasticsearchServerError Create(Stream stream) => LowLevelRequestResponseSerializer.Instance.Deserialize<ElasticsearchServerError>(stream);
 
 	// ReSharper disable once UnusedMember.Global
 	/// <inheritdoc cref="Create"/>

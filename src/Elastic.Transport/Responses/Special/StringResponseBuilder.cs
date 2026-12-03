@@ -16,7 +16,13 @@ namespace Elastic.Transport;
 
 internal class StringResponseBuilder<T> : TypedResponseBuilder<T> where T : StringResponseBase, new()
 {
-	protected override T Build(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength)
+	protected override T Build(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength
+	)
 	{
 		string responseString;
 
@@ -42,8 +48,14 @@ internal class StringResponseBuilder<T> : TypedResponseBuilder<T> where T : Stri
 		return new T { Body = responseString };
 	}
 
-	protected override async Task<T> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength,
-		CancellationToken cancellationToken = default)
+	protected override async Task<T> BuildAsync(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength,
+		CancellationToken cancellationToken = default
+	)
 	{
 		string responseString;
 

@@ -62,23 +62,26 @@ public abstract class ResponseFactory
 		int? statusCode,
 		Dictionary<string, IEnumerable<string>>? headers,
 		string? contentType,
-		IReadOnlyDictionary<string,
-		ThreadPoolStatistics>? threadPoolStats,
+		IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats,
 		IReadOnlyDictionary<TcpState, int>? tcpStats,
-		long contentLength)
+		long contentLength
+	)
 	{
 		var hasSuccessfulStatusCode = false;
 		var allowedStatusCodes = boundConfiguration.AllowedStatusCodes;
 		if (statusCode.HasValue)
 		{
-			hasSuccessfulStatusCode = allowedStatusCodes.Contains(-1) || allowedStatusCodes.Contains(statusCode.Value) || boundConfiguration.ConnectionSettings
-					.StatusCodeToResponseSuccess(endpoint.Method, statusCode.Value);
+			hasSuccessfulStatusCode = allowedStatusCodes.Contains(-1) || allowedStatusCodes.Contains(
+				statusCode.Value
+			) || boundConfiguration.ConnectionSettings.StatusCodeToResponseSuccess(endpoint.Method, statusCode.Value);
 		}
 
 		// We don't validate the content-type (MIME type) for HEAD requests or responses that have no content (204 status code).
 		// Elastic Cloud responses to HEAD requests strip the content-type header so we want to avoid validation in that case.
-		var hasExpectedContentType = !MayHaveBody(statusCode, endpoint.Method, contentLength)
-			|| boundConfiguration.ConnectionSettings.ProductRegistration.IsExpectedResponseContentType(boundConfiguration.Accept, contentType);
+		var hasExpectedContentType = !MayHaveBody(statusCode, endpoint.Method, contentLength) || boundConfiguration
+			.ConnectionSettings
+			.ProductRegistration
+			.IsExpectedResponseContentType(boundConfiguration.Accept, contentType);
 
 		var details = new ApiCallDetails
 		{

@@ -38,5 +38,6 @@ public class SingleNodePool : NodePool
 	public override IEnumerable<Node> CreateView(Auditor? auditor = null) => Nodes;
 
 	/// <inheritdoc />
-	public override void Reseed(IEnumerable<Node> nodes) { } //ignored
+	public override void Reseed(IEnumerable<Node> nodes)
+	{ } //ignored
 }
