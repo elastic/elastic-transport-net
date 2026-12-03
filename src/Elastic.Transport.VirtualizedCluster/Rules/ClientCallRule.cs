@@ -13,7 +13,9 @@ using TheException = System.Net.WebException;
 namespace Elastic.Transport.VirtualizedCluster.Rules;
 
 /// <summary>A rule for the API calls a <see cref="Components.VirtualCluster"/> receives, as opposed to its pings and sniffs.</summary>
-public interface IClientCallRule : IRule { }
+public interface IClientCallRule : IRule
+{
+}
 
 /// <summary>A rule describing how a <see cref="Components.VirtualCluster"/> answers API calls: success or failure, for how many calls, on which node or path.</summary>
 public sealed class ClientCallRule : RuleBase<ClientCallRule>, IClientCallRule

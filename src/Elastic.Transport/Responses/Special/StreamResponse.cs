@@ -16,10 +16,12 @@ namespace Elastic.Transport;
 public sealed class StreamResponse : StreamResponseBase, IDisposable
 {
 	/// <inheritdoc cref="StreamResponse"/>
-	public StreamResponse() : base(Stream.Null) { }
+	public StreamResponse() : base(Stream.Null)
+	{ }
 
 	/// <inheritdoc cref="StreamResponse"/>
-	public StreamResponse(Stream body, string? contentType) : base(body, contentType) { }
+	public StreamResponse(Stream body, string? contentType) : base(body, contentType)
+	{ }
 
 	/// <summary>
 	/// The raw response stream.

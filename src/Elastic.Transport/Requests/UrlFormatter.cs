@@ -41,30 +41,29 @@ public sealed class UrlFormatter(ITransportConfiguration settings) : IFormatProv
 	public string CreateString(object? value) => CreateString(value, _settings);
 
 	/// <summary> Creates a query string representation for <paramref name="value"/> </summary>
-	public static string CreateString(object? value, ITransportConfiguration settings) =>
-		value switch
-		{
-			null => string.Empty,
-			string s => s,
-			string[] ss => string.Join(",", ss),
-			Enum e => e.GetEnumName(),
-			bool b => b ? "true" : "false",
-			DateTimeOffset offset => offset.ToString("o"),
-			TimeSpan timeSpan => timeSpan.ToTimeUnit(),
-			// Custom `IUrlParameter.GetString()` implementations should take precedence over collection
-			// specializations.
-			IUrlParameter urlParam => urlParam.GetString(settings),
-			// Special handling to support non-zero based arrays
-			Array pns => CreateStringFromArray(pns, settings),
-			// Performance optimization for directly indexable collections
-			IList pns => CreateStringFromIList(pns, settings),
-			// Generic implementation for all other collections
-			IEnumerable pns => CreateStringFromIEnumerable(pns, settings),
-			// Generic implementation for `IFormattable` types
-			IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-			// Last resort fallback
-			_ => value.ToString() ?? string.Empty
-		};
+	public static string CreateString(object? value, ITransportConfiguration settings) => value switch
+	{
+		null => string.Empty,
+		string s => s,
+		string[] ss => string.Join(",", ss),
+		Enum e => e.GetEnumName(),
+		bool b => b ? "true" : "false",
+		DateTimeOffset offset => offset.ToString("o"),
+		TimeSpan timeSpan => timeSpan.ToTimeUnit(),
+		// Custom `IUrlParameter.GetString()` implementations should take precedence over collection
+		// specializations.
+		IUrlParameter urlParam => urlParam.GetString(settings),
+		// Special handling to support non-zero based arrays
+		Array pns => CreateStringFromArray(pns, settings),
+		// Performance optimization for directly indexable collections
+		IList pns => CreateStringFromIList(pns, settings),
+		// Generic implementation for all other collections
+		IEnumerable pns => CreateStringFromIEnumerable(pns, settings),
+		// Generic implementation for `IFormattable` types
+		IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
+		// Last resort fallback
+		_ => value.ToString() ?? string.Empty
+	};
 
 	private static string CreateStringFromArray(Array value, ITransportConfiguration settings)
 	{

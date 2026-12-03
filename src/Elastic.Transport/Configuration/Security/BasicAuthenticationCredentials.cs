@@ -29,6 +29,5 @@ public sealed class BasicAuthentication(string username, string password) : Auth
 	}
 
 	/// <summary> Get Base64 representation for string </summary>
-	public static string GetBase64String(string header) =>
-		Convert.ToBase64String(Encoding.UTF8.GetBytes(header));
+	public static string GetBase64String(string header) => Convert.ToBase64String(Encoding.UTF8.GetBytes(header));
 }

@@ -56,7 +56,12 @@ public abstract partial class PostData
 			FinishStream(writableStream, buffer, disableDirectStreaming);
 		}
 
-		public override async Task WriteAsync(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming, CancellationToken cancellationToken)
+		public override async Task WriteAsync(
+			Stream writableStream,
+			ITransportConfiguration settings,
+			bool disableDirectStreaming,
+			CancellationToken cancellationToken
+		)
 		{
 			if (string.IsNullOrEmpty(_literalString))
 				return;
@@ -72,8 +77,7 @@ public abstract partial class PostData
 					await writableStream.WriteAsync(stringBytes.AsMemory(), cancellationToken)
 						.ConfigureAwait(false);
 #else
-					await writableStream.WriteAsync(stringBytes, 0, stringBytes.Length, cancellationToken)
-						.ConfigureAwait(false);
+					await writableStream.WriteAsync(stringBytes, 0, stringBytes.Length, cancellationToken).ConfigureAwait(false);
 #endif
 				else
 					buffer = settings.MemoryStreamFactory.Create(stringBytes);

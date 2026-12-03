@@ -25,7 +25,12 @@ public abstract class MockProductRegistration
 	/// <param name="stackVersion">The current version under test</param>
 	/// <param name="publishAddressOverride">Return this hostname instead of some IP</param>
 	/// <param name="returnFullyQualifiedDomainNames">If the sniff can return internal + external information return both</param>
-	public abstract byte[] CreateSniffResponseBytes(IReadOnlyList<Node> nodes, string stackVersion, string publishAddressOverride, bool returnFullyQualifiedDomainNames);
+	public abstract byte[] CreateSniffResponseBytes(
+		IReadOnlyList<Node> nodes,
+		string stackVersion,
+		string publishAddressOverride,
+		bool returnFullyQualifiedDomainNames
+	);
 
 	/// <summary>
 	/// see <see cref="VirtualClusterRequestInvoker.Request{TResponse}"/> uses this to determine if the current request is a sniff request and should follow

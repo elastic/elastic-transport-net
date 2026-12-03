@@ -27,17 +27,17 @@ namespace Elastic.Transport;
 /// </summary>
 public class HttpRequestInvoker : IRequestInvoker
 {
-	private static readonly string MissingConnectionLimitMethodError =
-		$"Your target platform does not support {nameof(TransportConfigurationDescriptor.ConnectionLimit)}"
-		+ $" please set {nameof(TransportConfigurationDescriptor.ConnectionLimit)} to -1 on your configuration."
-		+ $" this will cause the {nameof(HttpClientHandler.MaxConnectionsPerServer)} not to be set on {nameof(HttpClientHandler)}";
+	private static readonly string MissingConnectionLimitMethodError = $"Your target platform does not support {nameof(TransportConfigurationDescriptor.ConnectionLimit)}" +
+		$" please set {nameof(TransportConfigurationDescriptor.ConnectionLimit)} to -1 on your configuration." +
+		$" this will cause the {nameof(HttpClientHandler.MaxConnectionsPerServer)} not to be set on {nameof(HttpClientHandler)}";
 
 	private string? _expectedCertificateFingerprint;
 
 	/// <summary>
 	/// Create a new instance of the <see cref="HttpRequestInvoker"/>.
 	/// </summary>
-	public HttpRequestInvoker() : this(new DefaultResponseFactory()) { }
+	public HttpRequestInvoker() : this(new DefaultResponseFactory())
+	{ }
 
 	internal HttpRequestInvoker(ResponseFactory responseFactory)
 	{
@@ -48,8 +48,10 @@ public class HttpRequestInvoker : IRequestInvoker
 	/// <summary>
 	/// Allows consumers to inject their own HttpMessageHandler, and optionally call our default implementation.
 	/// </summary>
-	public HttpRequestInvoker(Func<HttpMessageHandler, BoundConfiguration, HttpMessageHandler> wrappingHandler) :
-		this(wrappingHandler, new DefaultResponseFactory())
+	public HttpRequestInvoker(Func<HttpMessageHandler, BoundConfiguration, HttpMessageHandler> wrappingHandler) : this(
+			wrappingHandler,
+			new DefaultResponseFactory()
+		)
 	{ }
 
 	internal HttpRequestInvoker(Func<HttpMessageHandler, BoundConfiguration, HttpMessageHandler> wrappingHandler, ResponseFactory responseFactory)
@@ -76,17 +78,27 @@ public class HttpRequestInvoker : IRequestInvoker
 	private BoundConfigurationHttpClientFactory HttpClientFactory { get; }
 
 	/// <inheritdoc cref="IRequestInvoker.Request{TResponse}" />
-	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData)
-		where TResponse : TransportResponse, new() =>
-		RequestCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData).EnsureCompleted();
+	public TResponse Request<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData
+	) where TResponse : TransportResponse, new() => RequestCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData).EnsureCompleted();
 
 	/// <inheritdoc cref="IRequestInvoker.RequestAsync{TResponse}" />
-	public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new() =>
-		RequestCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, cancellationToken).AsTask();
+	public Task<TResponse> RequestAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new() => RequestCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, cancellationToken).AsTask();
 
-	private async ValueTask<TResponse> RequestCoreAsync<TResponse>(bool isAsync, Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
+	private async ValueTask<TResponse> RequestCoreAsync<TResponse>(
+		bool isAsync,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new()
 	{
 		var client = GetClient(boundConfiguration);
 		HttpResponseMessage? responseMessage;
@@ -124,13 +136,14 @@ public class HttpRequestInvoker : IRequestInvoker
 
 				var prepareRequestMs = (Stopwatch.GetTimestamp() - beforeTicks) / (Stopwatch.Frequency / 1000);
 
-				if (prepareRequestMs > OpenTelemetry.MinimumMillisecondsToEmitTimingSpanAttribute && OpenTelemetry.CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested)
+				if (
+					prepareRequestMs > OpenTelemetry.MinimumMillisecondsToEmitTimingSpanAttribute && OpenTelemetry.CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested
+				)
 					Activity.Current?.SetTag(OpenTelemetryAttributes.ElasticTransportPrepareRequestMs, prepareRequestMs);
 
 				if (isAsync)
 				{
-					responseMessage = await client.SendAsync(requestMessage, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-						.ConfigureAwait(false);
+					responseMessage = await client.SendAsync(requestMessage, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
 				}
 				else
 #if NET
@@ -179,11 +192,33 @@ public class HttpRequestInvoker : IRequestInvoker
 		try
 		{
 			response = isAsync
-				? await ResponseFactory.CreateAsync<TResponse>
-						(endpoint, boundConfiguration, postData, ex, statusCode, responseHeaders, responseStream!, contentType, contentLength, threadPoolStats, tcpStats, cancellationToken)
-					.ConfigureAwait(false)
-				: ResponseFactory.Create<TResponse>
-					(endpoint, boundConfiguration, postData, ex, statusCode, responseHeaders, responseStream!, contentType, contentLength, threadPoolStats, tcpStats);
+				? await ResponseFactory.CreateAsync<TResponse>(
+					endpoint,
+					boundConfiguration,
+					postData,
+					ex,
+					statusCode,
+					responseHeaders,
+					responseStream!,
+					contentType,
+					contentLength,
+					threadPoolStats,
+					tcpStats,
+					cancellationToken
+				).ConfigureAwait(false)
+				: ResponseFactory.Create<TResponse>(
+					endpoint,
+					boundConfiguration,
+					postData,
+					ex,
+					statusCode,
+					responseHeaders,
+					responseStream!,
+					contentType,
+					contentLength,
+					threadPoolStats,
+					tcpStats
+				);
 
 			// Unless indicated otherwise by the TransportResponse, we've now handled the response stream, so we can dispose of the HttpResponseMessage
 			// to release the connection. In cases, where the derived response works directly on the stream, it can be left open and additional IDisposable
@@ -447,7 +482,13 @@ public class HttpRequestInvoker : IRequestInvoker
 	internal void SetAuthenticationIfNeeded(Endpoint endpoint, BoundConfiguration boundConfiguration, HttpRequestMessage requestMessage)
 	{
 		//If user manually specifies an Authorization Header give it preference
-		if (boundConfiguration.Headers != null && boundConfiguration.Headers.HasKeys() && Enumerable.Contains(boundConfiguration.Headers.AllKeys, "Authorization", StringComparer.OrdinalIgnoreCase))
+		if (
+			boundConfiguration.Headers != null && boundConfiguration.Headers.HasKeys() && Enumerable.Contains(
+				boundConfiguration.Headers.AllKeys,
+				"Authorization",
+				StringComparer.OrdinalIgnoreCase
+			)
+		)
 		{
 			var header = AuthenticationHeaderValue.Parse(boundConfiguration.Headers["Authorization"]!);
 			requestMessage.Headers.Authorization = header;
@@ -562,7 +603,12 @@ public class HttpRequestInvoker : IRequestInvoker
 
 	// The same as SetContent, differing only in the awaits and in handing the cancellation token to chunked content.
 	// Everything that is not a write lives in the two helpers they share, so the two cannot drift apart.
-	private static async Task SetContentAsync(HttpRequestMessage message, BoundConfiguration boundConfiguration, PostData postData, CancellationToken cancellationToken)
+	private static async Task SetContentAsync(
+		HttpRequestMessage message,
+		BoundConfiguration boundConfiguration,
+		PostData postData,
+		CancellationToken cancellationToken
+	)
 	{
 		if (boundConfiguration.TransferEncodingChunked)
 		{
@@ -577,10 +623,20 @@ public class HttpRequestInvoker : IRequestInvoker
 		if (boundConfiguration.HttpCompression)
 		{
 			using var zipStream = new GZipStream(stream, CompressionMode.Compress, true);
-			await postData.WriteAsync(zipStream, boundConfiguration.ConnectionSettings, boundConfiguration.DisableDirectStreaming, cancellationToken).ConfigureAwait(false);
+			await postData.WriteAsync(
+				zipStream,
+				boundConfiguration.ConnectionSettings,
+				boundConfiguration.DisableDirectStreaming,
+				cancellationToken
+			).ConfigureAwait(false);
 		}
 		else
-			await postData.WriteAsync(stream, boundConfiguration.ConnectionSettings, boundConfiguration.DisableDirectStreaming, cancellationToken).ConfigureAwait(false);
+			await postData.WriteAsync(
+				stream,
+				boundConfiguration.ConnectionSettings,
+				boundConfiguration.DisableDirectStreaming,
+				cancellationToken
+			).ConfigureAwait(false);
 
 		SetBufferedContent(message, boundConfiguration, postData, stream);
 	}
@@ -627,7 +683,8 @@ public class HttpRequestInvoker : IRequestInvoker
 	};
 
 	/// <summary> Allows subclasses to dispose of managed resources </summary>
-	public virtual void DisposeManagedResources() { }
+	public virtual void DisposeManagedResources()
+	{ }
 	/// <inheritdoc />
 	public void Dispose()
 	{

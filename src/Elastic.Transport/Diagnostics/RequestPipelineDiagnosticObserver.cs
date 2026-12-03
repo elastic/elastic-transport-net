@@ -14,6 +14,6 @@ internal sealed class RequestPipelineDiagnosticObserver(
 	Action<KeyValuePair<string, ApiCallDetails>> onNextEnd,
 	Action<Exception>? onError = null,
 	Action? onCompleted = null
-	) : TypedDiagnosticObserver<BoundConfiguration, ApiCallDetails>(onNextStart, onNextEnd, onError, onCompleted)
+) : TypedDiagnosticObserver<BoundConfiguration, ApiCallDetails>(onNextStart, onNextEnd, onError, onCompleted)
 {
 }

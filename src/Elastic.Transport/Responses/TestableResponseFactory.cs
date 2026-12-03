@@ -16,8 +16,7 @@ public static class TestableResponseFactory
 	/// <param name="httpStatusCode">The HTTP status code to set on the final response.</param>
 	/// <typeparam name="T">The response derived from <see cref="TransportResponse"/> that will be returned.</typeparam>
 	/// <returns>The <typeparamref name="T"/> response configured as a successful server response with the provided status code.</returns>
-	public static T CreateSuccessfulResponse<T>(T response, int httpStatusCode) where T : TransportResponse
-		=> CreateResponse(response, httpStatusCode, true);
+	public static T CreateSuccessfulResponse<T>(T response, int httpStatusCode) where T : TransportResponse => CreateResponse(response, httpStatusCode, true);
 
 	/// <summary>
 	/// Creates a response suitable for testing which includes the provided HTTP status code and is marked as successful.

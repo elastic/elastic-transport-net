@@ -30,20 +30,18 @@ public class StaticNodePool : NodePool
 	private readonly Func<Node, float>? _nodeScorer;
 
 	/// <inheritdoc cref="StaticNodePool"/>
-	public StaticNodePool(IEnumerable<Uri> uris, bool randomize = true)
-		: this(uris.Select(uri => new Node(uri)), randomize, null) { }
+	public StaticNodePool(IEnumerable<Uri> uris, bool randomize = true) : this(uris.Select(uri => new Node(uri)), randomize, null)
+	{ }
 
 	/// <inheritdoc cref="StaticNodePool"/>
-	public StaticNodePool(IEnumerable<Node> nodes, bool randomize = true)
-		: this(nodes, randomize, null) { }
+	public StaticNodePool(IEnumerable<Node> nodes, bool randomize = true) : this(nodes, randomize, null)
+	{ }
 
 	/// <inheritdoc cref="StaticNodePool"/>
 	protected StaticNodePool(IEnumerable<Node> nodes, bool randomize, int? randomizeSeed = null)
 	{
 		Randomize = randomize;
-		Random = !randomize || !randomizeSeed.HasValue
-			? new Random()
-			: new Random(randomizeSeed.Value);
+		Random = !randomize || !randomizeSeed.HasValue ? new Random() : new Random(randomizeSeed.Value);
 
 		InternalNodes = Initialize(nodes);
 		LastUpdate = DateTimeProvider.Now();
@@ -76,9 +74,7 @@ public class StaticNodePool : NodePool
 				throw new ArgumentException("Trying to instantiate a node pool with mixed URI Schemes");
 		}
 
-		return SortNodes(nodesProvided)
-			.DistinctByCustom(n => n.Uri)
-			.ToList();
+		return SortNodes(nodesProvided).DistinctByCustom(n => n.Uri).ToList();
 	}
 
 	/// <inheritdoc />
@@ -105,9 +101,7 @@ public class StaticNodePool : NodePool
 		get
 		{
 			var now = DateTimeProvider.Now();
-			return InternalNodes
-				.Where(n => n.IsAlive || n.DeadUntil <= now)
-				.ToList();
+			return InternalNodes.Where(n => n.IsAlive || n.DeadUntil <= now).ToList();
 		}
 	}
 
@@ -117,11 +111,7 @@ public class StaticNodePool : NodePool
 	/// </summary>
 	// Reseeding swaps in a whole new list and never mutates one in place, so a reader that takes a single snapshot
 	// of this property sees a consistent set of nodes without any lock.
-	protected List<Node> InternalNodes
-	{
-		get => Volatile.Read(ref _internalNodes);
-		set => Volatile.Write(ref _internalNodes, value);
-	}
+	protected List<Node> InternalNodes { get => Volatile.Read(ref _internalNodes); set => Volatile.Write(ref _internalNodes, value); }
 
 	private List<Node> _internalNodes = null!;
 
@@ -161,7 +151,8 @@ public class StaticNodePool : NodePool
 	}
 
 	/// <inheritdoc />
-	public override void Reseed(IEnumerable<Node> nodes) { } //ignored
+	public override void Reseed(IEnumerable<Node> nodes)
+	{ } //ignored
 
 
 	/// <summary>
@@ -210,8 +201,6 @@ public class StaticNodePool : NodePool
 	/// and if not whether <see cref="Randomize"/> is set
 	/// </summary>
 	protected IOrderedEnumerable<Node> SortNodes(IEnumerable<Node> nodes) =>
-		_nodeScorer != null
-			? nodes.OrderByDescending(_nodeScorer)
-			: nodes.OrderBy(_ => Randomize ? Random.Next() : 1);
+		_nodeScorer != null ? nodes.OrderByDescending(_nodeScorer) : nodes.OrderBy(_ => Randomize ? Random.Next() : 1);
 
 }

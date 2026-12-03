@@ -13,13 +13,22 @@ namespace Elastic.Transport.Products.Elasticsearch;
 /// </summary>
 internal sealed class ElasticsearchStreamResponseBuilder : TypedResponseBuilder<ElasticsearchStreamResponse>
 {
-	protected override ElasticsearchStreamResponse Build(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration,
-		Stream responseStream, string contentType, long contentLength) =>
-		new(responseStream, contentType);
+	protected override ElasticsearchStreamResponse Build(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength
+	) => new(responseStream, contentType);
 
-	protected override Task<ElasticsearchStreamResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration,
-		Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default) =>
-		Task.FromResult(new ElasticsearchStreamResponse(responseStream, contentType));
+	protected override Task<ElasticsearchStreamResponse> BuildAsync(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength,
+		CancellationToken cancellationToken = default
+	) => Task.FromResult(new ElasticsearchStreamResponse(responseStream, contentType));
 }
 
 #if NET10_0_OR_GREATER

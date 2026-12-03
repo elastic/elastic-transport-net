@@ -15,8 +15,7 @@ namespace Elastic.Transport.Products.Elasticsearch;
 /// </summary>
 internal static class ElasticsearchResponseHelper
 {
-	public static ElasticsearchServerError? GetElasticsearchError(ApiCallDetails? apiCallDetails) =>
-		apiCallDetails?.ProductError as ElasticsearchServerError;
+	public static ElasticsearchServerError? GetElasticsearchError(ApiCallDetails? apiCallDetails) => apiCallDetails?.ProductError as ElasticsearchServerError;
 
 	public static IEnumerable<string> GetElasticsearchWarnings(ApiCallDetails? apiCallDetails)
 	{
@@ -32,8 +31,7 @@ internal static class ElasticsearchResponseHelper
 		var serverError = GetElasticsearchError(apiCallDetails);
 		var sb = new StringBuilder();
 		_ = sb.Append($"{(!isValidResponse ? "Inv" : "V")}alid Elasticsearch response built from a ");
-		_ = sb.AppendLine(apiCallDetails?.ToString().ToCamelCase() ??
-					"null ApiCall which is highly exceptional, please open a bug if you see this");
+		_ = sb.AppendLine(apiCallDetails?.ToString().ToCamelCase() ?? "null ApiCall which is highly exceptional, please open a bug if you see this");
 		if (!isValidResponse && serverError?.HasError() == true)
 			_ = sb.AppendLine($"# ServerError: {serverError}");
 

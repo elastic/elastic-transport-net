@@ -19,8 +19,12 @@ public sealed class ElasticsearchMockProductRegistration : MockProductRegistrati
 	public override ProductRegistration ProductRegistration { get; } = ElasticsearchProductRegistration.Default;
 
 	/// <inheritdoc cref="MockProductRegistration.CreateSniffResponseBytes"/>>
-	public override byte[] CreateSniffResponseBytes(IReadOnlyList<Node> nodes, string stackVersion, string publishAddressOverride, bool returnFullyQualifiedDomainNames) =>
-		ElasticsearchSniffResponseFactory.Create(nodes, stackVersion, publishAddressOverride, returnFullyQualifiedDomainNames);
+	public override byte[] CreateSniffResponseBytes(
+		IReadOnlyList<Node> nodes,
+		string stackVersion,
+		string publishAddressOverride,
+		bool returnFullyQualifiedDomainNames
+	) => ElasticsearchSniffResponseFactory.Create(nodes, stackVersion, publishAddressOverride, returnFullyQualifiedDomainNames);
 
 	/// <inheritdoc />
 	public override bool IsSniffRequest(Endpoint endpoint) =>

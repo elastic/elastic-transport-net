@@ -31,8 +31,7 @@ public interface ITransport
 		PostData? postData,
 		Action<Activity>? configureActivity,
 		IRequestConfiguration? localConfiguration
-	)
-		where TResponse : TransportResponse, new();
+	) where TResponse : TransportResponse, new();
 
 	/// <summary>
 	/// Orchestrate a request asynchronously into a <see cref="NodePool"/> using the workflow defined in the <c>RequestPipeline</c>.
@@ -52,8 +51,7 @@ public interface ITransport
 		Action<Activity>? configureActivity,
 		IRequestConfiguration? localConfiguration,
 		CancellationToken cancellationToken = default
-	)
-		where TResponse : TransportResponse, new();
+	) where TResponse : TransportResponse, new();
 
 	/// <summary> The <see cref="ITransportConfiguration" /> in use by this transport instance </summary>
 	ITransportConfiguration Configuration { get; }
@@ -63,8 +61,7 @@ public interface ITransport
 /// Transport coordinates the client requests over the node pool nodes and is in charge of falling over on
 /// different nodes
 /// </summary>
-public interface ITransport<out TConfiguration> : ITransport
-	where TConfiguration : class, ITransportConfiguration
+public interface ITransport<out TConfiguration> : ITransport where TConfiguration : class, ITransportConfiguration
 {
 	/// <summary> The <see cref="ITransportConfiguration" /> in use by this transport instance </summary>
 	new TConfiguration Configuration { get; }
@@ -76,29 +73,35 @@ public interface ITransport<out TConfiguration> : ITransport
 public static class TransportExtensions
 {
 	/// <inheritdoc cref="ITransport.Request{TResponse}"/>>
-	public static TResponse Request<TResponse>(this ITransport transport, in EndpointPath path)
-		where TResponse : TransportResponse, new()
-			=> transport.Request<TResponse>(path, null, default, null);
+	public static TResponse Request<TResponse>(this ITransport transport, in EndpointPath path) where TResponse : TransportResponse, new() =>
+		transport.Request<TResponse>(path, null, default, null);
 
 	/// <inheritdoc cref="ITransport.Request{TResponse}"/>>
-	public static TResponse Request<TResponse>(this ITransport transport, in EndpointPath path, PostData? postData)
-		where TResponse : TransportResponse, new()
-			=> transport.Request<TResponse>(path, postData, default, null);
+	public static TResponse Request<TResponse>(
+		this ITransport transport,
+		in EndpointPath path,
+		PostData? postData
+	) where TResponse : TransportResponse, new() => transport.Request<TResponse>(path, postData, default, null);
 
 	/// <inheritdoc cref="ITransport.Request{TResponse}"/>>
-	public static TResponse Request<TResponse>(this ITransport transport, in EndpointPath path, PostData? postData, IRequestConfiguration configuration)
-		where TResponse : TransportResponse, new()
-			=> transport.Request<TResponse>(path, postData, default, configuration);
+	public static TResponse Request<TResponse>(
+		this ITransport transport,
+		in EndpointPath path,
+		PostData? postData,
+		IRequestConfiguration configuration
+	) where TResponse : TransportResponse, new() => transport.Request<TResponse>(path, postData, default, configuration);
 
 	/// <inheritdoc cref="ITransport.Request{TResponse}"/>>
-	public static TResponse Request<TResponse>(this ITransport transport, HttpMethod method, string path)
-		where TResponse : TransportResponse, new()
-			=> transport.Request<TResponse>(new EndpointPath(method, path), null, default, null);
+	public static TResponse Request<TResponse>(this ITransport transport, HttpMethod method, string path) where TResponse : TransportResponse, new() =>
+		transport.Request<TResponse>(new EndpointPath(method, path), null, default, null);
 
 	/// <inheritdoc cref="ITransport.Request{TResponse}"/>>
-	public static TResponse Request<TResponse>(this ITransport transport, HttpMethod method, string path, PostData? postData)
-		where TResponse : TransportResponse, new()
-			=> transport.Request<TResponse>(new EndpointPath(method, path), postData, default, null);
+	public static TResponse Request<TResponse>(
+		this ITransport transport,
+		HttpMethod method,
+		string path,
+		PostData? postData
+	) where TResponse : TransportResponse, new() => transport.Request<TResponse>(new EndpointPath(method, path), postData, default, null);
 
 	/// <inheritdoc cref="ITransport.Request{TResponse}"/>>
 	public static TResponse Request<TResponse>(
@@ -106,28 +109,31 @@ public static class TransportExtensions
 		HttpMethod method,
 		string path,
 		PostData? postData,
-		IRequestConfiguration localConfiguration)
-		where TResponse : TransportResponse, new()
-			=> transport.Request<TResponse>(new EndpointPath(method, path), postData, default, localConfiguration);
+		IRequestConfiguration localConfiguration
+	) where TResponse : TransportResponse, new() => transport.Request<TResponse>(new EndpointPath(method, path), postData, default, localConfiguration);
 
 	/// <inheritdoc cref="ITransport.RequestAsync{TResponse}"/>>
-	public static Task<TResponse> RequestAsync<TResponse>(this ITransport transport, in EndpointPath path, CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
-			=> transport.RequestAsync<TResponse>(path, null, default, null, cancellationToken);
+	public static Task<TResponse> RequestAsync<TResponse>(
+		this ITransport transport,
+		in EndpointPath path,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new() => transport.RequestAsync<TResponse>(path, null, default, null, cancellationToken);
 
 	/// <inheritdoc cref="ITransport.RequestAsync{TResponse}"/>>
-	public static Task<TResponse> RequestAsync<TResponse>(this ITransport transport, in EndpointPath path, PostData? postData, CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
-			=> transport.RequestAsync<TResponse>(path, postData, default, null, cancellationToken);
+	public static Task<TResponse> RequestAsync<TResponse>(
+		this ITransport transport,
+		in EndpointPath path,
+		PostData? postData,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new() => transport.RequestAsync<TResponse>(path, postData, default, null, cancellationToken);
 
 	/// <inheritdoc cref="ITransport.RequestAsync{TResponse}"/>>
 	public static Task<TResponse> RequestAsync<TResponse>(
 		this ITransport transport,
 		HttpMethod method,
 		string path,
-		CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
-			=> transport.RequestAsync<TResponse>(new EndpointPath(method, path), null, default, null, cancellationToken);
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new() => transport.RequestAsync<TResponse>(new EndpointPath(method, path), null, default, null, cancellationToken);
 
 	/// <inheritdoc cref="ITransport.RequestAsync{TResponse}"/>>
 	public static Task<TResponse> RequestAsync<TResponse>(
@@ -135,9 +141,9 @@ public static class TransportExtensions
 		HttpMethod method,
 		string path,
 		PostData? postData,
-		CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
-			=> transport.RequestAsync<TResponse>(new EndpointPath(method, path), postData, default, null, cancellationToken);
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new() =>
+		transport.RequestAsync<TResponse>(new EndpointPath(method, path), postData, default, null, cancellationToken);
 
 	/// <inheritdoc cref="ITransport.RequestAsync{TResponse}"/>>
 	public static Task<TResponse> RequestAsync<TResponse>(
@@ -146,7 +152,7 @@ public static class TransportExtensions
 		string path,
 		PostData? postData,
 		IRequestConfiguration localConfiguration,
-		CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
-			=> transport.RequestAsync<TResponse>(new EndpointPath(method, path), postData, default, localConfiguration, cancellationToken);
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new() =>
+		transport.RequestAsync<TResponse>(new EndpointPath(method, path), postData, default, localConfiguration, cancellationToken);
 }

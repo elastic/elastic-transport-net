@@ -19,10 +19,12 @@ namespace Elastic.Transport.Products.Elasticsearch;
 public sealed class ElasticsearchStreamResponse : StreamResponseBase, IElasticsearchResponse
 {
 	/// <inheritdoc cref="ElasticsearchStreamResponse"/>
-	public ElasticsearchStreamResponse() : base(Stream.Null) { }
+	public ElasticsearchStreamResponse() : base(Stream.Null)
+	{ }
 
 	/// <inheritdoc cref="ElasticsearchStreamResponse"/>
-	public ElasticsearchStreamResponse(Stream body, string? contentType) : base(body, contentType) { }
+	public ElasticsearchStreamResponse(Stream body, string? contentType) : base(body, contentType)
+	{ }
 
 	/// <summary>
 	/// The raw response stream.
@@ -33,8 +35,7 @@ public sealed class ElasticsearchStreamResponse : StreamResponseBase, IElasticse
 	public ElasticsearchServerError? ElasticsearchServerError => ElasticsearchResponseHelper.GetElasticsearchError(ApiCallDetails);
 
 	/// <inheritdoc />
-	public bool IsValidResponse =>
-		ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
+	public bool IsValidResponse => ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
 
 	/// <inheritdoc />
 	public IEnumerable<string> ElasticsearchWarnings => ElasticsearchResponseHelper.GetElasticsearchWarnings(ApiCallDetails);
@@ -43,8 +44,7 @@ public sealed class ElasticsearchStreamResponse : StreamResponseBase, IElasticse
 	public string DebugInformation => ElasticsearchResponseHelper.GetDebugInformation(IsValidResponse, ApiCallDetails);
 
 	/// <inheritdoc />
-	public bool TryGetOriginalException(out Exception? exception) =>
-		ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
+	public bool TryGetOriginalException(out Exception? exception) => ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
 
 	/// <inheritdoc />
 	public override string ToString() => DebugInformation;

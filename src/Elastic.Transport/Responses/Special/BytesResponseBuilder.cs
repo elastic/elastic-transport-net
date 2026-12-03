@@ -10,13 +10,30 @@ namespace Elastic.Transport;
 
 internal class BytesResponseBuilder : TypedResponseBuilder<BytesResponse>
 {
-	protected override BytesResponse Build(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength) =>
-		BuildCoreAsync(false, apiCallDetails, boundConfiguration, responseStream).EnsureCompleted();
+	protected override BytesResponse Build(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength
+	) => BuildCoreAsync(false, apiCallDetails, boundConfiguration, responseStream).EnsureCompleted();
 
-	protected override Task<BytesResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default) =>
-		BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken).AsTask();
+	protected override Task<BytesResponse> BuildAsync(
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		string contentType,
+		long contentLength,
+		CancellationToken cancellationToken = default
+	) => BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken).AsTask();
 
-	private static async ValueTask<BytesResponse> BuildCoreAsync(bool isAsync, ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, CancellationToken cancellationToken = default)
+	private static async ValueTask<BytesResponse> BuildCoreAsync(
+		bool isAsync,
+		ApiCallDetails apiCallDetails,
+		BoundConfiguration boundConfiguration,
+		Stream responseStream,
+		CancellationToken cancellationToken = default
+	)
 	{
 		BytesResponse response;
 

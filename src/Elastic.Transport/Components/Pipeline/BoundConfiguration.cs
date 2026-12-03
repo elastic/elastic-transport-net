@@ -35,8 +35,8 @@ public sealed record BoundConfiguration : IRequestConfiguration
 	public const string RunAsSecurityHeader = "es-security-runas-user";
 
 	/// <inheritdoc cref="BoundConfiguration"/>
-	public BoundConfiguration(ITransportConfiguration global, IRequestConfiguration? local = null)
-		: this(global, local, null) { }
+	public BoundConfiguration(ITransportConfiguration global, IRequestConfiguration? local = null) : this(global, local, null)
+	{ }
 
 	/// <param name="global">The transport configuration.</param>
 	/// <param name="local">The request's own configuration, if it has one.</param>
@@ -61,8 +61,7 @@ public sealed record BoundConfiguration : IRequestConfiguration
 		RunAs = local?.RunAs ?? global.RunAs;
 		DisableDirectStreaming = local?.DisableDirectStreaming ?? global.DisableDirectStreaming ?? false;
 		ForceNode = local?.ForceNode ?? global.ForceNode;
-		MaxRetries = ForceNode != null ? 0
-			: Math.Min(local?.MaxRetries ?? global.MaxRetries ?? int.MaxValue, global.NodePool.MaxRetries);
+		MaxRetries = ForceNode != null ? 0 : Math.Min(local?.MaxRetries ?? global.MaxRetries ?? int.MaxValue, global.NodePool.MaxRetries);
 		DisableSniff = local?.DisableSniff ?? global.DisableSniff ?? false;
 		DisablePings = local?.DisablePings ?? global.DisablePings ?? !global.NodePool.SupportsPinging;
 		HttpPipeliningEnabled = local?.HttpPipeliningEnabled ?? global.HttpPipeliningEnabled ?? true;
@@ -83,10 +82,8 @@ public sealed record BoundConfiguration : IRequestConfiguration
 		ResponseHeadersToParse = local is not null
 			? new HeadersList(local.ResponseHeadersToParse, global.ResponseHeadersToParse)
 			: global.ResponseHeadersToParse;
-		PingTimeout =
-			local?.PingTimeout
-			?? global.PingTimeout
-			?? (global.NodePool.UsingSsl ? RequestConfiguration.DefaultPingTimeoutOnSsl : RequestConfiguration.DefaultPingTimeout);
+		PingTimeout = local?.PingTimeout ?? global.PingTimeout ??
+			(global.NodePool.UsingSsl ? RequestConfiguration.DefaultPingTimeoutOnSsl : RequestConfiguration.DefaultPingTimeout);
 
 		var addsHeaders = local?.Headers != null || !string.IsNullOrEmpty(local?.OpaqueId);
 		if (!addsHeaders)

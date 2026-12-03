@@ -36,7 +36,8 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 #else
 	private static readonly Regex _vendorMimeRegex = new(
 		@"application/vnd\.elasticsearch\+([A-Za-z0-9.\-+]+)",
-		RegexOptions.Compiled | RegexOptions.IgnoreCase);
+		RegexOptions.Compiled | RegexOptions.IgnoreCase
+	);
 #endif
 
 	private readonly int? _clientMajorVersion;
@@ -78,9 +79,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 			_contentTypeCache = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 		}
 
-		ProductAssemblyVersion = markerType.Assembly
-			.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-			?.InformationalVersion ?? string.Empty;
+		ProductAssemblyVersion = markerType.Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? string.Empty;
 	}
 
 	/// <summary> A static instance of <see cref="ElasticsearchProductRegistration"/> to promote reuse </summary>
@@ -171,10 +170,12 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 			if (!TryParseElasticsearchVendorMime(trimmedEntry, out var bareVendor, out var bareForm))
 				continue;
 
-			if (normalized.Equals(bareVendor, StringComparison.OrdinalIgnoreCase)
-				|| normalized.StartsWith(bareVendor, StringComparison.OrdinalIgnoreCase)
-				|| normalized.Equals(bareForm, StringComparison.OrdinalIgnoreCase)
-				|| normalized.StartsWith(bareForm, StringComparison.OrdinalIgnoreCase))
+			if (
+				normalized.Equals(bareVendor, StringComparison.OrdinalIgnoreCase) || normalized.StartsWith(
+					bareVendor,
+					StringComparison.OrdinalIgnoreCase
+				) || normalized.Equals(bareForm, StringComparison.OrdinalIgnoreCase) || normalized.StartsWith(bareForm, StringComparison.OrdinalIgnoreCase)
+			)
 				return true;
 		}
 
@@ -190,7 +191,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	/// </remarks>
 	public override bool IsJsonContentType(string? contentType) =>
 		base.IsJsonContentType(contentType) ||
-		(contentType != null && contentType.StartsWith("application/vnd.elasticsearch+json", StringComparison.OrdinalIgnoreCase));
+			(contentType != null && contentType.StartsWith("application/vnd.elasticsearch+json", StringComparison.OrdinalIgnoreCase));
 
 	private static bool TryParseElasticsearchVendorMime(string mime, out string bareVendor, out string bareForm)
 	{
@@ -226,8 +227,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	/// Implements an ordering that prefers master eligible nodes when attempting to sniff the
 	/// <see cref="NodePool.Nodes"/>
 	/// </summary>
-	public override int SniffOrder(Node node) =>
-		node.HasFeature(ElasticsearchNodeFeatures.MasterEligible) ? node.Uri.Port : int.MaxValue;
+	public override int SniffOrder(Node node) => node.HasFeature(ElasticsearchNodeFeatures.MasterEligible) ? node.Uri.Port : int.MaxValue;
 
 	/// <summary>
 	/// If we know that a node is a master eligible node that hold no data it is excluded from regular
@@ -235,8 +235,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	/// </summary>
 	public override bool NodePredicate(Node node) =>
 		// Skip master only nodes (holds no data and is master eligible)
-		!(node.HasFeature(ElasticsearchNodeFeatures.MasterEligible) &&
-		  !node.HasFeature(ElasticsearchNodeFeatures.HoldsData));
+		!(node.HasFeature(ElasticsearchNodeFeatures.MasterEligible) && !node.HasFeature(ElasticsearchNodeFeatures.HoldsData));
 
 	/// <inheritdoc cref="ProductRegistration.HttpStatusCodeClassifier"/>
 	/// <remarks>
@@ -245,8 +244,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	/// missing endpoints, missing indices (e.g. `GET /missing-index/_mapping`), etc.
 	/// The 404 case is handled on a per-request basis (see <see cref="IsValidResponse(ApiCallDetails)"/> for details).
 	/// </remarks>
-	public override bool HttpStatusCodeClassifier(HttpMethod method, int statusCode) =>
-		statusCode is >= 200 and < 300;
+	public override bool HttpStatusCodeClassifier(HttpMethod method, int statusCode) => statusCode is >= 200 and < 300;
 
 	/// <inheritdoc cref="ProductRegistration.IsValidResponse(ApiCallDetails)"/>
 	/// <remarks>
@@ -299,24 +297,30 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	}
 
 	/// <inheritdoc cref="ProductRegistration.SniffAsync"/>
-	public override async Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(IRequestInvoker requestInvoker,
-		bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken)
+	public override async Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(
+		IRequestInvoker requestInvoker,
+		bool forceSsl,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		CancellationToken cancellationToken
+	)
 	{
-		var response = await requestInvoker.RequestAsync<SniffResponse>(endpoint, boundConfiguration, null, cancellationToken)
-			.ConfigureAwait(false);
+		var response = await requestInvoker.RequestAsync<SniffResponse>(endpoint, boundConfiguration, null, cancellationToken).ConfigureAwait(false);
 		var nodes = response.ToNodes(forceSsl);
-		return Tuple.Create<TransportResponse, IReadOnlyCollection<Node>>(response,
-			new ReadOnlyCollection<Node>(nodes.ToArray()));
+		return Tuple.Create<TransportResponse, IReadOnlyCollection<Node>>(response, new ReadOnlyCollection<Node>(nodes.ToArray()));
 	}
 
 	/// <inheritdoc cref="ProductRegistration.Sniff"/>
-	public override Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(IRequestInvoker requestInvoker, bool forceSsl,
-		Endpoint endpoint, BoundConfiguration boundConfiguration)
+	public override Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(
+		IRequestInvoker requestInvoker,
+		bool forceSsl,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration
+	)
 	{
 		var response = requestInvoker.Request<SniffResponse>(endpoint, boundConfiguration, null);
 		var nodes = response.ToNodes(forceSsl);
-		return Tuple.Create<TransportResponse, IReadOnlyCollection<Node>>(response,
-			new ReadOnlyCollection<Node>(nodes.ToArray()));
+		return Tuple.Create<TransportResponse, IReadOnlyCollection<Node>>(response, new ReadOnlyCollection<Node>(nodes.ToArray()));
 	}
 
 	/// <inheritdoc cref="ProductRegistration.CreatePingEndpoint"/>
@@ -324,7 +328,12 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 		new(new EndpointPath(HttpMethod.HEAD, string.Empty), node);
 
 	/// <inheritdoc cref="ProductRegistration.PingAsync"/>
-	public override async Task<TransportResponse> PingAsync(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken)
+	public override async Task<TransportResponse> PingAsync(
+		IRequestInvoker requestInvoker,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		CancellationToken cancellationToken
+	)
 	{
 		var response = await requestInvoker.RequestAsync<VoidResponse>(endpoint, boundConfiguration, null, cancellationToken).ConfigureAwait(false);
 		return response;
@@ -429,8 +438,7 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	{
 		try
 		{
-			var error = boundConfiguration.ConnectionSettings.RequestResponseSerializer
-				.Deserialize<ElasticsearchServerError>(responseStream);
+			var error = boundConfiguration.ConnectionSettings.RequestResponseSerializer.Deserialize<ElasticsearchServerError>(responseStream);
 
 			if (error?.HasError() == true)
 				return error;

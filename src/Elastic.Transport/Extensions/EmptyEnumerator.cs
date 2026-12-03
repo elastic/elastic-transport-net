@@ -14,10 +14,8 @@ internal struct EmptyEnumerator<T> : IEnumerator<T>
 	public readonly bool MoveNext() => false;
 
 	public readonly void Reset()
-	{
-	}
+	{ }
 
 	public readonly void Dispose()
-	{
-	}
+	{ }
 }

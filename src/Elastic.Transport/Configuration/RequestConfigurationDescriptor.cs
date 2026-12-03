@@ -17,7 +17,8 @@ namespace Elastic.Transport;
 public class RequestConfigurationDescriptor : IRequestConfiguration
 {
 	/// <inheritdoc cref="IRequestConfiguration"/>
-	public RequestConfigurationDescriptor() { }
+	public RequestConfigurationDescriptor()
+	{ }
 
 	/// <inheritdoc cref="IRequestConfiguration"/>
 	public RequestConfigurationDescriptor(IRequestConfiguration config)
@@ -225,8 +226,7 @@ public class RequestConfigurationDescriptor : IRequestConfiguration
 	}
 
 	/// <inheritdoc cref="IRequestConfiguration.ClientCertificates"/>
-	public RequestConfigurationDescriptor ClientCertificate(X509Certificate certificate) =>
-		ClientCertificates(new X509Certificate2Collection { certificate });
+	public RequestConfigurationDescriptor ClientCertificate(X509Certificate certificate) => ClientCertificates(new X509Certificate2Collection { certificate });
 
 	/// <inheritdoc cref="IRequestConfiguration.ClientCertificates"/>
 	public RequestConfigurationDescriptor ClientCertificate(string certificatePath) =>

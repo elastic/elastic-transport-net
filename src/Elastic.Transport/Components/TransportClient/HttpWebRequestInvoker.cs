@@ -46,7 +46,8 @@ public class HttpWebRequestInvoker : IRequestInvoker
 	/// <summary>
 	/// Create a new instance of the <see cref="HttpWebRequestInvoker"/>.
 	/// </summary>
-	public HttpWebRequestInvoker() : this(new DefaultResponseFactory()) { }
+	public HttpWebRequestInvoker() : this(new DefaultResponseFactory())
+	{ }
 
 	internal HttpWebRequestInvoker(ResponseFactory responseFactory) => ResponseFactory = responseFactory;
 
@@ -58,17 +59,27 @@ public class HttpWebRequestInvoker : IRequestInvoker
 	void IDisposable.Dispose() => GC.SuppressFinalize(this);
 
 	/// <inheritdoc cref="IRequestInvoker.Request{TResponse}"/>>
-	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData)
-		where TResponse : TransportResponse, new() =>
-		RequestCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData).EnsureCompleted();
+	public TResponse Request<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData
+	) where TResponse : TransportResponse, new() => RequestCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData).EnsureCompleted();
 
 	/// <inheritdoc cref="IRequestInvoker.RequestAsync{TResponse}"/>>
-	public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new() =>
-		RequestCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, cancellationToken).AsTask();
+	public Task<TResponse> RequestAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new() => RequestCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, cancellationToken).AsTask();
 
-	private async ValueTask<TResponse> RequestCoreAsync<TResponse>(bool isAsync, Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken = default)
-		where TResponse : TransportResponse, new()
+	private async ValueTask<TResponse> RequestCoreAsync<TResponse>(
+		bool isAsync,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken = default
+	) where TResponse : TransportResponse, new()
 	{
 		Action? unregisterWaitHandle = null;
 		int? statusCode = null;
@@ -93,8 +104,7 @@ public class HttpWebRequestInvoker : IRequestInvoker
 				{
 					if (isAsync)
 					{
-						var apmGetRequestStreamTask =
-						Task.Factory.FromAsync(request.BeginGetRequestStream, request.EndGetRequestStream, null);
+						var apmGetRequestStreamTask = Task.Factory.FromAsync(request.BeginGetRequestStream, request.EndGetRequestStream, null);
 						unregisterWaitHandle = RegisterApmTaskTimeout(apmGetRequestStreamTask, request, boundConfiguration);
 
 						using (var stream = await apmGetRequestStreamTask.ConfigureAwait(false))
@@ -102,10 +112,20 @@ public class HttpWebRequestInvoker : IRequestInvoker
 							if (boundConfiguration.HttpCompression)
 							{
 								using var zipStream = new GZipStream(stream, CompressionMode.Compress);
-								await data.WriteAsync(zipStream, boundConfiguration.ConnectionSettings, boundConfiguration.DisableDirectStreaming, cancellationToken).ConfigureAwait(false);
+								await data.WriteAsync(
+									zipStream,
+									boundConfiguration.ConnectionSettings,
+									boundConfiguration.DisableDirectStreaming,
+									cancellationToken
+								).ConfigureAwait(false);
 							}
 							else
-								await data.WriteAsync(stream, boundConfiguration.ConnectionSettings, boundConfiguration.DisableDirectStreaming, cancellationToken).ConfigureAwait(false);
+								await data.WriteAsync(
+									stream,
+									boundConfiguration.ConnectionSettings,
+									boundConfiguration.DisableDirectStreaming,
+									cancellationToken
+								).ConfigureAwait(false);
 						}
 						unregisterWaitHandle?.Invoke();
 					}
@@ -125,7 +145,9 @@ public class HttpWebRequestInvoker : IRequestInvoker
 
 				var prepareRequestMs = (Stopwatch.GetTimestamp() - beforeTicks) / (Stopwatch.Frequency / 1000);
 
-				if (prepareRequestMs > OpenTelemetry.MinimumMillisecondsToEmitTimingSpanAttribute && OpenTelemetry.CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested)
+				if (
+					prepareRequestMs > OpenTelemetry.MinimumMillisecondsToEmitTimingSpanAttribute && OpenTelemetry.CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested
+				)
 					_ = (Activity.Current?.SetTag(OpenTelemetryAttributes.ElasticTransportPrepareRequestMs, prepareRequestMs));
 
 				//http://msdn.microsoft.com/en-us/library/system.net.httpwebresponse.getresponsestream.aspx
@@ -171,11 +193,33 @@ public class HttpWebRequestInvoker : IRequestInvoker
 		try
 		{
 			var response = isAsync
-				? await ResponseFactory.CreateAsync<TResponse>
-						(endpoint, boundConfiguration, postData, ex, statusCode, responseHeaders, responseStream!, contentType, contentLength, threadPoolStats, tcpStats, cancellationToken)
-					.ConfigureAwait(false)
-				: ResponseFactory.Create<TResponse>
-					(endpoint, boundConfiguration, postData, ex, statusCode, responseHeaders, responseStream!, contentType, contentLength, threadPoolStats, tcpStats);
+				? await ResponseFactory.CreateAsync<TResponse>(
+					endpoint,
+					boundConfiguration,
+					postData,
+					ex,
+					statusCode,
+					responseHeaders,
+					responseStream!,
+					contentType,
+					contentLength,
+					threadPoolStats,
+					tcpStats,
+					cancellationToken
+				).ConfigureAwait(false)
+				: ResponseFactory.Create<TResponse>(
+					endpoint,
+					boundConfiguration,
+					postData,
+					ex,
+					statusCode,
+					responseHeaders,
+					responseStream!,
+					contentType,
+					contentLength,
+					threadPoolStats,
+					tcpStats
+				);
 
 			// Unless indicated otherwise by the TransportResponse, we've now handled the response stream, so we can dispose of the HttpResponseMessage
 			// to release the connection. In cases, where the derived response works directly on the stream, it can be left open and additional IDisposable
@@ -201,7 +245,11 @@ public class HttpWebRequestInvoker : IRequestInvoker
 		}
 	}
 
-	private static Dictionary<string, IEnumerable<string>>? ParseHeaders(BoundConfiguration boundConfiguration, HttpWebResponse responseMessage, Dictionary<string, IEnumerable<string>>? responseHeaders)
+	private static Dictionary<string, IEnumerable<string>>? ParseHeaders(
+		BoundConfiguration boundConfiguration,
+		HttpWebResponse responseMessage,
+		Dictionary<string, IEnumerable<string>>? responseHeaders
+	)
 	{
 		if (!responseMessage.SupportsHeaders && !responseMessage.Headers.HasKeys())
 			return null;
@@ -283,7 +331,9 @@ public class HttpWebRequestInvoker : IRequestInvoker
 #if !__MonoCS__
 		//Only assign if one is defined on connection settings and a subclass has not already set one
 		if (callback != null && request.ServerCertificateValidationCallback == null)
-			request.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback((sender, certificate, chain, policyErrors) => callback(sender, certificate!, chain!, policyErrors));
+			request.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(
+				(sender, certificate, chain, policyErrors) => callback(sender, certificate!, chain!, policyErrors)
+			);
 		else if (!string.IsNullOrEmpty(boundConfiguration?.ConnectionSettings?.CertificateFingerprint))
 		{
 			request.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback((sender, certificate, chain, policyErrors) =>
@@ -406,7 +456,12 @@ public class HttpWebRequestInvoker : IRequestInvoker
 	protected virtual void SetAuthenticationIfNeeded(Endpoint endpoint, BoundConfiguration boundConfiguration, HttpWebRequest request)
 	{
 		//If user manually specifies an Authorization Header give it preference
-		if (boundConfiguration.Headers is not null && boundConfiguration.Headers.HasKeys() && Enumerable.Contains(boundConfiguration.Headers.AllKeys, "Authorization"))
+		if (
+			boundConfiguration.Headers is not null && boundConfiguration.Headers.HasKeys() && Enumerable.Contains(
+				boundConfiguration.Headers.AllKeys,
+				"Authorization"
+			)
+		)
 		{
 			var header = boundConfiguration.Headers["Authorization"];
 			request.Headers["Authorization"] = header;
@@ -421,7 +476,6 @@ public class HttpWebRequestInvoker : IRequestInvoker
 		// 1 - Specified on the request (highest precedence)
 		// 2 - Specified at the global TransportClientSettings level
 		// 3 - Specified with the URI (lowest precedence)
-
 
 		// Basic auth credentials take the following precedence (highest -> lowest):
 		// 1 - Specified with the URI (highest precedence)
@@ -454,8 +508,7 @@ public class HttpWebRequestInvoker : IRequestInvoker
 	private static Action RegisterApmTaskTimeout(IAsyncResult result, WebRequest request, BoundConfiguration boundConfiguration)
 	{
 		var waitHandle = result.AsyncWaitHandle;
-		var registeredWaitHandle =
-			ThreadPool.RegisterWaitForSingleObject(waitHandle, TimeoutCallback, request, boundConfiguration.RequestTimeout, true);
+		var registeredWaitHandle = ThreadPool.RegisterWaitForSingleObject(waitHandle, TimeoutCallback, request, boundConfiguration.RequestTimeout, true);
 		return () => registeredWaitHandle.Unregister(waitHandle);
 	}
 

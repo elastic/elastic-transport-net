@@ -12,7 +12,11 @@ namespace Elastic.Transport;
 /// An exception occured that was not the result of one the well defined exit points as modelled by
 /// <see cref="PipelineFailure"/>. This exception will always bubble out.
 /// </summary>
-public class UnexpectedTransportException(Exception killerException, IReadOnlyCollection<PipelineException>? seenExceptions) : TransportException(PipelineFailure.Unexpected, killerException?.Message ?? "An unexpected exception occurred.", killerException)
+public class UnexpectedTransportException(Exception killerException, IReadOnlyCollection<PipelineException>? seenExceptions) : TransportException(
+	PipelineFailure.Unexpected,
+	killerException?.Message ?? "An unexpected exception occurred.",
+	killerException
+)
 {
 
 	/// <summary>

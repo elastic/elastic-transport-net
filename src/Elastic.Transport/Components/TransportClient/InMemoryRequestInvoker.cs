@@ -37,7 +37,13 @@ public class InMemoryRequestInvoker : IRequestInvoker
 	}
 
 	/// <inheritdoc cref="InMemoryRequestInvoker"/>
-	public InMemoryRequestInvoker(byte[]? responseBody, int statusCode = 200, Exception? exception = null, string contentType = BoundConfiguration.DefaultContentType, Dictionary<string, IEnumerable<string>>? headers = null)
+	public InMemoryRequestInvoker(
+		byte[]? responseBody,
+		int statusCode = 200,
+		Exception? exception = null,
+		string contentType = BoundConfiguration.DefaultContentType,
+		Dictionary<string, IEnumerable<string>>? headers = null
+	)
 	{
 		_responseBody = responseBody;
 		_statusCode = statusCode;
@@ -54,14 +60,19 @@ public class InMemoryRequestInvoker : IRequestInvoker
 	void IDisposable.Dispose() => GC.SuppressFinalize(this);
 
 	/// <inheritdoc cref="IRequestInvoker.Request{TResponse}"/>>
-	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData)
-		where TResponse : TransportResponse, new() =>
-		BuildResponse<TResponse>(endpoint, boundConfiguration, postData);
+	public TResponse Request<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData
+	) where TResponse : TransportResponse, new() => BuildResponse<TResponse>(endpoint, boundConfiguration, postData);
 
 	/// <inheritdoc cref="IRequestInvoker.RequestAsync{TResponse}"/>>
-	public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new() =>
-		BuildResponseAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
+	public Task<TResponse> RequestAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new() => BuildResponseAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
 
 	/// <summary>
 	/// Allow subclasses to provide their own implementations for <see cref="IRequestInvoker.Request{TResponse}"/> while reusing the more complex logic
@@ -73,9 +84,14 @@ public class InMemoryRequestInvoker : IRequestInvoker
 	/// <param name="responseBody">The bytes intended to be used as return</param>
 	/// <param name="statusCode">The status code that the responses <see cref="TransportResponse.ApiCallDetails"/> should return</param>
 	/// <param name="contentType"></param>
-	public TResponse BuildResponse<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, byte[]? responseBody = null, int? statusCode = null,
-		string? contentType = null)
-		where TResponse : TransportResponse, new()
+	public TResponse BuildResponse<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		byte[]? responseBody = null,
+		int? statusCode = null,
+		string? contentType = null
+	) where TResponse : TransportResponse, new()
 	{
 		var body = responseBody ?? _responseBody;
 		var data = postData;
@@ -93,11 +109,25 @@ public class InMemoryRequestInvoker : IRequestInvoker
 		}
 
 		var sc = statusCode ?? _statusCode;
-		Stream responseStream = body != null ? ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, body) : ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, EmptyBody);
+		Stream responseStream = body != null
+			? ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, body)
+			: ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, EmptyBody);
 
 		try
 		{
-			var response = ResponseFactory.Create<TResponse>(endpoint, boundConfiguration, postData, _exception, sc, _headers, responseStream, contentType ?? _contentType ?? BoundConfiguration.DefaultContentType, body?.Length ?? 0, null, null);
+			var response = ResponseFactory.Create<TResponse>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				_exception,
+				sc,
+				_headers,
+				responseStream,
+				contentType ?? _contentType ?? BoundConfiguration.DefaultContentType,
+				body?.Length ?? 0,
+				null,
+				null
+			);
 			return ReleaseOrLink(response, responseStream);
 		}
 		catch
@@ -108,9 +138,15 @@ public class InMemoryRequestInvoker : IRequestInvoker
 	}
 
 	/// <inheritdoc cref="BuildResponse{TResponse}"/>>
-	public async Task<TResponse> BuildResponseAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken,
-		byte[]? responseBody = null, int? statusCode = null, string? contentType = null)
-		where TResponse : TransportResponse, new()
+	public async Task<TResponse> BuildResponseAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken,
+		byte[]? responseBody = null,
+		int? statusCode = null,
+		string? contentType = null
+	) where TResponse : TransportResponse, new()
 	{
 		var body = responseBody ?? _responseBody;
 		var data = postData;
@@ -122,22 +158,45 @@ public class InMemoryRequestInvoker : IRequestInvoker
 			if (boundConfiguration.HttpCompression)
 			{
 				using var zipStream = new GZipStream(stream, CompressionMode.Compress);
-				await data.WriteAsync(zipStream, boundConfiguration.ConnectionSettings, boundConfiguration.DisableDirectStreaming, cancellationToken).ConfigureAwait(false);
+				await data.WriteAsync(
+					zipStream,
+					boundConfiguration.ConnectionSettings,
+					boundConfiguration.DisableDirectStreaming,
+					cancellationToken
+				).ConfigureAwait(false);
 			}
 			else
 			{
-				await data.WriteAsync(stream, boundConfiguration.ConnectionSettings, boundConfiguration.DisableDirectStreaming, cancellationToken).ConfigureAwait(false);
+				await data.WriteAsync(
+					stream,
+					boundConfiguration.ConnectionSettings,
+					boundConfiguration.DisableDirectStreaming,
+					cancellationToken
+				).ConfigureAwait(false);
 			}
 		}
 		var sc = statusCode ?? _statusCode;
 
-		Stream responseStream = body != null ? ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, body) : ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, EmptyBody);
+		Stream responseStream = body != null
+			? ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, body)
+			: ReadOnlyStreams.Over(boundConfiguration.MemoryStreamFactory, EmptyBody);
 
 		try
 		{
-			var response = await ResponseFactory
-				.CreateAsync<TResponse>(endpoint, boundConfiguration, postData, _exception, sc, _headers, responseStream, contentType ?? _contentType ?? BoundConfiguration.DefaultContentType, body?.Length ?? 0, null, null, cancellationToken)
-				.ConfigureAwait(false);
+			var response = await ResponseFactory.CreateAsync<TResponse>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				_exception,
+				sc,
+				_headers,
+				responseStream,
+				contentType ?? _contentType ?? BoundConfiguration.DefaultContentType,
+				body?.Length ?? 0,
+				null,
+				null,
+				cancellationToken
+			).ConfigureAwait(false);
 			return ReleaseOrLink(response, responseStream);
 		}
 		catch

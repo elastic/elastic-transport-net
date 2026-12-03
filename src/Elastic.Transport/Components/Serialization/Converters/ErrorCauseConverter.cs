@@ -12,7 +12,9 @@ using Elastic.Transport.Products.Elasticsearch;
 namespace Elastic.Transport;
 
 /// A JSON converter for <see cref="ErrorCause"/>
-public class ErrorCauseConverter : ErrorCauseConverter<ErrorCause> { }
+public class ErrorCauseConverter : ErrorCauseConverter<ErrorCause>
+{
+}
 
 /// A JSON converter for <see cref="Error"/>
 public class ErrorConverter : ErrorCauseConverter<Error>
@@ -22,8 +24,8 @@ public class ErrorConverter : ErrorCauseConverter<Error>
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	protected override bool ReadMore(ref Utf8JsonReader reader, JsonSerializerOptions options, string propertyName, Error errorCause)
 	{
-		void ReadAssign<T>(ref Utf8JsonReader r, Action<Error, T?> set) =>
-			set(errorCause, JsonSerializer.Deserialize<T>(ref r, options));
+		void ReadAssign<T>(ref Utf8JsonReader r, Action<Error, T?> set) => set(errorCause, JsonSerializer.Deserialize<T>(ref r, options));
+
 		switch (propertyName)
 		{
 			case "headers":
@@ -38,7 +40,6 @@ public class ErrorConverter : ErrorCauseConverter<Error>
 				return true;
 			default:
 				return false;
-
 		}
 	}
 }
@@ -53,17 +54,14 @@ public abstract class ErrorCauseConverter<TErrorCause> : JsonConverter<TErrorCau
 	{
 		if (reader.TokenType != JsonTokenType.StartObject)
 		{
-			return reader.TokenType == JsonTokenType.String
-				? new TErrorCause { Reason = reader.GetString() }
-				: null;
+			return reader.TokenType == JsonTokenType.String ? new TErrorCause { Reason = reader.GetString() } : null;
 		}
 
 		var errorCause = new TErrorCause();
 		var additionalProperties = new Dictionary<string, object>();
 		errorCause.AdditionalProperties = additionalProperties;
 
-		void ReadAssign<T>(ref Utf8JsonReader r, Action<ErrorCause, T?> set) =>
-			set(errorCause, JsonSerializer.Deserialize<T>(ref r, options));
+		void ReadAssign<T>(ref Utf8JsonReader r, Action<ErrorCause, T?> set) => set(errorCause, JsonSerializer.Deserialize<T>(ref r, options));
 
 		void ReadAny(ref Utf8JsonReader r, string property, Action<ErrorCause, string, object> set) =>
 			set(errorCause, property, JsonSerializer.Deserialize<JsonElement>(ref r, options));

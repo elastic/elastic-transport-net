@@ -64,8 +64,7 @@ public abstract class ProductRegistration
 		var trimmedAccept = accept.Replace(" ", "");
 		var normalized = responseContentType!.Replace(" ", "");
 
-		return normalized.Equals(trimmedAccept, StringComparison.OrdinalIgnoreCase)
-			|| normalized.StartsWith(trimmedAccept, StringComparison.OrdinalIgnoreCase);
+		return normalized.Equals(trimmedAccept, StringComparison.OrdinalIgnoreCase) || normalized.StartsWith(trimmedAccept, StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>
@@ -106,34 +105,54 @@ public abstract class ProductRegistration
 	/// Provide an implementation that performs the ping directly using <see cref="IRequestInvoker.RequestAsync{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreatePingEndpoint"/>
 	/// </summary>
-	public virtual Task<TransportResponse> PingAsync(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken) => throw Unsupported("ping");
+	public virtual Task<TransportResponse> PingAsync(
+		IRequestInvoker requestInvoker,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		CancellationToken cancellationToken
+	) => throw Unsupported("ping");
 
 	/// <summary>
 	/// Provide an implementation that performs the ping directly using <see cref="IRequestInvoker.Request{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreatePingEndpoint"/>
 	/// </summary>
-	public virtual TransportResponse Ping(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration) => throw Unsupported("ping");
+	public virtual TransportResponse Ping(IRequestInvoker requestInvoker, Endpoint endpoint, BoundConfiguration boundConfiguration) =>
+		throw Unsupported("ping");
 
 	/// <summary>
 	/// Create an instance of <see cref="BoundConfiguration"/> that describes where and how to sniff the cluster using <paramref name="node" />
 	/// <para>All the parameters of this method correspond with <see cref="BoundConfiguration"/>'s constructor</para>
 	/// </summary>
-	public virtual Endpoint CreateSniffEndpoint(Node node, IRequestConfiguration requestConfiguration, ITransportConfiguration settings) => throw Unsupported("sniff");
+	public virtual Endpoint CreateSniffEndpoint(Node node, IRequestConfiguration requestConfiguration, ITransportConfiguration settings) =>
+		throw Unsupported("sniff");
 
 	/// <summary>
 	/// Provide an implementation that performs the sniff directly using <see cref="IRequestInvoker.Request{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreateSniffEndpoint"/>
 	/// </summary>
-	public virtual Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration, CancellationToken cancellationToken) => throw Unsupported("sniff");
+	public virtual Task<Tuple<TransportResponse, IReadOnlyCollection<Node>>> SniffAsync(
+		IRequestInvoker requestInvoker,
+		bool forceSsl,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		CancellationToken cancellationToken
+	) => throw Unsupported("sniff");
 
 	/// <summary>
 	/// Provide an implementation that performs the sniff directly using <see cref="IRequestInvoker.Request{TResponse}"/> and the <see cref="BoundConfiguration"/>
 	/// return by <see cref="CreateSniffEndpoint"/>
 	/// </summary>
-	public virtual Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(IRequestInvoker requestInvoker, bool forceSsl, Endpoint endpoint, BoundConfiguration boundConfiguration) => throw Unsupported("sniff");
+	public virtual Tuple<TransportResponse, IReadOnlyCollection<Node>> Sniff(
+		IRequestInvoker requestInvoker,
+		bool forceSsl,
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration
+	) => throw Unsupported("sniff");
 
 	private NotSupportedException Unsupported(string operation) =>
-		new($"The {Name} product does not support {operation}: override {(operation == "ping" ? nameof(SupportsPing) : nameof(SupportsSniff))} and the members that perform it.");
+		new(
+			$"The {Name} product does not support {operation}: override {(operation == "ping" ? nameof(SupportsPing) : nameof(SupportsSniff))} and the members that perform it."
+		);
 
 	/// <summary> Allows certain nodes to be queried first to obtain sniffing information </summary>
 	public virtual int SniffOrder(Node node) => -1;
@@ -226,6 +245,5 @@ public abstract class ProductRegistration
 	/// as valid because it represents a missing entity rather than a true failure).</para>
 	/// </summary>
 	/// <param name="details">The <see cref="ApiCallDetails"/> for the response.</param>
-	public virtual bool IsValidResponse(ApiCallDetails? details) =>
-		details?.HasSuccessfulStatusCodeAndExpectedContentType ?? false;
+	public virtual bool IsValidResponse(ApiCallDetails? details) => details?.HasSuccessfulStatusCodeAndExpectedContentType ?? false;
 }

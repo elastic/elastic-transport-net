@@ -26,8 +26,7 @@ public record RequestConfiguration : IRequestConfiguration
 
 	/// <inheritdoc cref="IRequestConfiguration"/>
 	public RequestConfiguration()
-	{
-	}
+	{ }
 
 	/// <inheritdoc cref="IRequestConfiguration"/>
 	public RequestConfiguration(IRequestConfiguration config)

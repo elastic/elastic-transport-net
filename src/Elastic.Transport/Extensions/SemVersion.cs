@@ -12,10 +12,7 @@ namespace Elastic.Transport.Extensions;
 /// <summary>
 /// A semver2 compatible version.
 /// </summary>
-internal sealed partial class SemVersion :
-	IEquatable<SemVersion>,
-	IComparable<SemVersion>,
-	IComparable
+internal sealed partial class SemVersion : IEquatable<SemVersion>, IComparable<SemVersion>, IComparable
 {
 	// https://semver.org/#is-there-a-suggested-regular-expression-regex-to-check-a-semver-string
 #if NET
@@ -24,7 +21,9 @@ internal sealed partial class SemVersion :
 
 	private static readonly Regex Regex = SemVerRegex();
 #else
-	private static readonly Regex Regex = new(@"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$");
+	private static readonly Regex Regex = new(
+		@"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$"
+	);
 #endif
 
 	/// <summary>
@@ -184,11 +183,7 @@ internal sealed partial class SemVersion :
 	/// <param name="metadata">The metadata version part, or <c>null</c> to keep the current value.</param>
 	/// <returns></returns>
 	public SemVersion Update(int? major = null, int? minor = null, int? patch = null, string? prerelease = null, string? metadata = null) =>
-		new(major ?? Major,
-			minor ?? Minor,
-			patch ?? Patch,
-			prerelease ?? Prerelease,
-			metadata ?? Metadata);
+		new(major ?? Major, minor ?? Minor, patch ?? Patch, prerelease ?? Prerelease, metadata ?? Metadata);
 
 	/// <summary>
 	/// Compares the current version to another version in a natural way (by component/part precedence).
@@ -241,8 +236,7 @@ internal sealed partial class SemVersion :
 		if (ReferenceEquals(this, other))
 			return true;
 
-		return (Major == other.Major) && (Minor == other.Minor) && (Patch == other.Patch) &&
-			(Prerelease == other.Prerelease) && (Metadata == other.Metadata);
+		return (Major == other.Major) && (Minor == other.Minor) && (Patch == other.Patch) && (Prerelease == other.Prerelease) && (Metadata == other.Metadata);
 	}
 
 	/// <inheritdoc cref="object.Equals(object)"/>

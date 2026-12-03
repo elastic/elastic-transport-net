@@ -14,6 +14,6 @@ internal sealed class HttpConnectionDiagnosticObserver(
 	Action<KeyValuePair<string, int?>> onNextEnd,
 	Action<Exception>? onError = null,
 	Action? onCompleted = null
-	) : TypedDiagnosticObserver<BoundConfiguration, int?>(onNextStart, onNextEnd, onError, onCompleted)
+) : TypedDiagnosticObserver<BoundConfiguration, int?>(onNextStart, onNextEnd, onError, onCompleted)
 {
 }

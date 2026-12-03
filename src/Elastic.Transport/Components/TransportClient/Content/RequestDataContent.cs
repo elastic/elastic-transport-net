@@ -29,8 +29,7 @@ internal sealed class BoundConfigurationContent : HttpContent
 	private readonly BoundConfiguration _boundConfiguration;
 	private readonly PostData? _postData;
 
-	private readonly Func<BoundConfiguration, PostData?, CompleteTaskOnCloseStream, BoundConfigurationContent, TransportContext, CancellationToken, Task>
-		_onStreamAvailableAsync;
+	private readonly Func<BoundConfiguration, PostData?, CompleteTaskOnCloseStream, BoundConfigurationContent, TransportContext, CancellationToken, Task> _onStreamAvailableAsync;
 
 	private readonly Action<BoundConfiguration, PostData?, CompleteTaskOnCloseStream, BoundConfigurationContent, TransportContext> _onStreamAvailable;
 	private readonly CancellationToken _token;
@@ -51,7 +50,13 @@ internal sealed class BoundConfigurationContent : HttpContent
 		_onStreamAvailableAsync = OnStreamAvailableAsync;
 	}
 
-	private static void OnStreamAvailable(BoundConfiguration boundConfiguration, PostData? postData, Stream stream, HttpContent content, TransportContext context)
+	private static void OnStreamAvailable(
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		Stream stream,
+		HttpContent content,
+		TransportContext context
+	)
 	{
 		if (postData == null)
 		{
@@ -85,7 +90,14 @@ internal sealed class BoundConfigurationContent : HttpContent
 		_onStreamAvailableAsync = OnStreamAvailableAsync;
 	}
 
-	private static async Task OnStreamAvailableAsync(BoundConfiguration boundConfiguration, PostData? postData, Stream stream, HttpContent content, TransportContext context, CancellationToken ctx = default)
+	private static async Task OnStreamAvailableAsync(
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		Stream stream,
+		HttpContent content,
+		TransportContext context,
+		CancellationToken ctx = default
+	)
 	{
 		if (postData == null)
 		{
@@ -116,8 +128,7 @@ internal sealed class BoundConfigurationContent : HttpContent
 	/// <param name="context">The associated <see cref="TransportContext"/>.</param>
 	/// <returns>A <see cref="Task"/> instance that is asynchronously serializing the object's content.</returns>
 	[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes", Justification = "Exception is passed as task result.")]
-	protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
-		SerializeToStreamAsync(stream, context, default);
+	protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => SerializeToStreamAsync(stream, context, default);
 
 
 #if NET
@@ -125,7 +136,7 @@ internal sealed class BoundConfigurationContent : HttpContent
 #else
 	private
 #endif
-		async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
+	async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
 	{
 		// A linked source keeps a callback registered on each parent token until it is disposed (the leak behind
 		// CompleteTaskOnCloseStream owning it), so make one only when both tokens can actually be cancelled. With one
@@ -170,7 +181,11 @@ internal sealed class BoundConfigurationContent : HttpContent
 		return false;
 	}
 
-	internal class CompleteTaskOnCloseStream(Stream innerStream, TaskCompletionSource<bool>? serializeToStreamTask, CancellationTokenSource? source = null) : DelegatingStream(innerStream)
+	internal class CompleteTaskOnCloseStream(
+		Stream innerStream,
+		TaskCompletionSource<bool>? serializeToStreamTask,
+		CancellationTokenSource? source = null
+	) : DelegatingStream(innerStream)
 	{
 		private readonly TaskCompletionSource<bool>? _serializeToStreamTask = serializeToStreamTask;
 		private readonly CancellationTokenSource? _source = source;
@@ -199,25 +214,13 @@ internal sealed class BoundConfigurationContent : HttpContent
 
 		public override long Length => _innerStream.Length;
 
-		public override long Position
-		{
-			get => _innerStream.Position;
-			set => _innerStream.Position = value;
-		}
+		public override long Position { get => _innerStream.Position; set => _innerStream.Position = value; }
 
-		public override int ReadTimeout
-		{
-			get => _innerStream.ReadTimeout;
-			set => _innerStream.ReadTimeout = value;
-		}
+		public override int ReadTimeout { get => _innerStream.ReadTimeout; set => _innerStream.ReadTimeout = value; }
 
 		public override bool CanTimeout => _innerStream.CanTimeout;
 
-		public override int WriteTimeout
-		{
-			get => _innerStream.WriteTimeout;
-			set => _innerStream.WriteTimeout = value;
-		}
+		public override int WriteTimeout { get => _innerStream.WriteTimeout; set => _innerStream.WriteTimeout = value; }
 
 		public override long Seek(long offset, SeekOrigin origin) => _innerStream.Seek(offset, origin);
 

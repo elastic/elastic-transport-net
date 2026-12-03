@@ -34,8 +34,7 @@ public sealed class DistributedTransport(ITransportConfiguration configuration) 
 /// Transport coordinates the client requests over the node pool nodes and is in charge of falling over on
 /// different nodes
 /// </summary>
-public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
-	where TConfiguration : class, ITransportConfiguration
+public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> where TConfiguration : class, ITransportConfiguration
 {
 	private readonly ProductRegistration _productRegistration;
 
@@ -93,8 +92,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 		Action<Activity>? configureActivity,
 		IRequestConfiguration? localConfiguration
 	) where TResponse : TransportResponse, new() =>
-		RequestCoreAsync<TResponse>(isAsync: false, path, postData, configureActivity, localConfiguration)
-			.EnsureCompleted();
+		RequestCoreAsync<TResponse>(isAsync: false, path, postData, configureActivity, localConfiguration).EnsureCompleted();
 
 	/// <inheritdoc cref="ITransport.RequestAsync{TResponse}"/>
 	public Task<TResponse> RequestAsync<TResponse>(
@@ -104,8 +102,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 		IRequestConfiguration? localConfiguration,
 		CancellationToken cancellationToken = default
 	) where TResponse : TransportResponse, new() =>
-		RequestCoreAsync<TResponse>(isAsync: true, path, postData, configureActivity, localConfiguration, cancellationToken)
-			.AsTask();
+		RequestCoreAsync<TResponse>(isAsync: true, path, postData, configureActivity, localConfiguration, cancellationToken).AsTask();
 
 	private async ValueTask<TResponse> RequestCoreAsync<TResponse>(
 		bool isAsync,
@@ -126,8 +123,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 		var attemptedNodes = 0;
 
 		if (OpenTelemetry.ElasticTransportActivitySource.HasListeners())
-			activity = OpenTelemetry.ElasticTransportActivitySource.StartActivity(path.Method.GetStringValue(),
-				ActivityKind.Client);
+			activity = OpenTelemetry.ElasticTransportActivitySource.StartActivity(path.Method.GetStringValue(), ActivityKind.Client);
 
 		try
 		{
@@ -176,8 +172,13 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 					try
 					{
 						if (isAsync)
-							response = await pipeline.CallProductEndpointAsync<TResponse>(endpoint, boundConfiguration, data, auditor, cancellationToken)
-								.ConfigureAwait(false);
+							response = await pipeline.CallProductEndpointAsync<TResponse>(
+								endpoint,
+								boundConfiguration,
+								data,
+								auditor,
+								cancellationToken
+							).ConfigureAwait(false);
 						else
 							response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
 					}
@@ -212,109 +213,114 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 
 				try
 				{
-				while (pipeline.MoveNext(attempt, startedOn, auditor))
-				{
-					var node = attempt.Current!;
-					attempt.AttemptedNodes++;
-					endpoint = endpoint with { Node = node };
-
-					// If multiple nodes are attempted, the final node attempted will be used to set the operation span attributes.
-					// Each physical node attempt in CallProductEndpoint will also record these attributes.
-					SetServerTags(activity, endpoint);
-
-					// One node's turn, as an explicit walk over NodeStep: keep the topology fresh, make sure the node is up,
-					// call it, take it out of rotation if that failed, then Settle on what it all means. The awaits stay in
-					// this method, in the one state machine, on purpose: moving them into helper methods added a state
-					// machine box (about 200 B) to every request that really does I/O.
-					NodeOutcome outcome = NodeOutcome.TryNextNode;
-					try
+					while (pipeline.MoveNext(attempt, startedOn, auditor))
 					{
-						var step = NodeStep.SniffIfStale;
-						while (step != NodeStep.Done)
+						var node = attempt.Current!;
+						attempt.AttemptedNodes++;
+						endpoint = endpoint with { Node = node };
+
+						// If multiple nodes are attempted, the final node attempted will be used to set the operation span attributes.
+						// Each physical node attempt in CallProductEndpoint will also record these attributes.
+						SetServerTags(activity, endpoint);
+
+						// One node's turn, as an explicit walk over NodeStep: keep the topology fresh, make sure the node is up,
+						// call it, take it out of rotation if that failed, then Settle on what it all means. The awaits stay in
+						// this method, in the one state machine, on purpose: moving them into helper methods added a state
+						// machine box (about 200 B) to every request that really does I/O.
+						NodeOutcome outcome = NodeOutcome.TryNextNode;
+						try
 						{
-							switch (step)
+							var step = NodeStep.SniffIfStale;
+							while (step != NodeStep.Done)
 							{
-								case NodeStep.SniffIfStale:
-									if (_productRegistration.SupportsSniff)
-									{
+								switch (step)
+								{
+									case NodeStep.SniffIfStale:
+										if (_productRegistration.SupportsSniff)
+										{
+											if (isAsync)
+												await pipeline.SniffOnStaleClusterAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+											else
+												pipeline.SniffOnStaleCluster(auditor, attempt);
+										}
+										step = NodeStep.PingIfDue;
+										break;
+
+									case NodeStep.PingIfDue:
+										if (_productRegistration.SupportsPing)
+										{
+											if (isAsync)
+												await PingAsync(pipeline, node, auditor, attempt, cancellationToken).ConfigureAwait(false);
+											else
+												Ping(pipeline, node, auditor, attempt);
+										}
+										step = NodeStep.Call;
+										break;
+
+									case NodeStep.Call:
 										if (isAsync)
-											await pipeline.SniffOnStaleClusterAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+											response = await pipeline.CallProductEndpointAsync<TResponse>(
+												endpoint,
+												boundConfiguration,
+												data,
+												auditor,
+												cancellationToken
+											).ConfigureAwait(false);
 										else
-											pipeline.SniffOnStaleCluster(auditor, attempt);
-									}
-									step = NodeStep.PingIfDue;
-									break;
+											response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
 
-								case NodeStep.PingIfDue:
-									if (_productRegistration.SupportsPing)
-									{
-										if (isAsync)
-											await PingAsync(pipeline, node, auditor, attempt, cancellationToken).ConfigureAwait(false);
-										else
-											Ping(pipeline, node, auditor, attempt);
-									}
-									step = NodeStep.Call;
-									break;
+										step = response.ApiCallDetails.SuccessOrKnownError ? NodeStep.Settle : NodeStep.TakeOutOfRotation;
+										break;
 
-								case NodeStep.Call:
-									if (isAsync)
-										response = await pipeline.CallProductEndpointAsync<TResponse>(endpoint, boundConfiguration, data, auditor, cancellationToken)
-											.ConfigureAwait(false);
-									else
-										response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
+									case NodeStep.TakeOutOfRotation:
+										pipeline.MarkDead(node);
 
-									step = response.ApiCallDetails.SuccessOrKnownError ? NodeStep.Settle : NodeStep.TakeOutOfRotation;
-									break;
+										if (_productRegistration.SupportsSniff)
+										{
+											if (isAsync)
+												await pipeline.SniffOnConnectionFailureAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+											else
+												pipeline.SniffOnConnectionFailure(auditor, attempt);
+										}
+										step = NodeStep.Settle;
+										break;
 
-								case NodeStep.TakeOutOfRotation:
-									pipeline.MarkDead(node);
+									case NodeStep.Settle:
+										outcome = Settle(pipeline, node, response, auditor, cancellationToken);
+										step = NodeStep.Done;
+										break;
 
-									if (_productRegistration.SupportsSniff)
-									{
-										if (isAsync)
-											await pipeline.SniffOnConnectionFailureAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
-										else
-											pipeline.SniffOnConnectionFailure(auditor, attempt);
-									}
-									step = NodeStep.Settle;
-									break;
-
-								case NodeStep.Settle:
-									outcome = Settle(pipeline, node, response, auditor, cancellationToken);
-									step = NodeStep.Done;
-									break;
-
-								default:
-									throw new InvalidOperationException($"Unhandled step {step}.");
+									default:
+										throw new InvalidOperationException($"Unhandled step {step}.");
+								}
 							}
 						}
-					}
-					catch (PipelineException pipelineException) when (!pipelineException.Recoverable)
-					{
-						HandlePipelineException(ref response, pipelineException, pipeline, node, attempt);
-						break;
-					}
-					catch (PipelineException pipelineException)
-					{
-						HandlePipelineException(ref response, pipelineException, pipeline, node, attempt);
-						outcome = Settle(pipeline, node, response, auditor, cancellationToken);
-					}
-					catch (Exception killerException)
-					{
-						if (killerException is OperationCanceledException && cancellationToken.IsCancellationRequested)
-							pipeline.AuditCancellationRequested(auditor);
-
-						throw new UnexpectedTransportException(killerException, attempt.SeenExceptions)
+						catch (PipelineException pipelineException) when (!pipelineException.Recoverable)
 						{
-							Endpoint = endpoint,
-							ApiCallDetails = response?.ApiCallDetails,
-							AuditTrail = auditor
-						};
-					}
+							HandlePipelineException(ref response, pipelineException, pipeline, node, attempt);
+							break;
+						}
+						catch (PipelineException pipelineException)
+						{
+							HandlePipelineException(ref response, pipelineException, pipeline, node, attempt);
+							outcome = Settle(pipeline, node, response, auditor, cancellationToken);
+						}
+						catch (Exception killerException)
+						{
+							if (killerException is OperationCanceledException && cancellationToken.IsCancellationRequested)
+								pipeline.AuditCancellationRequested(auditor);
 
-					if (outcome != NodeOutcome.TryNextNode)
-						break;
-				}
+							throw new UnexpectedTransportException(killerException, attempt.SeenExceptions)
+							{
+								Endpoint = endpoint,
+								ApiCallDetails = response?.ApiCallDetails,
+								AuditTrail = auditor
+							};
+						}
+
+						if (outcome != NodeOutcome.TryNextNode)
+							break;
+					}
 				}
 				finally
 				{
@@ -338,7 +344,18 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 			if (activity is { IsAllDataRequested: true })
 				OpenTelemetry.SetCommonAttributes(activity, Configuration);
 
-			var finalized = FinalizeResponse(endpoint, boundConfiguration, data, pipeline, startedOn, attempt?.AttemptedNodes ?? attemptedNodes, auditor, attempt?.SeenExceptions, response, out var failure);
+			var finalized = FinalizeResponse(
+				endpoint,
+				boundConfiguration,
+				data,
+				pipeline,
+				startedOn,
+				attempt?.AttemptedNodes ?? attemptedNodes,
+				auditor,
+				attempt?.SeenExceptions,
+				response,
+				out var failure
+			);
 
 			// a request that failed without throwing (ThrowExceptions is off) is a failure all the same
 			if (metricsStart != 0)
@@ -412,8 +429,13 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 	/// Decides what one node's turn means for the walk over the nodes. Pure apart from marking the node alive and
 	/// auditing a cancellation, and deliberately not async: see the note in <see cref="RequestCoreAsync{TResponse}"/>.
 	/// </summary>
-	private static NodeOutcome Settle<TResponse>(RequestPipeline pipeline, Node node, TResponse? response, Auditor? auditor, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new()
+	private static NodeOutcome Settle<TResponse>(
+		RequestPipeline pipeline,
+		Node node,
+		TResponse? response,
+		Auditor? auditor,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new()
 	{
 		if (cancellationToken.IsCancellationRequested)
 		{
@@ -454,19 +476,19 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 	}
 
 	private ConditionalWeakTable<BoundConfiguration, RequestPipeline> InitializePipelineCache() =>
-		Interlocked.CompareExchange(ref _pipelinesForBound, new ConditionalWeakTable<BoundConfiguration, RequestPipeline>(), null)
-		?? _pipelinesForBound!;
+		Interlocked.CompareExchange(ref _pipelinesForBound, new ConditionalWeakTable<BoundConfiguration, RequestPipeline>(), null) ?? _pipelinesForBound!;
 
 	// Only allocated once a request actually carries its own configuration; creating the table eagerly as an argument
 	// to Interlocked.CompareExchange built (and threw away) a new one on every such request.
 	private ConditionalWeakTable<RequestConfiguration, Bound> InitializeCache() =>
-		Interlocked.CompareExchange(ref _boundConfigurations, new ConditionalWeakTable<RequestConfiguration, Bound>(), null)
-		?? _boundConfigurations!;
+		Interlocked.CompareExchange(ref _boundConfigurations, new ConditionalWeakTable<RequestConfiguration, Bound>(), null) ?? _boundConfigurations!;
 
-	private static void ThrowUnexpectedTransportException<TResponse>(Exception killerException,
+	private static void ThrowUnexpectedTransportException<TResponse>(
+		Exception killerException,
 		List<PipelineException>? seenExceptions,
 		Endpoint endpoint,
-		TResponse? response, IReadOnlyCollection<Audit>? auditTrail
+		TResponse? response,
+		IReadOnlyCollection<Audit>? auditTrail
 	) where TResponse : TransportResponse, new() =>
 		throw new UnexpectedTransportException(killerException, seenExceptions)
 		{
@@ -476,9 +498,12 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 		};
 
 	private static void HandlePipelineException<TResponse>(
-		ref TResponse? response, PipelineException ex, RequestPipeline pipeline, Node node, RequestAttempt attempt
-	)
-		where TResponse : TransportResponse, new()
+		ref TResponse? response,
+		PipelineException ex,
+		RequestPipeline pipeline,
+		Node node,
+		RequestAttempt attempt
+	) where TResponse : TransportResponse, new()
 	{
 		response ??= ex.Response as TResponse;
 		pipeline.MarkDead(node);
@@ -498,10 +523,10 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 		var ex = response?.ApiCallDetails?.OriginalException;
 		while (ex is not null)
 		{
-		#if NET
+#if NET
 			if (ex is HttpRequestException { HttpRequestError: HttpRequestError.InvalidResponse })
 				return true;
-		#endif
+#endif
 			if (ex.Message.Contains("Received an invalid status line:"))
 				return true;
 			ex = ex.InnerException;
@@ -537,13 +562,12 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 		return response!;
 	}
 
-	private static ApiCallDetails? GetMostRecentCallDetails<TResponse>(TResponse? response,
+	private static ApiCallDetails? GetMostRecentCallDetails<TResponse>(
+		TResponse? response,
 		IEnumerable<PipelineException>? seenExceptions
-	)
-		where TResponse : TransportResponse, new()
+	) where TResponse : TransportResponse, new()
 	{
-		var callDetails = response?.ApiCallDetails
-			?? seenExceptions?.LastOrDefault(e => e.Response?.ApiCallDetails != null)?.Response?.ApiCallDetails;
+		var callDetails = response?.ApiCallDetails ?? seenExceptions?.LastOrDefault(e => e.Response?.ApiCallDetails != null)?.Response?.ApiCallDetails;
 		return callDetails;
 	}
 

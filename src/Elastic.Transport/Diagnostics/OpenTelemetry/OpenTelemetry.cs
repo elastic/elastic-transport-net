@@ -7,6 +7,7 @@ using System.Diagnostics;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace Elastic.Transport.Diagnostics;
+
 #pragma warning restore IDE0130 // Namespace does not match folder structure
 
 /// <summary>
@@ -39,11 +40,14 @@ public static class OpenTelemetry
 	/// </summary>
 	public static bool ElasticTransportActivitySourceHasListeners => ElasticTransportActivitySource.HasListeners();
 
-	internal static bool CurrentSpanIsElasticTransportOwnedAndHasListeners => ElasticTransportActivitySource.HasListeners() &&
-		(Activity.Current?.Source.Name.Equals(ElasticTransportActivitySourceName, StringComparison.Ordinal) ?? false);
+	internal static bool CurrentSpanIsElasticTransportOwnedAndHasListeners =>
+		ElasticTransportActivitySource.HasListeners() &&
+			(Activity.Current?.Source.Name.Equals(ElasticTransportActivitySourceName, StringComparison.Ordinal) ?? false);
 
-	internal static bool CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested => ElasticTransportActivitySource.HasListeners() &&
-		(Activity.Current?.Source.Name.Equals(ElasticTransportActivitySourceName, StringComparison.Ordinal) ?? false) && (Activity.Current?.IsAllDataRequested ?? false);
+	internal static bool CurrentSpanIsElasticTransportOwnedHasListenersAndAllDataRequested =>
+		ElasticTransportActivitySource.HasListeners() &&
+			(Activity.Current?.Source.Name.Equals(ElasticTransportActivitySourceName, StringComparison.Ordinal) ?? false) &&
+			(Activity.Current?.IsAllDataRequested ?? false);
 
 	internal static void SetCommonAttributes(Activity? activity, ITransportConfiguration settings)
 	{

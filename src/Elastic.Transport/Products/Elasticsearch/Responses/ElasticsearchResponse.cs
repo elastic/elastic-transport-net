@@ -16,30 +16,26 @@ public abstract class ElasticsearchResponse : TransportResponse, IElasticsearchR
 {
 	/// <inheritdoc />
 	[JsonIgnore]
-	public IEnumerable<string> ElasticsearchWarnings =>
-		ElasticsearchResponseHelper.GetElasticsearchWarnings(ApiCallDetails);
+	public IEnumerable<string> ElasticsearchWarnings => ElasticsearchResponseHelper.GetElasticsearchWarnings(ApiCallDetails);
 
 	/// <inheritdoc />
 	[JsonIgnore]
-	public string DebugInformation =>
-		ElasticsearchResponseHelper.GetDebugInformation(IsValidResponse, ApiCallDetails);
+	public string DebugInformation => ElasticsearchResponseHelper.GetDebugInformation(IsValidResponse, ApiCallDetails);
 
 	/// <inheritdoc />
 	[JsonIgnore]
-	public virtual bool IsValidResponse =>
-		ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
+	public virtual bool IsValidResponse => ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
 
 	/// <inheritdoc />
 	[JsonIgnore]
-	public ElasticsearchServerError? ElasticsearchServerError =>
-		ElasticsearchResponseHelper.GetElasticsearchError(ApiCallDetails);
+	public ElasticsearchServerError? ElasticsearchServerError => ElasticsearchResponseHelper.GetElasticsearchError(ApiCallDetails);
 
 	/// <inheritdoc />
-	public bool TryGetOriginalException(out Exception? exception) =>
-		ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
+	public bool TryGetOriginalException(out Exception? exception) => ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
 
 	/// <summary>Subclasses can override this to provide more information on why a call is not valid.</summary>
-	protected virtual void DebugIsValid(StringBuilder sb) { }
+	protected virtual void DebugIsValid(StringBuilder sb)
+	{ }
 
 	/// <summary>
 	/// A custom <see cref="ToString"/> implementation that returns <see cref="DebugInformation"/>

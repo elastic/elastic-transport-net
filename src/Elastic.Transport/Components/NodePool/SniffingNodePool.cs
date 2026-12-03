@@ -22,13 +22,16 @@ public class SniffingNodePool : StaticNodePool
 	private readonly ReaderWriterLockSlim _readerWriter = new();
 
 	/// <inheritdoc cref="SniffingNodePool"/>>
-	public SniffingNodePool(IEnumerable<Uri> uris, bool randomize = true) : base(uris, randomize) { }
+	public SniffingNodePool(IEnumerable<Uri> uris, bool randomize = true) : base(uris, randomize)
+	{ }
 
 	/// <inheritdoc cref="SniffingNodePool"/>>
-	public SniffingNodePool(IEnumerable<Node> nodes, bool randomize = true) : base(nodes, randomize) { }
+	public SniffingNodePool(IEnumerable<Node> nodes, bool randomize = true) : base(nodes, randomize)
+	{ }
 
 	/// <inheritdoc cref="SniffingNodePool"/>>
-	public SniffingNodePool(IEnumerable<Node> nodes, Func<Node, float> nodeScorer) : base(nodes, nodeScorer) { }
+	public SniffingNodePool(IEnumerable<Node> nodes, Func<Node, float> nodeScorer) : base(nodes, nodeScorer)
+	{ }
 
 	/// <inheritdoc />
 	public override IReadOnlyCollection<Node> Nodes
@@ -64,9 +67,7 @@ public class SniffingNodePool : StaticNodePool
 		try
 		{
 			_readerWriter.EnterWriteLock();
-			var sortedNodes = SortNodes(nodesArray!)
-				.DistinctByCustom(n => n.Uri)
-				.ToList();
+			var sortedNodes = SortNodes(nodesArray!).DistinctByCustom(n => n.Uri).ToList();
 
 			InternalNodes = sortedNodes;
 			GlobalCursor = -1;

@@ -17,11 +17,7 @@ public static class ElasticsearchSniffResponseFactory
 	/// <inheritdoc cref="MockProductRegistration.CreateSniffResponseBytes"/>>
 	public static byte[] Create(IEnumerable<Node> nodes, string elasticsearchVersion, string publishAddressOverride, bool randomFqdn = false)
 	{
-		var response = new
-		{
-			cluster_name = ClusterName,
-			nodes = SniffResponseNodes(nodes, elasticsearchVersion, publishAddressOverride, randomFqdn)
-		};
+		var response = new { cluster_name = ClusterName, nodes = SniffResponseNodes(nodes, elasticsearchVersion, publishAddressOverride, randomFqdn) };
 		using var ms = TransportConfiguration.DefaultMemoryStreamFactory.Create();
 		LowLevelRequestResponseSerializer.Instance.Serialize(response, ms);
 		return ms.ToArray();
@@ -36,8 +32,10 @@ public static class ElasticsearchSniffResponseFactory
 		(from node in nodes
 		 let id = string.IsNullOrEmpty(node.Id) ? Guid.NewGuid().ToString("N").Substring(0, 8) : node.Id
 		 let name = string.IsNullOrEmpty(node.Name) ? Guid.NewGuid().ToString("N").Substring(0, 8) : node.Name
-		 select new { id, name, node })
-		.ToDictionary(kv => kv.id, kv => CreateNodeResponse(kv.node, kv.name, elasticsearchVersion, publishAddressOverride, randomFqdn));
+		 select new { id, name, node }).ToDictionary(
+			kv => kv.id,
+			kv => CreateNodeResponse(kv.node, kv.name, elasticsearchVersion, publishAddressOverride, randomFqdn)
+		);
 
 	private static object CreateNodeResponse(Node node, string name, string elasticsearchVersion, string publishAddressOverride, bool randomFqdn)
 	{
@@ -45,11 +43,7 @@ public static class ElasticsearchSniffResponseFactory
 		var fqdn = randomFqdn ? $"fqdn{port}/" : "";
 		var host = !string.IsNullOrWhiteSpace(publishAddressOverride) ? publishAddressOverride : "127.0.0.1";
 
-		var settings = new Dictionary<string, object>
-			{
-				{ "cluster.name", ClusterName },
-				{ "node.name", name }
-			};
+		var settings = new Dictionary<string, object> { { "cluster.name", ClusterName }, { "node.name", name } };
 		foreach (var kv in node.Settings)
 			settings[kv.Key] = kv.Value;
 
@@ -68,10 +62,7 @@ public static class ElasticsearchSniffResponseFactory
 			http = httpEnabled
 				? new
 				{
-					bound_address = new[]
-					{
-							$"{fqdn}127.0.0.1:{port}"
-					},
+					bound_address = new[] { $"{fqdn}127.0.0.1:{port}" },
 					//publish_address = $"{fqdn}${publishAddress}"
 					publish_address = $"{fqdn}{host}:{port}"
 				}

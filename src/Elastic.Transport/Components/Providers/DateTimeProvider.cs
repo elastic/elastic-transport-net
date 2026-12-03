@@ -12,7 +12,8 @@ namespace Elastic.Transport;
 /// </summary>
 public abstract class DateTimeProvider
 {
-	internal DateTimeProvider() { }
+	internal DateTimeProvider()
+	{ }
 
 	/// <summary> The current date time </summary>
 	public abstract DateTimeOffset Now();

@@ -21,10 +21,8 @@ internal sealed class ReflectedVersionInfo : VersionInfo
 	/// <summary> The version of Elastic.Transport itself </summary>
 	public static readonly string TransportVersion = Create<ReflectedVersionInfo>().ToString();
 
-	private ReflectedVersionInfo(SemVersion version) :
-		base(version)
-	{
-	}
+	private ReflectedVersionInfo(SemVersion version) : base(version)
+	{ }
 
 	/// <summary>
 	///
@@ -120,9 +118,7 @@ internal sealed class ReflectedVersionInfo : VersionInfo
 				var revision = parts.Length >= 4 && int.TryParse(parts[3], out var revisionVal) ? revisionVal : 0;
 
 				// Use 'build' as the semver 'patch' part and add the 'revision' as metadata
-				return (revision > 0)
-					? new SemVersion(major, minor, build, null, $"rev{revision}")
-					: new SemVersion(major, minor, build);
+				return (revision > 0) ? new SemVersion(major, minor, build, null, $"rev{revision}") : new SemVersion(major, minor, build);
 			}
 		}
 		catch
@@ -138,8 +134,7 @@ internal sealed class ReflectedVersionInfo : VersionInfo
 	/// </summary>
 	/// <param name="fullVersionName"></param>
 	/// <returns></returns>
-	private static string GetVersionPrefixPart(string fullVersionName) =>
-		new(fullVersionName.TakeWhile(c => char.IsDigit(c) || c == '.').ToArray());
+	private static string GetVersionPrefixPart(string fullVersionName) => new(fullVersionName.TakeWhile(c => char.IsDigit(c) || c == '.').ToArray());
 }
 
 /// <summary>

@@ -14,7 +14,8 @@ public abstract class MemoryStreamFactory
 	/// <summary>
 	/// Constructs a new instance of <see cref="MemoryStreamFactory"/>.
 	/// </summary>
-	protected MemoryStreamFactory() { }
+	protected MemoryStreamFactory()
+	{ }
 
 	/// <summary>
 	/// Creates a memory stream

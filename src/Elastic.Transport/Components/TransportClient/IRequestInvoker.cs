@@ -38,8 +38,12 @@ public interface IRequestInvoker : IDisposable
 	/// for <c>RequestPipeline</c> and <see cref="ITransport{TConfiguration}"/> to determine what to
 	/// do with the response
 	/// </returns>
-	Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new();
+	Task<TResponse> RequestAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new();
 
 	/// <summary>
 	/// Perform a request to the endpoint described by <paramref name="boundConfiguration"/> using its associated configuration.
@@ -57,6 +61,5 @@ public interface IRequestInvoker : IDisposable
 	/// for <c>RequestPipeline</c> and <see cref="ITransport{TConfiguration}"/> to determine what to
 	/// do with the response
 	/// </returns>
-	TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData)
-		where TResponse : TransportResponse, new();
+	TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new();
 }

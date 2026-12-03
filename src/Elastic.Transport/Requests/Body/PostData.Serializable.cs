@@ -28,8 +28,7 @@ public abstract partial class PostData
 	/// Create a <see cref="PostData"/> instance that will serialize <paramref name="data"/> using the
 	/// provided <paramref name="typeInfo"/>. This overload is AOT-safe and does not require reflection.
 	/// </summary>
-	public static PostData Serializable<T>(T data, JsonTypeInfo<T> typeInfo) =>
-		new TypeInfoSerializableData<T>(data, typeInfo);
+	public static PostData Serializable<T>(T data, JsonTypeInfo<T> typeInfo) => new TypeInfoSerializableData<T>(data, typeInfo);
 
 	private class SerializableData<T> : PostData
 	{
@@ -55,16 +54,19 @@ public abstract partial class PostData
 			FinishStream(writableStream, buffer, disableDirectStreaming);
 		}
 
-		public override async Task WriteAsync(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming, CancellationToken cancellationToken)
+		public override async Task WriteAsync(
+			Stream writableStream,
+			ITransportConfiguration settings,
+			bool disableDirectStreaming,
+			CancellationToken cancellationToken
+		)
 		{
 			MemoryStream? buffer = null;
 			var stream = writableStream;
 			BufferIfNeeded(settings.MemoryStreamFactory, disableDirectStreaming, ref buffer, ref stream);
 
 			var indent = settings.PrettyJson ? Indented : None;
-			await settings.RequestResponseSerializer
-				.SerializeAsync(_serializable, stream, indent, cancellationToken)
-				.ConfigureAwait(false);
+			await settings.RequestResponseSerializer.SerializeAsync(_serializable, stream, indent, cancellationToken).ConfigureAwait(false);
 
 			await FinishStreamAsync(writableStream, buffer, disableDirectStreaming, cancellationToken).ConfigureAwait(false);
 		}
@@ -93,14 +95,18 @@ public abstract partial class PostData
 			FinishStream(writableStream, buffer, disableDirectStreaming);
 		}
 
-		public override async Task WriteAsync(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming, CancellationToken cancellationToken)
+		public override async Task WriteAsync(
+			Stream writableStream,
+			ITransportConfiguration settings,
+			bool disableDirectStreaming,
+			CancellationToken cancellationToken
+		)
 		{
 			MemoryStream? buffer = null;
 			var stream = writableStream;
 			BufferIfNeeded(settings.MemoryStreamFactory, disableDirectStreaming, ref buffer, ref stream);
 
-			await JsonSerializer.SerializeAsync(stream, _serializable, _typeInfo, cancellationToken)
-				.ConfigureAwait(false);
+			await JsonSerializer.SerializeAsync(stream, _serializable, _typeInfo, cancellationToken).ConfigureAwait(false);
 
 			await FinishStreamAsync(writableStream, buffer, disableDirectStreaming, cancellationToken).ConfigureAwait(false);
 		}

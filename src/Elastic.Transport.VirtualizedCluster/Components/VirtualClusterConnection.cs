@@ -61,23 +61,13 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 	/// </summary>
 	/// <param name="response">The bytes to be returned on every API call invocation</param>
 	public static VirtualClusterRequestInvoker Success(byte[] response) =>
-		Virtual.Elasticsearch
-			.Bootstrap(1)
-			.ClientCalls(r => r.SucceedAlways().ReturnByteResponse(response))
-			.StaticNodePool()
-			.AllDefaults()
-			.Connection;
+		Virtual.Elasticsearch.Bootstrap(1).ClientCalls(r => r.SucceedAlways().ReturnByteResponse(response)).StaticNodePool().AllDefaults().Connection;
 
 	/// <summary>
 	/// Create a <see cref="VirtualClusterRequestInvoker"/> instance that always returns a failed response.
 	/// </summary>
 	public static VirtualClusterRequestInvoker Error() =>
-		Virtual.Elasticsearch
-			.Bootstrap(1)
-			.ClientCalls(r => r.FailAlways(400))
-			.StaticNodePool()
-			.AllDefaults()
-			.Connection;
+		Virtual.Elasticsearch.Bootstrap(1).ClientCalls(r => r.FailAlways(400)).StaticNodePool().AllDefaults().Connection;
 
 	private static object DefaultResponse
 	{
@@ -119,8 +109,12 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 	private bool IsPingRequest(Endpoint endpoint) => _productRegistration.IsPingRequest(endpoint);
 
 	/// <inheritdoc cref="IRequestInvoker.RequestAsync{TResponse}"/>>
-	public async Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new()
+	public async Task<TResponse> RequestAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new()
 	{
 		if (!_calls.TryGetValue(endpoint.Uri.Port, out var state))
 			throw new Exception($"Expected a call to happen on port {endpoint.Uri.Port} but received none");
@@ -137,8 +131,17 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 					nameof(VirtualCluster.Sniff),
 					_cluster.SniffingRules,
 					boundConfiguration.RequestTimeout,
-					r => { if (r.NewClusterState is { } newState) UpdateCluster(newState); },
-					_ => _productRegistration.CreateSniffResponseBytes(_cluster.Nodes, _cluster.ElasticsearchVersion, _cluster.PublishAddressOverride, _cluster.SniffShouldReturnFqnd),
+					r =>
+					{
+						if (r.NewClusterState is { } newState)
+							UpdateCluster(newState);
+					},
+					_ => _productRegistration.CreateSniffResponseBytes(
+						_cluster.Nodes,
+						_cluster.ElasticsearchVersion,
+						_cluster.PublishAddressOverride,
+						_cluster.SniffShouldReturnFqnd
+					),
 					cancellationToken
 				).ConfigureAwait(false);
 			}
@@ -152,7 +155,8 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 					nameof(VirtualCluster.Ping),
 					_cluster.PingingRules,
 					boundConfiguration.PingTimeout,
-					_ => { },
+					_ =>
+					{ },
 					_ => null, //HEAD request
 					cancellationToken
 				).ConfigureAwait(false);
@@ -165,7 +169,8 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 				nameof(VirtualCluster.ClientCalls),
 				_cluster.ClientCallRules,
 				boundConfiguration.RequestTimeout,
-				_ => { },
+				_ =>
+				{ },
 				CallResponse,
 				cancellationToken
 			).ConfigureAwait(false);
@@ -177,8 +182,7 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 	}
 
 	/// <inheritdoc cref="IRequestInvoker.Request{TResponse}"/>>
-	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData)
-		where TResponse : TransportResponse, new()
+	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new()
 	{
 		if (!_calls.TryGetValue(endpoint.Uri.Port, out var state))
 			throw new Exception($"Expected a call to happen on port {endpoint.Uri.Port} but received none");
@@ -195,8 +199,17 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 					nameof(VirtualCluster.Sniff),
 					_cluster.SniffingRules,
 					boundConfiguration.RequestTimeout,
-					r => { if (r.NewClusterState is { } newState) UpdateCluster(newState); },
-					_ => _productRegistration.CreateSniffResponseBytes(_cluster.Nodes, _cluster.ElasticsearchVersion, _cluster.PublishAddressOverride, _cluster.SniffShouldReturnFqnd)
+					r =>
+					{
+						if (r.NewClusterState is { } newState)
+							UpdateCluster(newState);
+					},
+					_ => _productRegistration.CreateSniffResponseBytes(
+						_cluster.Nodes,
+						_cluster.ElasticsearchVersion,
+						_cluster.PublishAddressOverride,
+						_cluster.SniffShouldReturnFqnd
+					)
 				);
 			}
 			if (IsPingRequest(endpoint))
@@ -209,7 +222,8 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 					nameof(VirtualCluster.Ping),
 					_cluster.PingingRules,
 					boundConfiguration.PingTimeout,
-					_ => { },
+					_ =>
+					{ },
 					_ => null //HEAD request
 				);
 			}
@@ -221,7 +235,8 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 				nameof(VirtualCluster.ClientCalls),
 				_cluster.ClientCallRules,
 				boundConfiguration.RequestTimeout,
-				_ => { },
+				_ =>
+				{ },
 				CallResponse
 			);
 		}
@@ -242,20 +257,62 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		TimeSpan timeout,
 		Action<TRule> beforeReturn,
 		Func<TRule, byte[]?> successResponse
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		if (rules.Count == 0)
 			throw new Exception($"No {origin} defined for the current VirtualCluster, so we do not know how to respond");
 
-		if (TryMatchRules<TResponse, TRule>(rules.Where(s => s.OnPort.HasValue && s.PathFilter != null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, out var response))
+		if (
+			TryMatchRules<TResponse, TRule>(
+				rules.Where(s => s.OnPort.HasValue && s.PathFilter != null),
+				endpoint,
+				boundConfiguration,
+				postData,
+				timeout,
+				beforeReturn,
+				successResponse,
+				out var response
+			)
+		)
 			return response;
-		if (TryMatchRules<TResponse, TRule>(rules.Where(s => s.OnPort.HasValue && s.PathFilter == null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, out response))
+		if (
+			TryMatchRules<TResponse, TRule>(
+				rules.Where(s => s.OnPort.HasValue && s.PathFilter == null),
+				endpoint,
+				boundConfiguration,
+				postData,
+				timeout,
+				beforeReturn,
+				successResponse,
+				out response
+			)
+		)
 			return response;
-		if (TryMatchRules<TResponse, TRule>(rules.Where(s => !s.OnPort.HasValue && s.PathFilter != null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, out response))
+		if (
+			TryMatchRules<TResponse, TRule>(
+				rules.Where(s => !s.OnPort.HasValue && s.PathFilter != null),
+				endpoint,
+				boundConfiguration,
+				postData,
+				timeout,
+				beforeReturn,
+				successResponse,
+				out response
+			)
+		)
 			return response;
-		if (TryMatchRules<TResponse, TRule>(rules.Where(s => !s.OnPort.HasValue && s.PathFilter == null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, out response))
+		if (
+			TryMatchRules<TResponse, TRule>(
+				rules.Where(s => !s.OnPort.HasValue && s.PathFilter == null),
+				endpoint,
+				boundConfiguration,
+				postData,
+				timeout,
+				beforeReturn,
+				successResponse,
+				out response
+			)
+		)
 			return response;
 
 		var count = _calls.Sum(kv => kv.Value.Called);
@@ -271,14 +328,14 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		Action<TRule> beforeReturn,
 		Func<TRule, byte[]?> successResponse,
 		out TResponse response
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		foreach (var rule in rules)
 		{
-			if (rule.OnPort.HasValue && rule.OnPort.Value != endpoint.Uri.Port) continue;
-			if (rule.PathFilter != null && !rule.PathFilter(endpoint.PathAndQuery)) continue;
+			if (rule.OnPort.HasValue && rule.OnPort.Value != endpoint.Uri.Port)
+				continue;
+			if (rule.PathFilter != null && !rule.PathFilter(endpoint.PathAndQuery))
+				continue;
 
 			var always = rule.Times.Match(_ => true, _ => false);
 			var times = rule.Times.Match(_ => -1, t => t);
@@ -289,7 +346,8 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 				return true;
 			}
 
-			if (rule.ExecuteCount > times) continue;
+			if (rule.ExecuteCount > times)
+				continue;
 
 			response = Sometimes<TResponse, TRule>(endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, rule);
 			return true;
@@ -298,18 +356,22 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		return false;
 	}
 
-	private TResponse Always<TResponse, TRule>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, TimeSpan timeout, Action<TRule> beforeReturn, Func<TRule, byte[]?> successResponse, TRule rule
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	private TResponse Always<TResponse, TRule>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		TimeSpan timeout,
+		Action<TRule> beforeReturn,
+		Func<TRule, byte[]?> successResponse,
+		TRule rule
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		if (rule.Takes.HasValue)
 		{
 			var time = timeout < rule.Takes.Value ? timeout : rule.Takes.Value;
 			_dateTimeProvider.ChangeTime(d => d.Add(time));
 			if (rule.Takes.Value > boundConfiguration.RequestTimeout)
-				throw new TheException(
-					$"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
+				throw new TheException($"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
 		}
 
 		return rule.Succeeds
@@ -318,18 +380,21 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 	}
 
 	private TResponse Sometimes<TResponse, TRule>(
-		Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, TimeSpan timeout, Action<TRule> beforeReturn, Func<TRule, byte[]?> successResponse, TRule rule
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		TimeSpan timeout,
+		Action<TRule> beforeReturn,
+		Func<TRule, byte[]?> successResponse,
+		TRule rule
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		if (rule.Takes.HasValue)
 		{
 			var time = timeout < rule.Takes.Value ? timeout : rule.Takes.Value;
 			_dateTimeProvider.ChangeTime(d => d.Add(time));
 			if (rule.Takes.Value > boundConfiguration.RequestTimeout)
-				throw new TheException(
-					$"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
+				throw new TheException($"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
 		}
 
 		if (rule.Succeeds)
@@ -338,9 +403,13 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		return Fail<TResponse, TRule>(endpoint, boundConfiguration, postData, rule);
 	}
 
-	private TResponse Fail<TResponse, TRule>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, TRule rule, RuleOption<Exception, int>? returnOverride = null)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	private TResponse Fail<TResponse, TRule>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		TRule rule,
+		RuleOption<Exception, int>? returnOverride = null
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Failures);
@@ -352,24 +421,39 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 
 		return returned.Match(
 			e => throw e,
-			statusCode => _inMemoryRequestInvoker.BuildResponse<TResponse>(endpoint, boundConfiguration, postData, CallResponse(rule),
+			statusCode => _inMemoryRequestInvoker.BuildResponse<TResponse>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				CallResponse(rule),
 				//make sure we never return a valid status code in Fail responses because of a bad rule.
-				statusCode is >= 200 and < 300 ? 502 : statusCode, rule.ReturnContentType)
+				statusCode is >= 200 and < 300 ? 502 : statusCode,
+				rule.ReturnContentType
+			)
 		);
 	}
 
-	private TResponse Success<TResponse, TRule>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Action<TRule> beforeReturn, Func<TRule, byte[]?> successResponse,
+	private TResponse Success<TResponse, TRule>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		Action<TRule> beforeReturn,
+		Func<TRule, byte[]?> successResponse,
 		TRule rule
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Successes);
 		rule.RecordExecuted();
 
 		beforeReturn.Invoke(rule);
-		return _inMemoryRequestInvoker.BuildResponse<TResponse>(endpoint, boundConfiguration, postData, successResponse(rule), contentType: rule.ReturnContentType);
+		return _inMemoryRequestInvoker.BuildResponse<TResponse>(
+			endpoint,
+			boundConfiguration,
+			postData,
+			successResponse(rule),
+			contentType: rule.ReturnContentType
+		);
 	}
 
 	// --- Async path ---
@@ -384,21 +468,59 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		Action<TRule> beforeReturn,
 		Func<TRule, byte[]?> successResponse,
 		CancellationToken cancellationToken
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		if (rules.Count == 0)
 			throw new Exception($"No {origin} defined for the current VirtualCluster, so we do not know how to respond");
 
-		var (matched, response) = await TryMatchRulesAsync<TResponse, TRule>(rules.Where(s => s.OnPort.HasValue && s.PathFilter != null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, cancellationToken).ConfigureAwait(false);
-		if (matched) return response!;
-		(matched, response) = await TryMatchRulesAsync<TResponse, TRule>(rules.Where(s => s.OnPort.HasValue && s.PathFilter == null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, cancellationToken).ConfigureAwait(false);
-		if (matched) return response!;
-		(matched, response) = await TryMatchRulesAsync<TResponse, TRule>(rules.Where(s => !s.OnPort.HasValue && s.PathFilter != null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, cancellationToken).ConfigureAwait(false);
-		if (matched) return response!;
-		(matched, response) = await TryMatchRulesAsync<TResponse, TRule>(rules.Where(s => !s.OnPort.HasValue && s.PathFilter == null), endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, cancellationToken).ConfigureAwait(false);
-		if (matched) return response!;
+		var (matched, response) = await TryMatchRulesAsync<TResponse, TRule>(
+			rules.Where(s => s.OnPort.HasValue && s.PathFilter != null),
+			endpoint,
+			boundConfiguration,
+			postData,
+			timeout,
+			beforeReturn,
+			successResponse,
+			cancellationToken
+		).ConfigureAwait(false);
+		if (matched)
+			return response!;
+		(matched, response) = await TryMatchRulesAsync<TResponse, TRule>(
+			rules.Where(s => s.OnPort.HasValue && s.PathFilter == null),
+			endpoint,
+			boundConfiguration,
+			postData,
+			timeout,
+			beforeReturn,
+			successResponse,
+			cancellationToken
+		).ConfigureAwait(false);
+		if (matched)
+			return response!;
+		(matched, response) = await TryMatchRulesAsync<TResponse, TRule>(
+			rules.Where(s => !s.OnPort.HasValue && s.PathFilter != null),
+			endpoint,
+			boundConfiguration,
+			postData,
+			timeout,
+			beforeReturn,
+			successResponse,
+			cancellationToken
+		).ConfigureAwait(false);
+		if (matched)
+			return response!;
+		(matched, response) = await TryMatchRulesAsync<TResponse, TRule>(
+			rules.Where(s => !s.OnPort.HasValue && s.PathFilter == null),
+			endpoint,
+			boundConfiguration,
+			postData,
+			timeout,
+			beforeReturn,
+			successResponse,
+			cancellationToken
+		).ConfigureAwait(false);
+		if (matched)
+			return response!;
 
 		var count = _calls.Sum(kv => kv.Value.Called);
 		throw new Exception($@"No global or port specific {origin} rule ({endpoint.Uri.Port}) matches any longer after {count} calls in to the cluster");
@@ -413,70 +535,120 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		Action<TRule> beforeReturn,
 		Func<TRule, byte[]?> successResponse,
 		CancellationToken cancellationToken
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		foreach (var rule in rules)
 		{
-			if (rule.OnPort.HasValue && rule.OnPort.Value != endpoint.Uri.Port) continue;
-			if (rule.PathFilter != null && !rule.PathFilter(endpoint.PathAndQuery)) continue;
+			if (rule.OnPort.HasValue && rule.OnPort.Value != endpoint.Uri.Port)
+				continue;
+			if (rule.PathFilter != null && !rule.PathFilter(endpoint.PathAndQuery))
+				continue;
 
 			var always = rule.Times.Match(_ => true, _ => false);
 			var times = rule.Times.Match(_ => -1, t => t);
 
 			if (always)
-				return (true, await AlwaysAsync<TResponse, TRule>(endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, rule, cancellationToken).ConfigureAwait(false));
+				return (true, await AlwaysAsync<TResponse, TRule>(
+					endpoint,
+					boundConfiguration,
+					postData,
+					timeout,
+					beforeReturn,
+					successResponse,
+					rule,
+					cancellationToken
+				).ConfigureAwait(false));
 
-			if (rule.ExecuteCount > times) continue;
+			if (rule.ExecuteCount > times)
+				continue;
 
-			return (true, await SometimesAsync<TResponse, TRule>(endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, rule, cancellationToken).ConfigureAwait(false));
+			return (true, await SometimesAsync<TResponse, TRule>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				timeout,
+				beforeReturn,
+				successResponse,
+				rule,
+				cancellationToken
+			).ConfigureAwait(false));
 		}
 		return (false, default);
 	}
 
-	private async Task<TResponse> AlwaysAsync<TResponse, TRule>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, TimeSpan timeout, Action<TRule> beforeReturn, Func<TRule, byte[]?> successResponse, TRule rule, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	private async Task<TResponse> AlwaysAsync<TResponse, TRule>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		TimeSpan timeout,
+		Action<TRule> beforeReturn,
+		Func<TRule, byte[]?> successResponse,
+		TRule rule,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		if (rule.Takes.HasValue)
 		{
 			var time = timeout < rule.Takes.Value ? timeout : rule.Takes.Value;
 			_dateTimeProvider.ChangeTime(d => d.Add(time));
 			if (rule.Takes.Value > boundConfiguration.RequestTimeout)
-				throw new TheException(
-					$"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
+				throw new TheException($"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
 		}
 
 		return rule.Succeeds
-			? await SuccessAsync<TResponse, TRule>(endpoint, boundConfiguration, postData, beforeReturn, successResponse, rule, cancellationToken).ConfigureAwait(false)
+			? await SuccessAsync<TResponse, TRule>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				beforeReturn,
+				successResponse,
+				rule,
+				cancellationToken
+			).ConfigureAwait(false)
 			: await FailAsync<TResponse, TRule>(endpoint, boundConfiguration, postData, rule, cancellationToken).ConfigureAwait(false);
 	}
 
 	private async Task<TResponse> SometimesAsync<TResponse, TRule>(
-		Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, TimeSpan timeout, Action<TRule> beforeReturn, Func<TRule, byte[]?> successResponse, TRule rule, CancellationToken cancellationToken
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		TimeSpan timeout,
+		Action<TRule> beforeReturn,
+		Func<TRule, byte[]?> successResponse,
+		TRule rule,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		if (rule.Takes.HasValue)
 		{
 			var time = timeout < rule.Takes.Value ? timeout : rule.Takes.Value;
 			_dateTimeProvider.ChangeTime(d => d.Add(time));
 			if (rule.Takes.Value > boundConfiguration.RequestTimeout)
-				throw new TheException(
-					$"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
+				throw new TheException($"Request timed out after {time} : call configured to take {rule.Takes.Value} while requestTimeout was: {timeout}");
 		}
 
 		if (rule.Succeeds)
-			return await SuccessAsync<TResponse, TRule>(endpoint, boundConfiguration, postData, beforeReturn, successResponse, rule, cancellationToken).ConfigureAwait(false);
+			return await SuccessAsync<TResponse, TRule>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				beforeReturn,
+				successResponse,
+				rule,
+				cancellationToken
+			).ConfigureAwait(false);
 
 		return await FailAsync<TResponse, TRule>(endpoint, boundConfiguration, postData, rule, cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task<TResponse> FailAsync<TResponse, TRule>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, TRule rule, CancellationToken cancellationToken, RuleOption<Exception, int>? returnOverride = null)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	private async Task<TResponse> FailAsync<TResponse, TRule>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		TRule rule,
+		CancellationToken cancellationToken,
+		RuleOption<Exception, int>? returnOverride = null
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Failures);
@@ -488,29 +660,46 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 
 		return await returned.Match<Task<TResponse>>(
 			e => throw e,
-			async statusCode => await _inMemoryRequestInvoker.BuildResponseAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken, CallResponse(rule),
-				statusCode is >= 200 and < 300 ? 502 : statusCode, rule.ReturnContentType).ConfigureAwait(false)
+			async statusCode => await _inMemoryRequestInvoker.BuildResponseAsync<TResponse>(
+				endpoint,
+				boundConfiguration,
+				postData,
+				cancellationToken,
+				CallResponse(rule),
+				statusCode is >= 200 and < 300 ? 502 : statusCode,
+				rule.ReturnContentType
+			).ConfigureAwait(false)
 		).ConfigureAwait(false);
 	}
 
-	private async Task<TResponse> SuccessAsync<TResponse, TRule>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Action<TRule> beforeReturn, Func<TRule, byte[]?> successResponse,
-		TRule rule, CancellationToken cancellationToken
-	)
-		where TResponse : TransportResponse, new()
-		where TRule : IRule
+	private async Task<TResponse> SuccessAsync<TResponse, TRule>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		Action<TRule> beforeReturn,
+		Func<TRule, byte[]?> successResponse,
+		TRule rule,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new() where TRule : IRule
 	{
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Successes);
 		rule.RecordExecuted();
 
 		beforeReturn.Invoke(rule);
-		return await _inMemoryRequestInvoker.BuildResponseAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken, successResponse(rule), contentType: rule.ReturnContentType).ConfigureAwait(false);
+		return await _inMemoryRequestInvoker.BuildResponseAsync<TResponse>(
+			endpoint,
+			boundConfiguration,
+			postData,
+			cancellationToken,
+			successResponse(rule),
+			contentType: rule.ReturnContentType
+		).ConfigureAwait(false);
 	}
 
 	// --- Shared helpers ---
 
-	private static byte[] CallResponse<TRule>(TRule rule)
-		where TRule : IRule
+	private static byte[] CallResponse<TRule>(TRule rule) where TRule : IRule
 	{
 		if (rule.ReturnResponse != null)
 			return rule.ReturnResponse;

@@ -30,46 +30,68 @@ public class TransportConfigurationDescriptor : TransportConfigurationDescriptor
 	/// <param name="invoker"><inheritdoc cref="IRequestInvoker" path="/summary"/></param>
 	/// <param name="serializer"><inheritdoc cref="Serializer" path="/summary"/></param>
 	/// <param name="productRegistration"><inheritdoc cref="ProductRegistration" path="/summary"/></param>
-	public TransportConfigurationDescriptor(NodePool nodePool, IRequestInvoker? invoker = null, Serializer? serializer = null, ProductRegistration? productRegistration = null)
-		: base(nodePool, invoker, serializer, productRegistration) { }
+	public TransportConfigurationDescriptor(
+		NodePool nodePool,
+		IRequestInvoker? invoker = null,
+		Serializer? serializer = null,
+		ProductRegistration? productRegistration = null
+	) : base(nodePool, invoker, serializer, productRegistration)
+	{ }
 
 	/// <summary>
 	/// Creates a new instance of <see cref="TransportConfigurationDescriptor"/>
 	/// </summary>
 	/// <param name="uri">The root of the Elastic stack product node we want to connect to. Defaults to http://localhost:9200</param>
 	/// <param name="productRegistration"><inheritdoc cref="ProductRegistration" path="/summary"/></param>
-	public TransportConfigurationDescriptor(Uri? uri = null, ProductRegistration? productRegistration = null)
-		: this(new SingleNodePool(uri ?? new Uri("http://localhost:9200")), productRegistration: productRegistration) { }
+	public TransportConfigurationDescriptor(Uri? uri = null, ProductRegistration? productRegistration = null) : this(
+			new SingleNodePool(uri ?? new Uri("http://localhost:9200")),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary>
 	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
 	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
 	/// </summary>
-	public TransportConfigurationDescriptor(string cloudId, BasicAuthentication credentials, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials), productRegistration: productRegistration) { }
-
-	/// <summary>
-	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
-	/// targeting the specified <paramref name="service"/>.
-	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
-	/// </summary>
-	public TransportConfigurationDescriptor(string cloudId, BasicAuthentication credentials, CloudService service, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials, service), productRegistration: productRegistration) { }
-
-	/// <summary>
-	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
-	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
-	/// </summary>
-	public TransportConfigurationDescriptor(string cloudId, ApiKey credentials, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials), productRegistration: productRegistration) { }
+	public TransportConfigurationDescriptor(string cloudId, BasicAuthentication credentials, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudId, credentials),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary>
 	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
 	/// targeting the specified <paramref name="service"/>.
 	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
 	/// </summary>
-	public TransportConfigurationDescriptor(string cloudId, ApiKey credentials, CloudService service, ProductRegistration? productRegistration = null)
-		: this(new CloudNodePool(cloudId, credentials, service), productRegistration: productRegistration) { }
+	public TransportConfigurationDescriptor(
+		string cloudId,
+		BasicAuthentication credentials,
+		CloudService service,
+		ProductRegistration? productRegistration = null
+	) : this(new CloudNodePool(cloudId, credentials, service), productRegistration: productRegistration)
+	{ }
+
+	/// <summary>
+	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
+	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
+	/// </summary>
+	public TransportConfigurationDescriptor(string cloudId, ApiKey credentials, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudId, credentials),
+			productRegistration: productRegistration
+		)
+	{ }
+
+	/// <summary>
+	/// Sets up the client to communicate to Elastic Cloud using <paramref name="cloudId"/>,
+	/// targeting the specified <paramref name="service"/>.
+	/// <para><see cref="CloudNodePool"/> documentation for more information on how to obtain your Cloud Id</para>
+	/// </summary>
+	public TransportConfigurationDescriptor(string cloudId, ApiKey credentials, CloudService service, ProductRegistration? productRegistration = null) : this(
+			new CloudNodePool(cloudId, credentials, service),
+			productRegistration: productRegistration
+		)
+	{ }
 
 	/// <summary>
 	/// Creates a new instance of <see cref="TransportConfigurationDescriptor"/>
@@ -77,15 +99,14 @@ public class TransportConfigurationDescriptor : TransportConfigurationDescriptor
 	///		Expert usage: Create a new transport configuration based of a previously configured instance.
 	/// </para>
 	/// </summary>
-	public TransportConfigurationDescriptor(ITransportConfiguration config)
-		: base(config) { }
+	public TransportConfigurationDescriptor(ITransportConfiguration config) : base(config)
+	{ }
 }
 
 /// <inheritdoc cref="TransportConfigurationDescriptor"/>>
 [Browsable(false)]
 [EditorBrowsable(EditorBrowsableState.Never)]
-public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfiguration, IHasPipelineProvider, ILockableConfiguration
-	where T : TransportConfigurationDescriptorBase<T>
+public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfiguration, IHasPipelineProvider, ILockableConfiguration where T : TransportConfigurationDescriptorBase<T>
 {
 	/// <summary>
 	/// <inheritdoc cref="TransportConfigurationDescriptor"/>
@@ -94,7 +115,12 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	/// <param name="requestInvoker"><inheritdoc cref="IRequestInvoker" path="/summary"/></param>
 	/// <param name="requestResponseSerializer"><inheritdoc cref="Serializer" path="/summary"/></param>
 	/// <param name="productRegistration"><inheritdoc cref="ProductRegistration" path="/summary"/></param>
-	protected TransportConfigurationDescriptorBase(NodePool nodePool, IRequestInvoker? requestInvoker, Serializer? requestResponseSerializer, ProductRegistration? productRegistration)
+	protected TransportConfigurationDescriptorBase(
+		NodePool nodePool,
+		IRequestInvoker? requestInvoker,
+		Serializer? requestResponseSerializer,
+		ProductRegistration? productRegistration
+	)
 	{
 		_nodePool = nodePool;
 		_requestInvoker = requestInvoker ?? new HttpRequestInvoker();
@@ -283,7 +309,8 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	string? ITransportConfiguration.ProxyUsername => _proxyUsername;
 	NameValueCollection? ITransportConfiguration.QueryStringParameters => _queryStringParameters;
 	Serializer ITransportConfiguration.RequestResponseSerializer => UseThisRequestResponseSerializer;
-	Func<object, X509Certificate, X509Chain, SslPolicyErrors, bool>? ITransportConfiguration.ServerCertificateValidationCallback => _serverCertificateValidationCallback;
+	Func<object, X509Certificate, X509Chain, SslPolicyErrors, bool>? ITransportConfiguration.ServerCertificateValidationCallback =>
+		_serverCertificateValidationCallback;
 	string? ITransportConfiguration.CertificateFingerprint => _certificateFingerprint;
 	IReadOnlyCollection<int>? ITransportConfiguration.SkipDeserializationForStatusCodes => _skipDeserializationForStatusCodes;
 	TimeSpan? ITransportConfiguration.SniffInformationLifeSpan => _sniffInformationLifeSpan;
@@ -333,9 +360,11 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	// ReSharper disable once AutoPropertyCanBeMadeGetOnly.Global
 	protected Serializer UseThisRequestResponseSerializer { get; set; }
 
-	private static void DefaultCompletedRequestHandler(ApiCallDetails response) { }
+	private static void DefaultCompletedRequestHandler(ApiCallDetails response)
+	{ }
 
-	private static void DefaultBoundConfigurationCreated(BoundConfiguration boundConfiguration) { }
+	private static void DefaultBoundConfigurationCreated(BoundConfiguration boundConfiguration)
+	{ }
 
 	private volatile bool _locked;
 
@@ -352,7 +381,8 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 		if (_locked)
 			throw new InvalidOperationException(
 				"This transport configuration is in use by a transport and can no longer be changed. " +
-				"Finish configuring it before you create the transport, or create a copy with new TransportConfigurationDescriptor(configuration) and change that.");
+					"Finish configuring it before you create the transport, or create a copy with new TransportConfigurationDescriptor(configuration) and change that."
+			);
 
 		return Fluent.Assign((T)this, value, assigner);
 	}
@@ -364,8 +394,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	/// <param name="keepAliveTime"><inheritdoc cref="ITransportConfiguration.KeepAliveTime" path="/summary"/></param>
 	/// <param name="keepAliveInterval"><inheritdoc cref="ITransportConfiguration.KeepAliveInterval" path="/summary"/></param>
 	public T EnableTcpKeepAlive(TimeSpan keepAliveTime, TimeSpan keepAliveInterval) =>
-		Assign(keepAliveTime, static (a, v) => a._keepAliveTime = v)
-		.Assign(keepAliveInterval, static (a, v) => a._keepAliveInterval = v);
+		Assign(keepAliveTime, static (a, v) => a._keepAliveTime = v).Assign(keepAliveInterval, static (a, v) => a._keepAliveInterval = v);
 
 	/// <inheritdoc cref="IRequestConfiguration.MaxRetries"/>
 	public T MaximumRetries(int maxRetries) => Assign(maxRetries, static (a, v) => a._maxRetries = v);
@@ -377,8 +406,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	public T ConnectionLimit(int connectionLimit) => Assign(connectionLimit, static (a, v) => a._connectionLimit = v);
 
 	/// <inheritdoc cref="ITransportConfiguration.SniffsOnConnectionFault"/>
-	public T SniffOnConnectionFault(bool sniffsOnConnectionFault = true) =>
-		Assign(sniffsOnConnectionFault, static (a, v) => a._sniffsOnConnectionFault = v);
+	public T SniffOnConnectionFault(bool sniffsOnConnectionFault = true) => Assign(sniffsOnConnectionFault, static (a, v) => a._sniffsOnConnectionFault = v);
 
 	/// <inheritdoc cref="ITransportConfiguration.SniffsOnStartup"/>
 	public T SniffOnStartup(bool sniffsOnStartup = true) => Assign(sniffsOnStartup, static (a, v) => a._sniffsOnStartup = v);
@@ -403,18 +431,20 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 
 	/// <inheritdoc cref="ITransportConfiguration.QueryStringParameters"/>
 	// ReSharper disable once MemberCanBePrivate.Global
-	public T GlobalQueryStringParameters(NameValueCollection queryStringParameters) => Assign(queryStringParameters, static (a, v) =>
-	{
-		a._queryStringParameters ??= [];
-		a._queryStringParameters.Add(v);
-	});
+	public T GlobalQueryStringParameters(NameValueCollection queryStringParameters) =>
+		Assign(queryStringParameters, static (a, v) =>
+		{
+			a._queryStringParameters ??= [];
+			a._queryStringParameters.Add(v);
+		});
 
 	/// <inheritdoc cref="IRequestConfiguration.Headers"/>
-	public T GlobalHeaders(NameValueCollection headers) => Assign(headers, static (a, v) =>
-	{
-		a._headers ??= [];
-		a._headers.Add(v);
-	});
+	public T GlobalHeaders(NameValueCollection headers) =>
+		Assign(headers, static (a, v) =>
+		{
+			a._headers ??= [];
+			a._headers.Add(v);
+		});
 
 	/// <inheritdoc cref="IRequestConfiguration.RequestTimeout"/>
 	public T RequestTimeout(TimeSpan timeout) => Assign(timeout, static (a, v) => a._requestTimeout = v);
@@ -448,8 +478,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	/// <summary>
 	/// If your connection has to go through proxy, use this method to specify the proxy url
 	/// </summary>
-	public T Proxy(Uri proxyAddress) =>
-		Assign(proxyAddress.ToString(), static (a, v) => a._proxyAddress = v);
+	public T Proxy(Uri proxyAddress) => Assign(proxyAddress.ToString(), static (a, v) => a._proxyAddress = v);
 
 	/// <inheritdoc cref="IRequestConfiguration.DisableDirectStreaming"/>
 	// ReSharper disable once MemberCanBePrivate.Global
@@ -479,11 +508,12 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	public T NodePredicate(Func<Node, bool> predicate) => Assign(predicate, static (a, v) => a._nodePredicate = v);
 
 	/// <inheritdoc cref="IRequestConfiguration.ResponseBuilders"/>
-	public T ResponseBuilder(IResponseBuilder responseBuilder) => Assign(responseBuilder, static (a, v) =>
-	{
-		a._responseBuilders ??= [];
-		a._responseBuilders.Add(v);
-	});
+	public T ResponseBuilder(IResponseBuilder responseBuilder) =>
+		Assign(responseBuilder, static (a, v) =>
+		{
+			a._responseBuilders ??= [];
+			a._responseBuilders.Add(v);
+		});
 
 	/// <summary>
 	/// Turns on settings that aid in debugging like DisableDirectStreaming() and PrettyJson()
@@ -501,8 +531,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 			.DisableDirectStreaming()
 			.EnableTcpStats()
 			.EnableThreadPoolStats()
-			.Assign(onRequestCompleted, static (a, v) =>
-				a._onRequestCompleted += v ?? (d => Debug.WriteLine(d.DebugInformation)));
+			.Assign(onRequestCompleted, static (a, v) => a._onRequestCompleted += v ?? (d => Debug.WriteLine(d.DebugInformation)));
 
 	/// <inheritdoc cref="ITransportConfiguration.PrettyJson"/>
 	// ReSharper disable once VirtualMemberNeverOverridden.Global
@@ -521,8 +550,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 		Assign(callback, static (a, v) => a._serverCertificateValidationCallback = v);
 
 	/// <inheritdoc cref="IRequestConfiguration.ClientCertificates"/>
-	public T ClientCertificates(X509CertificateCollection certificates) =>
-		Assign(certificates, static (a, v) => a._clientCertificates = v);
+	public T ClientCertificates(X509CertificateCollection certificates) => Assign(certificates, static (a, v) => a._clientCertificates = v);
 
 	/// <inheritdoc cref="IRequestConfiguration.ClientCertificates"/>
 	public T ClientCertificate(X509Certificate certificate) =>

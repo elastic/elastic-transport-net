@@ -17,8 +17,7 @@ public sealed class DefaultMetaHeaderProvider : MetaHeaderProvider
 	/// <summary>
 	///
 	/// </summary>
-	public DefaultMetaHeaderProvider(Type clientType, string serviceIdentifier) =>
-		Producers = [new DefaultMetaHeaderProducer(clientType, serviceIdentifier)];
+	public DefaultMetaHeaderProvider(Type clientType, string serviceIdentifier) => Producers = [new DefaultMetaHeaderProducer(clientType, serviceIdentifier)];
 
 	/// <summary>
 	///
@@ -67,12 +66,15 @@ public sealed class DefaultMetaHeaderProducer : MetaHeaderProducer
 			if (boundConfiguration.ConnectionSettings.DisableMetaHeader)
 				return null;
 
-			var headerValue = isAsync
-				? _asyncMetaDataHeader.ToString()
-				: _syncMetaDataHeader.ToString();
+			var headerValue = isAsync ? _asyncMetaDataHeader.ToString() : _syncMetaDataHeader.ToString();
 
 			// TODO - Cache values against key to avoid allocating a string each time
-			if (boundConfiguration.RequestMetaData?.Items is not null && boundConfiguration.RequestMetaData.Items.TryGetValue(RequestMetaData.HelperKey, out var helperSuffix))
+			if (
+				boundConfiguration.RequestMetaData?.Items is not null && boundConfiguration
+					.RequestMetaData
+					.Items
+					.TryGetValue(RequestMetaData.HelperKey, out var helperSuffix)
+			)
 				headerValue = $"{headerValue},h={helperSuffix}";
 
 			return headerValue;

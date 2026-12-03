@@ -18,7 +18,8 @@ namespace Elastic.Transport;
 /// </summary>
 public sealed class ApiCallDetails
 {
-	internal ApiCallDetails() { }
+	internal ApiCallDetails()
+	{ }
 
 	/// <summary>
 	/// Access to the collection of <see cref="Audit"/> events that occurred during the request.
@@ -51,7 +52,6 @@ public sealed class ApiCallDetails
 
 			return field;
 		}
-
 		private set;
 	}
 
@@ -93,11 +93,7 @@ public sealed class ApiCallDetails
 	/// </summary>
 	[Obsolete("This property has been retired and replaced by ResponseContentType. " +
 		"Prefer using the updated property as this will be removed in a future release.")]
-	public string ResponseMimeType
-	{
-		get => ResponseContentType;
-		set => ResponseContentType = value;
-	}
+	public string ResponseMimeType { get => ResponseContentType; set => ResponseContentType = value; }
 
 	/// <summary>
 	/// The value of the Content-Type header in the response.
@@ -117,12 +113,10 @@ public sealed class ApiCallDetails
 	internal bool HasSuccessfulStatusCodeAndExpectedContentType => HasSuccessfulStatusCode && HasExpectedContentType;
 
 	internal bool SuccessOrKnownError =>
-		HasSuccessfulStatusCodeAndExpectedContentType
-			|| (HttpStatusCode is >= 400 and < 599
-				&& HttpStatusCode != 504 // Gateway timeout needs to be retried
+		HasSuccessfulStatusCodeAndExpectedContentType ||
+			(HttpStatusCode is >= 400 and < 599 && HttpStatusCode != 504 // Gateway timeout needs to be retried
 				&& HttpStatusCode != 503 // Service unavailable needs to be retried
-				&& HttpStatusCode != 502
-				&& HasExpectedContentType);
+				&& HttpStatusCode != 502 && HasExpectedContentType);
 
 	/// <summary>
 	/// The <see cref="Uri"/> of the request.
@@ -131,8 +125,7 @@ public sealed class ApiCallDetails
 
 	internal ITransportConfiguration TransportConfiguration { get; set; } = null!; // Always set during initialization in ResponseFactory
 
-	internal IReadOnlyDictionary<string, IEnumerable<string>> ParsedHeaders { get; set; }
-		= EmptyReadOnly<string, IEnumerable<string>>.Dictionary;
+	internal IReadOnlyDictionary<string, IEnumerable<string>> ParsedHeaders { get; set; } = EmptyReadOnly<string, IEnumerable<string>>.Dictionary;
 
 	/// <summary>
 	/// Tries to get the value of a header if present in the parsed headers.
@@ -141,8 +134,7 @@ public sealed class ApiCallDetails
 	/// <param name="headerValues"> When this method returns, the value associated with the specified key, if the
 	/// key is found; otherwise, the default value for the type of the value parameter. This parameter is passed uninitialized.</param>
 	/// <returns>A <see cref="bool"/> indiciating whether the header was located.</returns>
-	public bool TryGetHeader(string key, [NotNullWhen(true)] out IEnumerable<string>? headerValues) =>
-		ParsedHeaders.TryGetValue(key, out headerValues);
+	public bool TryGetHeader(string key, [NotNullWhen(true)] out IEnumerable<string>? headerValues) => ParsedHeaders.TryGetValue(key, out headerValues);
 
 	/// <summary>
 	/// A string summarising the API call.

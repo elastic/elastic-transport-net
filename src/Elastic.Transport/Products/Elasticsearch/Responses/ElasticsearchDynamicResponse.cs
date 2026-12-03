@@ -15,17 +15,18 @@ namespace Elastic.Transport.Products.Elasticsearch;
 public sealed class ElasticsearchDynamicResponse : DynamicResponseBase, IElasticsearchResponse
 {
 	/// <inheritdoc cref="ElasticsearchDynamicResponse"/>
-	public ElasticsearchDynamicResponse() { }
+	public ElasticsearchDynamicResponse()
+	{ }
 
 	/// <inheritdoc cref="ElasticsearchDynamicResponse"/>
-	public ElasticsearchDynamicResponse(DynamicDictionary dictionary) : base(dictionary) { }
+	public ElasticsearchDynamicResponse(DynamicDictionary dictionary) : base(dictionary)
+	{ }
 
 	/// <inheritdoc />
 	public ElasticsearchServerError? ElasticsearchServerError => ElasticsearchResponseHelper.GetElasticsearchError(ApiCallDetails);
 
 	/// <inheritdoc />
-	public bool IsValidResponse =>
-		ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
+	public bool IsValidResponse => ApiCallDetails?.TransportConfiguration?.ProductRegistration?.IsValidResponse(ApiCallDetails) ?? false;
 
 	/// <inheritdoc />
 	public IEnumerable<string> ElasticsearchWarnings => ElasticsearchResponseHelper.GetElasticsearchWarnings(ApiCallDetails);
@@ -34,8 +35,7 @@ public sealed class ElasticsearchDynamicResponse : DynamicResponseBase, IElastic
 	public string DebugInformation => ElasticsearchResponseHelper.GetDebugInformation(IsValidResponse, ApiCallDetails);
 
 	/// <inheritdoc />
-	public bool TryGetOriginalException(out Exception? exception) =>
-		ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
+	public bool TryGetOriginalException(out Exception? exception) => ElasticsearchResponseHelper.TryGetOriginalException(ApiCallDetails, out exception);
 
 	/// <inheritdoc />
 	public override string ToString() => DebugInformation;

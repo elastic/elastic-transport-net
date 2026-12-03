@@ -45,7 +45,9 @@ internal sealed class SniffResponse : TransportResponse
 
 			var node = new Node(uri, features)
 			{
-				Name = info.Name, Id = kv.Key, Settings = new ReadOnlyDictionary<string, object>(info.Settings ?? new Dictionary<string, object>())
+				Name = info.Name,
+				Id = kv.Key,
+				Settings = new ReadOnlyDictionary<string, object>(info.Settings ?? new Dictionary<string, object>())
 			};
 			yield return node;
 		}

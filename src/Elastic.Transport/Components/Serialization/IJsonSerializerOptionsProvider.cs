@@ -45,7 +45,8 @@ public class TransportSerializerOptionsProvider : IJsonSerializerOptionsProvider
 	}
 
 	/// <inheritdoc cref="TransportSerializerOptionsProvider"/>
-	public TransportSerializerOptionsProvider() { }
+	public TransportSerializerOptionsProvider()
+	{ }
 
 	/// <inheritdoc cref="TransportSerializerOptionsProvider"/>
 	public TransportSerializerOptionsProvider(

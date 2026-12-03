@@ -56,4 +56,3 @@ public abstract class TransportResponse
 	[JsonIgnore]
 	protected internal virtual bool LeaveOpen => false;
 }
-

@@ -76,8 +76,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 		_activeHandlers = new ConcurrentDictionary<HandlerKey, Lazy<ActiveHandlerTrackingEntry>>();
 		_entryFactory = (key, boundConfiguration) =>
 		{
-			return new Lazy<ActiveHandlerTrackingEntry>(() => CreateHandlerEntry(key, boundConfiguration),
-				LazyThreadSafetyMode.ExecutionAndPublication);
+			return new Lazy<ActiveHandlerTrackingEntry>(() => CreateHandlerEntry(key, boundConfiguration), LazyThreadSafetyMode.ExecutionAndPublication);
 		};
 
 		_expiredHandlers = new ConcurrentQueue<ExpiredHandlerTrackingEntry>();
@@ -258,7 +257,8 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 					// ignored (ignored in HttpClientFactory too)
 				}
 			}
-		} while (attempts < 5 && !_expiredHandlers.IsEmpty);
+		}
+		while (attempts < 5 && !_expiredHandlers.IsEmpty);
 
 	}
 }

@@ -24,10 +24,7 @@ public static class TransportSerializerExtensions
 	/// <param name="serializer"><inheritdoc cref="Serializer" path="/summary"/></param>
 	/// <param name="data"></param>
 	/// <param name="formatting"><inheritdoc cref="SerializationFormatting" path="/summary"/></param>
-	public static byte[] SerializeToBytes<T>(
-		this Serializer serializer,
-		T? data,
-		SerializationFormatting formatting = SerializationFormatting.None) =>
+	public static byte[] SerializeToBytes<T>(this Serializer serializer, T? data, SerializationFormatting formatting = SerializationFormatting.None) =>
 		SerializeToBytes(serializer, data, TransportConfiguration.DefaultMemoryStreamFactory, formatting);
 
 	/// <summary>
@@ -73,8 +70,8 @@ public static class TransportSerializerExtensions
 		this Serializer serializer,
 		object? data,
 		Type type,
-		SerializationFormatting formatting = SerializationFormatting.None) =>
-		SerializeToBytes(serializer, data, type, TransportConfiguration.DefaultMemoryStreamFactory, formatting);
+		SerializationFormatting formatting = SerializationFormatting.None
+	) => SerializeToBytes(serializer, data, type, TransportConfiguration.DefaultMemoryStreamFactory, formatting);
 
 	/// <summary>
 	/// Extension method that serializes the given <paramref name="data"/> to a byte array.
@@ -116,10 +113,7 @@ public static class TransportSerializerExtensions
 	/// <param name="serializer"><inheritdoc cref="Serializer" path="/summary"/></param>
 	/// <param name="data">The data to serialize.</param>
 	/// <param name="formatting"><inheritdoc cref="SerializationFormatting" path="/summary"/></param>
-	public static string SerializeToString<T>(
-		this Serializer serializer,
-		T? data,
-		SerializationFormatting formatting = SerializationFormatting.None) =>
+	public static string SerializeToString<T>(this Serializer serializer, T? data, SerializationFormatting formatting = SerializationFormatting.None) =>
 		SerializeToString(serializer, data, TransportConfiguration.DefaultMemoryStreamFactory, formatting);
 
 	/// <summary>
@@ -168,8 +162,8 @@ public static class TransportSerializerExtensions
 		this Serializer serializer,
 		object? data,
 		Type type,
-		SerializationFormatting formatting = SerializationFormatting.None) =>
-		SerializeToString(serializer, data, type, TransportConfiguration.DefaultMemoryStreamFactory, formatting);
+		SerializationFormatting formatting = SerializationFormatting.None
+	) => SerializeToString(serializer, data, type, TransportConfiguration.DefaultMemoryStreamFactory, formatting);
 
 	/// <summary>
 	/// Extension method that serializes the given <paramref name="data"/> to a string.
@@ -243,7 +237,8 @@ public static class TransportSerializerExtensions
 		T? data,
 		Utf8JsonWriter writer,
 		MemoryStreamFactory? memoryStreamFactory,
-		SerializationFormatting formatting = SerializationFormatting.None)
+		SerializationFormatting formatting = SerializationFormatting.None
+	)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(typeof(T)))
 		{
@@ -305,7 +300,8 @@ public static class TransportSerializerExtensions
 		Type type,
 		Utf8JsonWriter writer,
 		MemoryStreamFactory? memoryStreamFactory,
-		SerializationFormatting formatting = SerializationFormatting.None)
+		SerializationFormatting formatting = SerializationFormatting.None
+	)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(type))
 		{
@@ -342,10 +338,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static T? Deserialize<T>(
-		this Serializer serializer,
-		string input,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static T? Deserialize<T>(this Serializer serializer, string input, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(typeof(T)))
 		{
@@ -373,11 +366,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static object? Deserialize(
-		this Serializer serializer,
-		string input,
-		Type type,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static object? Deserialize(this Serializer serializer, string input, Type type, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(type))
 		{
@@ -405,10 +394,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static T? Deserialize<T>(
-		this Serializer serializer,
-		ReadOnlySpan<byte> span,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static T? Deserialize<T>(this Serializer serializer, ReadOnlySpan<byte> span, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(typeof(T)))
 		{
@@ -436,11 +422,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static object? Deserialize(
-		this Serializer serializer,
-		ReadOnlySpan<byte> span,
-		Type type,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static object? Deserialize(this Serializer serializer, ReadOnlySpan<byte> span, Type type, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(type))
 		{
@@ -468,10 +450,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static T? Deserialize<T>(
-		this Serializer serializer,
-		ReadOnlySpan<char> span,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static T? Deserialize<T>(this Serializer serializer, ReadOnlySpan<char> span, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(typeof(T)))
 		{
@@ -499,11 +478,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static object? Deserialize(
-		this Serializer serializer,
-		ReadOnlySpan<char> span,
-		Type type,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static object? Deserialize(this Serializer serializer, ReadOnlySpan<char> span, Type type, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(type))
 		{
@@ -531,10 +506,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static T? Deserialize<T>(
-		this Serializer serializer,
-		ref Utf8JsonReader reader,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static T? Deserialize<T>(this Serializer serializer, ref Utf8JsonReader reader, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(typeof(T)))
 		{
@@ -569,11 +541,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static object? Deserialize(
-		this Serializer serializer,
-		ref Utf8JsonReader reader,
-		Type type,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static object? Deserialize(this Serializer serializer, ref Utf8JsonReader reader, Type type, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(type))
 		{
@@ -608,10 +576,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static T? Deserialize<T>(
-		this Serializer serializer,
-		JsonNode node,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static T? Deserialize<T>(this Serializer serializer, JsonNode node, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(typeof(T)))
 		{
@@ -644,11 +609,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static object? Deserialize(
-		this Serializer serializer,
-		JsonNode node,
-		Type type,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static object? Deserialize(this Serializer serializer, JsonNode node, Type type, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(type))
 		{
@@ -681,10 +642,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static T? Deserialize<T>(
-		this Serializer serializer,
-		JsonElement node,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static T? Deserialize<T>(this Serializer serializer, JsonElement node, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(typeof(T)))
 		{
@@ -717,11 +675,7 @@ public static class TransportSerializerExtensions
 	/// <returns>The deserialized data.</returns>
 	[UnconditionalSuppressMessage("ReflectionAnalysis", "IL2026:RequiresUnreferencedCode", Justification = "We always provide a static JsonTypeInfoResolver")]
 	[UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode", Justification = "We always provide a static JsonTypeInfoResolver")]
-	public static object? Deserialize(
-		this Serializer serializer,
-		JsonElement node,
-		Type type,
-		MemoryStreamFactory? memoryStreamFactory = null)
+	public static object? Deserialize(this Serializer serializer, JsonElement node, Type type, MemoryStreamFactory? memoryStreamFactory = null)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer && stjSerializer.SupportsFastPath(type))
 		{
@@ -753,7 +707,8 @@ public static class TransportSerializerExtensions
 	public static bool TryGetJsonSerializerOptions(
 		this Serializer serializer,
 		[NotNullWhen(true)] out JsonSerializerOptions? options,
-		SerializationFormatting formatting = SerializationFormatting.None)
+		SerializationFormatting formatting = SerializationFormatting.None
+	)
 	{
 		if (serializer is SystemTextJsonSerializer stjSerializer)
 		{

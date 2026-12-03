@@ -18,8 +18,7 @@ namespace Elastic.Transport.Products.Elasticsearch;
 public sealed class Error : ErrorCause
 #pragma warning restore CA1716 // Identifiers should not match keywords
 {
-	private static readonly IReadOnlyDictionary<string, string> DefaultHeaders =
-		new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(0));
+	private static readonly IReadOnlyDictionary<string, string> DefaultHeaders = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(0));
 
 	/// <summary> Additional headers from the request that pertain to the error</summary>
 	[JsonPropertyName("headers")]
@@ -30,9 +29,8 @@ public sealed class Error : ErrorCause
 	public IReadOnlyCollection<ErrorCause>? RootCause { get; set; }
 
 	/// <summary> A human readable string representation of the exception returned by Elasticsearch </summary>
-	public override string ToString() => CausedBy == null
-		? $"Type: {Type} Reason: \"{Reason}\""
-		: $"Type: {Type} Reason: \"{Reason}\" CausedBy: \"{CausedBy}\"";
+	public override string ToString() =>
+		CausedBy == null ? $"Type: {Type} Reason: \"{Reason}\"" : $"Type: {Type} Reason: \"{Reason}\" CausedBy: \"{CausedBy}\"";
 }
 
 /// A JSON converter for <see cref="Error"/>.
@@ -55,14 +53,18 @@ public sealed class ErrorConverter : JsonConverter<Error>
 
 				if (reader.ValueTextEquals("root_cause"))
 				{
-					var value = JsonSerializer.Deserialize<IReadOnlyCollection<ErrorCause>?>(ref reader, ElasticsearchTransportSerializerContext.Default.IReadOnlyCollectionErrorCause);
+					var value = JsonSerializer.Deserialize<IReadOnlyCollection<ErrorCause>?>(
+						ref reader,
+						ElasticsearchTransportSerializerContext.Default.IReadOnlyCollectionErrorCause
+					);
 					error.RootCause = value;
 					continue;
 				}
 
 				if (reader.ValueTextEquals("caused_by"))
 				{
-					error.CausedBy = JsonSerializer.Deserialize<ErrorCause?>(ref reader, ElasticsearchTransportSerializerContext.Default.ErrorCause)!; // Deserialized from JSON
+					error.CausedBy =
+						JsonSerializer.Deserialize<ErrorCause?>(ref reader, ElasticsearchTransportSerializerContext.Default.ErrorCause)!; // Deserialized from JSON
 					continue;
 				}
 
@@ -75,7 +77,10 @@ public sealed class ErrorConverter : JsonConverter<Error>
 
 				if (reader.ValueTextEquals("headers"))
 				{
-					var value = JsonSerializer.Deserialize<IReadOnlyDictionary<string, string>?>(ref reader, ElasticsearchTransportSerializerContext.Default.IReadOnlyDictionaryStringString); // TODO: Test! This might not work without adding `IReadOnlyDictionary<string, string>` to `ErrorSerializationContext`
+					var value = JsonSerializer.Deserialize<IReadOnlyDictionary<string, string>?>(
+						ref reader,
+						ElasticsearchTransportSerializerContext.Default.IReadOnlyDictionaryStringString
+					); // TODO: Test! This might not work without adding `IReadOnlyDictionary<string, string>` to `ErrorSerializationContext`
 					if (value != null)
 						error.Headers = value;
 					continue;
@@ -83,31 +88,36 @@ public sealed class ErrorConverter : JsonConverter<Error>
 
 				if (reader.ValueTextEquals("stack_trace"))
 				{
-					error.StackTrace = JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
+					error.StackTrace =
+						JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
 					continue;
 				}
 
 				if (reader.ValueTextEquals("type"))
 				{
-					error.Type = JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
+					error.Type =
+						JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
 					continue;
 				}
 
 				if (reader.ValueTextEquals("index"))
 				{
-					error.Index = JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
+					error.Index =
+						JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
 					continue;
 				}
 
 				if (reader.ValueTextEquals("index_uuid"))
 				{
-					error.IndexUUID = JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
+					error.IndexUUID =
+						JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
 					continue;
 				}
 
 				if (reader.ValueTextEquals("reason"))
 				{
-					error.Reason = JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
+					error.Reason =
+						JsonSerializer.Deserialize<string?>(ref reader, ElasticsearchTransportSerializerContext.Default.String)!; // Deserialized from JSON
 					continue;
 				}
 
@@ -128,6 +138,5 @@ public sealed class ErrorConverter : JsonConverter<Error>
 	}
 
 	/// <inheritdoc cref="JsonConverter{T}.Read"/>
-	public override void Write(Utf8JsonWriter writer, Error value, JsonSerializerOptions options) =>
-		throw new NotImplementedException();
+	public override void Write(Utf8JsonWriter writer, Error value, JsonSerializerOptions options) => throw new NotImplementedException();
 }

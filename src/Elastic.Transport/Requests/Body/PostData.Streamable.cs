@@ -19,8 +19,7 @@ public abstract partial class PostData
 	/// <param name="state">The object we want to serialize later on</param>
 	/// <param name="syncWriter">A func receiving <paramref name="state"/> and a <see cref="Stream"/> to write to</param>
 	/// <param name="asyncWriter">A func receiving <paramref name="state"/> and a <see cref="Stream"/> to write to</param>
-	public static PostData StreamHandler<T>(T state, Action<T, Stream> syncWriter,
-		Func<T, Stream, CancellationToken, Task> asyncWriter) =>
+	public static PostData StreamHandler<T>(T state, Action<T, Stream> syncWriter, Func<T, Stream, CancellationToken, Task> asyncWriter) =>
 		new StreamableData<T>(state, syncWriter, asyncWriter);
 
 	/// <summary>
@@ -34,8 +33,7 @@ public abstract partial class PostData
 		private readonly Action<T, Stream> _syncWriter;
 		private readonly Func<T, Stream, CancellationToken, Task> _asyncWriter;
 
-		public StreamableData(T state, Action<T, Stream> syncWriter,
-			Func<T, Stream, CancellationToken, Task> asyncWriter)
+		public StreamableData(T state, Action<T, Stream> syncWriter, Func<T, Stream, CancellationToken, Task> asyncWriter)
 		{
 			_state = state;
 			const string message = "PostData.StreamHandler needs to handle both synchronous and async paths";
@@ -53,7 +51,12 @@ public abstract partial class PostData
 			FinishStream(writableStream, buffer, disableDirectStreaming);
 		}
 
-		public override async Task WriteAsync(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming, CancellationToken cancellationToken)
+		public override async Task WriteAsync(
+			Stream writableStream,
+			ITransportConfiguration settings,
+			bool disableDirectStreaming,
+			CancellationToken cancellationToken
+		)
 		{
 			MemoryStream? buffer = null;
 			var stream = writableStream;

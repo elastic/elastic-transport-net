@@ -30,7 +30,8 @@ internal class ExceptionConverter : JsonConverter<Exception>
 			exceptions.Add(o);
 			depth++;
 			e = e.InnerException!;
-		} while (depth < maxExceptions && e != null);
+		}
+		while (depth < maxExceptions && e != null);
 
 		return exceptions;
 	}
@@ -52,8 +53,7 @@ internal class ExceptionConverter : JsonConverter<Exception>
 		return o;
 	}
 
-	public override Exception Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-		throw new NotSupportedException();
+	public override Exception Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
 
 	public override void Write(Utf8JsonWriter writer, Exception value, JsonSerializerOptions options)
 	{
@@ -72,7 +72,11 @@ internal class ExceptionConverter : JsonConverter<Exception>
 			foreach (var kv in flattenedException)
 			{
 				writer.WritePropertyName(kv.Key);
-				JsonSerializer.Serialize(writer, kv.Value, ElasticsearchTransportSerializerContext.Default.Object); // TODO: Test! This might not work without adding `KeyValuePair<string, object>` to `ErrorSerializationContext`
+				JsonSerializer.Serialize(
+					writer,
+					kv.Value,
+					ElasticsearchTransportSerializerContext.Default.Object
+				); // TODO: Test! This might not work without adding `KeyValuePair<string, object>` to `ErrorSerializationContext`
 			}
 			writer.WriteEndObject();
 		}

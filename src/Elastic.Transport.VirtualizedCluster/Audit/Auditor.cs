@@ -108,13 +108,14 @@ public sealed class Auditor
 #pragma warning disable 1998 // Async method lacks 'await' operators and will run synchronously
 	private async Task TraceException<TException>(ClientCall callTrace, Action<TException> assert)
 #pragma warning restore 1998 // Async method lacks 'await' operators and will run synchronously
-		where TException : TransportException
+	where TException : TransportException
 	{
 		_cluster ??= Cluster();
 		_cluster.ClientThrows(true);
 		AssertPoolBeforeCall?.Invoke(_cluster.ConnectionPool);
 
 		void Call() => Response = _cluster.ClientCall(callTrace?.RequestOverrides);
+
 		var exception = TryCall(Call, assert);
 		assert(exception);
 
@@ -123,7 +124,9 @@ public sealed class Auditor
 
 		_clusterAsync ??= Cluster();
 		_clusterAsync.ClientThrows(true);
+
 		async Task CallAsync() => ResponseAsync = await _clusterAsync.ClientCallAsync(callTrace?.RequestOverrides).ConfigureAwait(false);
+
 		exception = await TryCallAsync(CallAsync, assert).ConfigureAwait(false);
 		assert(exception);
 
@@ -165,6 +168,7 @@ public sealed class Auditor
 		AssertPoolBeforeCall?.Invoke(_cluster.ConnectionPool);
 
 		void Call() => Response = _cluster.ClientCall(callTrace?.RequestOverrides);
+
 		Call();
 
 		if (Response.ApiCallDetails.HasSuccessfulStatusCodeAndExpectedContentType)
@@ -180,7 +184,9 @@ public sealed class Auditor
 
 		_clusterAsync ??= Cluster();
 		_clusterAsync.ClientThrows(false);
+
 		async Task CallAsync() => ResponseAsync = await _clusterAsync.ClientCallAsync(callTrace?.RequestOverrides).ConfigureAwait(false);
+
 		await CallAsync().ConfigureAwait(false);
 		if (Response.ApiCallDetails.HasSuccessfulStatusCodeAndExpectedContentType)
 			throw new Exception("Expected call to not be valid");
@@ -208,6 +214,7 @@ public sealed class Auditor
 		AssertPoolBeforeCall?.Invoke(_cluster.ConnectionPool);
 
 		void Call() => Response = _cluster.ClientCall(callTrace?.RequestOverrides);
+
 		var exception = TryCall(Call, assert);
 		assert(exception);
 
@@ -215,7 +222,9 @@ public sealed class Auditor
 		AssertPoolAfterCall?.Invoke(_cluster.ConnectionPool);
 
 		_clusterAsync ??= Cluster();
+
 		async Task CallAsync() => ResponseAsync = await _clusterAsync.ClientCallAsync(callTrace?.RequestOverrides).ConfigureAwait(false);
+
 		exception = await TryCallAsync(CallAsync, assert).ConfigureAwait(false);
 		assert(exception);
 
@@ -264,9 +273,7 @@ public sealed class Auditor
 
 	private static string AuditTrailToString(IEnumerable<Diagnostics.Auditing.Audit> auditTrail)
 	{
-		var actualAuditTrail = auditTrail.Aggregate(new StringBuilder(),
-			(sb, a) => sb.AppendLine($"-> {a}"),
-			sb => sb.ToString());
+		var actualAuditTrail = auditTrail.Aggregate(new StringBuilder(), (sb, a) => sb.AppendLine($"-> {a}"), sb => sb.ToString());
 		return actualAuditTrail;
 	}
 
@@ -287,9 +294,7 @@ public sealed class Auditor
 		var nthClientCall = (nthCall + 1).ToOrdinal();
 
 		var audits = auditTrail as Diagnostics.Auditing.Audit[] ?? auditTrail.ToArray();
-		var actualAuditTrail = audits.Aggregate(new StringBuilder(Environment.NewLine),
-			(sb, a) => sb.AppendLine($"-> {a}"),
-			sb => sb.ToString());
+		var actualAuditTrail = audits.Aggregate(new StringBuilder(Environment.NewLine), (sb, a) => sb.AppendLine($"-> {a}"), sb => sb.ToString());
 
 		var traceEvents = callTrace.Select(c => c.Event).ToList();
 		var auditEvents = audits.Select(a => a.Event).ToList();

@@ -27,9 +27,7 @@ public sealed class UserAgent
 
 	private UserAgent(string reposName, Type typeVersionLookup, string[]? metadata = null)
 	{
-		var version = typeVersionLookup.Assembly
-			.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-			?.InformationalVersion ?? "unknown";
+		var version = typeVersionLookup.Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
 		var meta = string.Join("; ", metadata ?? []);
 		var assemblyName = typeVersionLookup.Assembly.GetName().Name;

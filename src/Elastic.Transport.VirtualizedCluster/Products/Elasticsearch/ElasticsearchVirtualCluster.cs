@@ -18,7 +18,8 @@ public sealed class ElasticsearchClusterFactory
 {
 	internal static ElasticsearchClusterFactory Default { get; } = new ElasticsearchClusterFactory();
 
-	private ElasticsearchClusterFactory() { }
+	private ElasticsearchClusterFactory()
+	{ }
 
 	// ReSharper disable once MemberCanBeMadeStatic.Global
 	/// <summary>
@@ -26,9 +27,7 @@ public sealed class ElasticsearchClusterFactory
 	/// <para>You can provide a different starting number using <paramref name="startFrom"/>.</para>
 	/// </summary>
 	public ElasticsearchVirtualCluster Bootstrap(int numberOfNodes, int startFrom = 9200) =>
-		new(
-			Enumerable.Range(startFrom, numberOfNodes).Select(n => new Node(new Uri($"http://localhost:{n}")))
-		);
+		new(Enumerable.Range(startFrom, numberOfNodes).Select(n => new Node(new Uri($"http://localhost:{n}"))));
 
 	// ReSharper disable once MemberCanBeMadeStatic.Global
 	/// <summary> Bootstrap a cluster by providing the nodes explicitly </summary>
@@ -41,11 +40,7 @@ public sealed class ElasticsearchClusterFactory
 	/// <para>Using this overload all the nodes in the cluster are ONLY master eligible</para>
 	/// </summary>
 	public ElasticsearchVirtualCluster BootstrapAllMasterEligableOnly(int numberOfNodes, int startFrom = 9200) =>
-		new(
-			Enumerable.Range(startFrom, numberOfNodes)
-				.Select(n => new Node(new Uri($"http://localhost:{n}"), ElasticsearchNodeFeatures.MasterEligibleOnly)
-				)
-		);
+		new(Enumerable.Range(startFrom, numberOfNodes).Select(n => new Node(new Uri($"http://localhost:{n}"), ElasticsearchNodeFeatures.MasterEligibleOnly)));
 }
 
 /// <summary>

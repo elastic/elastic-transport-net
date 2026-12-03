@@ -18,14 +18,12 @@ public abstract partial class PostData
 	/// <summary>
 	/// Create a <see cref="PostData"/> instance that will write the <paramref name="listOfString"/> as multiline/ndjson.
 	/// </summary>
-	public static PostData MultiJson(IEnumerable<string> listOfString) =>
-		new PostDataMultiJson<string>(listOfString);
+	public static PostData MultiJson(IEnumerable<string> listOfString) => new PostDataMultiJson<string>(listOfString);
 
 	/// <summary>
 	/// Create a <see cref="PostData"/> instance that will serialize the <paramref name="listOfSerializables"/> as multiline/ndjson.
 	/// </summary>
-	public static PostData MultiJson<T>(IEnumerable<T> listOfSerializables) =>
-		new PostDataMultiJson<T>(listOfSerializables);
+	public static PostData MultiJson<T>(IEnumerable<T> listOfSerializables) => new PostDataMultiJson<T>(listOfSerializables);
 
 	/// <summary>
 	/// Create a <see cref="PostData"/> instance that will serialize the <paramref name="listOfSerializables"/> as multiline/ndjson
@@ -60,12 +58,18 @@ public abstract partial class PostData
 			{
 				JsonSerializer.Serialize(stream, enumerator.Current, _typeInfo);
 				stream.Write(NewLineByteArray, 0, 1);
-			} while (enumerator.MoveNext());
+			}
+			while (enumerator.MoveNext());
 
 			FinishStream(writableStream, buffer, disableDirectStreaming);
 		}
 
-		public override async Task WriteAsync(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming, CancellationToken cancellationToken)
+		public override async Task WriteAsync(
+			Stream writableStream,
+			ITransportConfiguration settings,
+			bool disableDirectStreaming,
+			CancellationToken cancellationToken
+		)
 		{
 			using var enumerator = _enumerable.GetEnumerator();
 			if (!enumerator.MoveNext())
@@ -77,14 +81,14 @@ public abstract partial class PostData
 
 			do
 			{
-				await JsonSerializer.SerializeAsync(stream, enumerator.Current, _typeInfo, cancellationToken)
-					.ConfigureAwait(false);
+				await JsonSerializer.SerializeAsync(stream, enumerator.Current, _typeInfo, cancellationToken).ConfigureAwait(false);
 #if NETSTANDARD2_1_OR_GREATER || NET
 				await stream.WriteAsync(NewLineByteArray.AsMemory(), cancellationToken).ConfigureAwait(false);
 #else
 				await stream.WriteAsync(NewLineByteArray, 0, 1, cancellationToken).ConfigureAwait(false);
 #endif
-			} while (enumerator.MoveNext());
+			}
+			while (enumerator.MoveNext());
 
 			await FinishStreamAsync(writableStream, buffer, disableDirectStreaming, cancellationToken).ConfigureAwait(false);
 		}
@@ -110,8 +114,7 @@ public abstract partial class PostData
 		public override void Write(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming)
 		{
 			if (Type is not PostType.EnumerableOfObject and not PostType.EnumerableOfString)
-				throw new Exception(
-					$"{nameof(PostDataMultiJson<>)} only does not support {nameof(PostType)}.{Type.ToStringFast()}");
+				throw new Exception($"{nameof(PostDataMultiJson<>)} only does not support {nameof(PostType)}.{Type.ToStringFast()}");
 
 			MemoryStream? buffer = null;
 			var stream = writableStream;
@@ -134,7 +137,8 @@ public abstract partial class PostData
 							if (bytes is not null)
 								stream.Write(bytes, 0, bytes.Length);
 							stream.Write(NewLineByteArray, 0, 1);
-						} while (enumerator.MoveNext());
+						}
+						while (enumerator.MoveNext());
 
 						break;
 					}
@@ -153,7 +157,8 @@ public abstract partial class PostData
 							var o = enumerator.Current;
 							settings.RequestResponseSerializer.Serialize(o, stream, SerializationFormatting.None);
 							stream.Write(NewLineByteArray, 0, 1);
-						} while (enumerator.MoveNext());
+						}
+						while (enumerator.MoveNext());
 
 						break;
 					}
@@ -164,11 +169,15 @@ public abstract partial class PostData
 			FinishStream(writableStream, buffer, disableDirectStreaming);
 		}
 
-		public override async Task WriteAsync(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming, CancellationToken cancellationToken)
+		public override async Task WriteAsync(
+			Stream writableStream,
+			ITransportConfiguration settings,
+			bool disableDirectStreaming,
+			CancellationToken cancellationToken
+		)
 		{
 			if (Type is not PostType.EnumerableOfObject and not PostType.EnumerableOfString)
-				throw new Exception(
-					$"{nameof(PostDataMultiJson<>)} only does not support {nameof(PostType)}.{Type.ToStringFast()}");
+				throw new Exception($"{nameof(PostDataMultiJson<>)} only does not support {nameof(PostType)}.{Type.ToStringFast()}");
 
 			MemoryStream? buffer = null;
 			var stream = writableStream;
@@ -199,7 +208,8 @@ public abstract partial class PostData
 #else
 							await stream.WriteAsync(NewLineByteArray, 0, 1, cancellationToken).ConfigureAwait(false);
 #endif
-						} while (enumerator.MoveNext());
+						}
+						while (enumerator.MoveNext());
 
 						break;
 					}
@@ -216,15 +226,17 @@ public abstract partial class PostData
 						do
 						{
 							var o = enumerator.Current;
-							await settings.RequestResponseSerializer.SerializeAsync(o, stream,
-									SerializationFormatting.None, cancellationToken)
+							await settings
+								.RequestResponseSerializer
+								.SerializeAsync(o, stream, SerializationFormatting.None, cancellationToken)
 								.ConfigureAwait(false);
 #if NETSTANDARD2_1_OR_GREATER || NET
 							await stream.WriteAsync(NewLineByteArray.AsMemory(), cancellationToken).ConfigureAwait(false);
 #else
 							await stream.WriteAsync(NewLineByteArray, 0, 1, cancellationToken).ConfigureAwait(false);
 #endif
-						} while (enumerator.MoveNext());
+						}
+						while (enumerator.MoveNext());
 
 						break;
 					}

@@ -21,8 +21,7 @@ internal static class EnumExtensions
 	 * Fixed in https://github.com/dotnet/runtime/pull/100814 (presumably .NET 9 or 10)
 	 */
 	[UnconditionalSuppressMessage("AssemblyLoadTrimming", "IL2075:DynamicallyAccessMembers", Justification = "Fields on enum are preserved by trimmer")]
-	public static string GetEnumName<T>(this T e)
-		where T : Enum =>
+	public static string GetEnumName<T>(this T e) where T : Enum =>
 		// Reflection over the enum's fields ran for every enum value of every request (about 200 ns and 180 B). The
 		// answer only depends on the value, so it is worked out once. Enum.Equals compares the type as well as the value.
 		WireNames.GetOrAdd(e, static value => ResolveEnumName(value));
