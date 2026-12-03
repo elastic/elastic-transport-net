@@ -25,4 +25,5 @@ then `mise run <task>`. `mise tasks ls` lists them. Each task runs one target of
   break the code on purpose to see the tests fail.
 - Targets: `netstandard2.0`, `netstandard2.1`, `net462`, `net8.0`, `net10.0`, `net11.0`; the test projects also run on `net481`
   (Windows only).
-- Nothing is released from a pull request. Releases are tags, and `.claude/skills/release-runbook` says how.
+- Nothing is released from a pull request. `release-drafter` keeps a draft release from the labels of merged pull requests (one release label per pull
+  request, checked by `pr-labels`); publishing the draft releases. `.claude/skills/releasing` says how, and never to publish it yourself.

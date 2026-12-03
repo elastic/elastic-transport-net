@@ -15,16 +15,13 @@ type Arguments =
     | [<CliPrefix(CliPrefix.None);Hidden;SubCommand>] PristineCheck 
     | [<CliPrefix(CliPrefix.None);Hidden;SubCommand>] GeneratePackages
     | [<CliPrefix(CliPrefix.None);Hidden;SubCommand>] ValidatePackages 
-    | [<CliPrefix(CliPrefix.None);Hidden;SubCommand>] GenerateReleaseNotes 
     | [<CliPrefix(CliPrefix.None);SubCommand>] Api
     | [<CliPrefix(CliPrefix.None);SubCommand>] VerifyApi
     | [<CliPrefix(CliPrefix.None);SubCommand>] Release
     
-    | [<CliPrefix(CliPrefix.None);Hidden;SubCommand>] CreateReleaseOnGithub 
     | [<CliPrefix(CliPrefix.None);SubCommand>] Publish
     
     | [<Inherit;AltCommandLine("-s")>] SingleTarget of bool
-    | [<Inherit>] Token of string 
     | [<Inherit;AltCommandLine("-c")>] CleanCheckout of bool
 with
     interface IArgParserTemplate with
@@ -39,14 +36,11 @@ with
             | Publish -> "Runs the full release"
             
             | SingleTarget _ -> "Runs the provided sub command without running their dependencies"
-            | Token _ -> "Token to be used to authenticate with github"
             | CleanCheckout _ -> "Skip the clean checkout check that guards the release/publish targets"
             
             | PristineCheck  
             | GeneratePackages
             | ValidatePackages 
-            | GenerateReleaseNotes
-            | CreateReleaseOnGithub 
                 -> "Undocumented, dependent target"
     member this.Name =
         match FSharpValue.GetUnionFields(this, typeof<Arguments>) with

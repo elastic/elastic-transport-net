@@ -13,8 +13,10 @@ on:
       - '.editorconfig'
     branches:
       - main
-    tags:
-      - "*.*.*"
+  # Publishing a draft from release-drafter creates the tag and starts this run: it builds the tag, pushes the packages
+  # to nuget.org and adds the public API report to the release.
+  release:
+    types: [published]
 
 # nothing by default: each job asks for what it needs
 permissions: {}
@@ -114,20 +116,20 @@ jobs:
     # The packages the publish job pushes: built and validated here, from the commit that was tested, and kept for a day.
     - uses: actions/upload-artifact@v4
       name: Keep the packages for the publish job
-      if: github.event_name == 'push'
+      if: github.event_name != 'pull_request'
       with:
         name: packages
         path: build/output/*.nupkg
         if-no-files-found: error
         retention-days: 1
 
-  # The only job with a write token and the publishing secrets. It runs for a push to main and for a tag, never for a
-  # pull request, and only publishes what the build job built and tested.
+  # The only job with a write token and the publishing secrets. It runs for a push to main and for a published release,
+  # never for a pull request, and only publishes what the build job built and tested.
   publish:
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     permissions:
-      contents: write # the release for a tag
+      contents: write # the report on the release
       issues: write # as before the permissions moved here
       packages: write # the canary packages
     runs-on: ubuntu-latest
@@ -168,14 +170,31 @@ jobs:
       name: publish canary packages to feedz.io
       if: github.event_name == 'push' && startswith(github.ref, 'refs/heads')
 
-    - run: ./build.sh generatereleasenotes -s true
-      name: Generate release notes for tag
-      if: github.event_name == 'push' && startswith(github.ref, 'refs/tags')
-
-    - run: ./build.sh createreleaseongithub -s true --token ${{secrets.GITHUB_TOKEN}}
-      if: github.event_name == 'push' && startswith(github.ref, 'refs/tags')
-      name: Create or update release for tag on github
-          
     - run: dotnet nuget push 'build/output/*.nupkg' -k ${{secrets.NUGET_ORG_API_KEY}} -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
       name: release to nuget.org
-      if: github.event_name == 'push' && startswith(github.ref, 'refs/tags')
+      if: github.event_name == 'release'
+
+    # The release notes are the draft's, written by release-drafter from the labels. This adds what changed in the public
+    # API of each package, once: a run that is repeated replaces the report instead of adding a second one.
+    - name: Add the public API changes to the release
+      if: github.event_name == 'release'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        set -euo pipefail
+        marker='<!-- public-api-changes -->'
+        report=build/output/public-api-changes.md
+        : > "$report"
+        for nupkg in build/output/*.nupkg; do
+          case "$nupkg" in *.symbols.nupkg|*.snupkg) continue;; esac
+          dotnet assembly-differ release "$nupkg" -f markdown -o "$report.part"
+          cat "$report.part" >> "$report"
+          rm -f "$report.part"
+        done
+        gh release view "$TAG" --json body -q .body > build/output/notes.md
+        # drop the report of an earlier run, then add this one
+        awk -v m="$marker" '$0 == m { exit } { print }' build/output/notes.md > build/output/notes.base.md
+        { printf '%s\n\n%s\n' "$(cat build/output/notes.base.md)" "$marker"; cat "$report"; } > build/output/notes.next.md
+        gh release edit "$TAG" --notes-file build/output/notes.next.md
