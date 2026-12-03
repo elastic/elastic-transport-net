@@ -1,0 +1,8 @@
+## order: GET /orders/_doc/1
+status: 503 Service Unavailable
+content-type: application/json
+x-transport-audit: 9200:BadResponse, 9201:BadResponse, 9202:BadResponse, MaxRetriesReached, FailedOverAllNodes
+
+{
+  "error": "unavailable"
+}

@@ -79,6 +79,13 @@ The `tests` folder contains unit and integration tests.
 
 ...with no target will run the `build` target, compiling the solution and running unit tests.
 
+### HTTP journeys
+
+`tests/Elastic.Transport.Journeys` runs `.http` files through a `DistributedTransport` and compares the responses with the verified files in `.snapshots/`. Each response also carries the audit trail of the transport (`x-transport-audit`: which nodes were tried and what came of each), so a change in how the transport retries, fails over or sniffs is a difference in a file.
+
+- `http/*.http` run in every test run, in memory on a `VirtualCluster`; the cluster of a file is chosen by its name in `Scenarios.cs`. After an intended change, `snap review` shows the differences and accepts them (or `SNAPSHOT_ACCEPT=1 dotnet test --project tests/Elastic.Transport.Journeys`).
+- `http-real/*.http` run against a real cluster, such as an Elastic Cloud serverless project, only on your machine and only when asked: `mise run journeys:secrets` says how to set the user secrets `ServerlessUrl` and `ApiKey` (id `elastic-transport-net-journeys`), then `mise run journeys:real`. Each run creates an index of its own and deletes it. Without the secrets, and in CI, they are skipped.
+
 ## Changing the public API
 
 The public API of `Elastic.Transport` and `Elastic.Transport.VirtualizedCluster` is committed in `api/`, one `.api` file per target framework where they differ. Two checks keep it honest:

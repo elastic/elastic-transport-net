@@ -1,0 +1,16 @@
+# The cluster answers, a search finds the order and a missing document is a 404 response, not an error
+### cluster
+# @expect status 200
+GET /
+
+### search
+# @expect status 200
+# @expect json $.hits.total.value equals 1
+POST /orders/_search
+Content-Type: application/json
+
+{"query": {"match": {"item": "pencil"}}}
+
+### missing
+# @expect status 404
+GET /orders/_doc/404

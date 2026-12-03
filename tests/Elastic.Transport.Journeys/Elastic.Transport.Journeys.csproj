@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- HTTP journeys: .http files run through a DistributedTransport and compared with verified responses (.snapshots/).
+       In memory on a VirtualCluster in every run; against a real cluster only on request (see contributing.md). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);CS8002</NoWarn>
+    <!-- the real journeys read ServerlessUrl and ApiKey from the user secrets of this id: mise run journeys:secrets -->
+    <UserSecretsId>elastic-transport-net-journeys</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Nullean.Snapshots.TUnit" />
+    <PackageReference Include="Nullean.Snapshots.Http.Assertions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Elastic.Transport.VirtualizedCluster\Elastic.Transport.VirtualizedCluster.csproj" />
+  </ItemGroup>
+
+</Project>

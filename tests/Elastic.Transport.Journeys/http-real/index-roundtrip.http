@@ -1,0 +1,26 @@
+# Index a document into an index of its own, search for it, and delete the index
+### create
+# @expect status 2xx
+PUT /{{index}}
+Content-Type: application/json
+
+{"mappings": {"properties": {"item": {"type": "keyword"}}}}
+
+### index
+# @expect status 2xx
+PUT /{{index}}/_doc/1?refresh=wait_for
+Content-Type: application/json
+
+{"item": "pencil"}
+
+### search
+# @expect status 200
+# @expect json $.hits.total.value equals 1
+POST /{{index}}/_search
+Content-Type: application/json
+
+{"query": {"term": {"item": "pencil"}}}
+
+### delete
+# @expect status 2xx
+DELETE /{{index}}

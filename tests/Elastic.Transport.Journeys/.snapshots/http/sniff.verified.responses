@@ -1,0 +1,14 @@
+## cluster: GET /
+status: 200 OK
+content-type: application/json
+x-transport-audit: SniffOnStartup, 9200:SniffSuccess, 9200:HealthyResponse
+
+{
+  "name": "node-1",
+  "cluster_name": "journeys",
+  "version": {
+    "number": "8.7.0",
+    "build_flavor": "default"
+  },
+  "tagline": "You Know, for Search"
+}

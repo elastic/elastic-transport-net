@@ -1,0 +1,14 @@
+## order: GET /orders/_doc/1
+status: 200 OK
+content-type: application/json
+x-transport-audit: 9200:BadResponse, 9201:HealthyResponse
+
+{
+  "_index": "orders",
+  "_id": "1",
+  "found": true,
+  "_source": {
+    "item": "pencil",
+    "quantity": 3
+  }
+}

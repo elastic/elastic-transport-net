@@ -1,0 +1,4 @@
+# The first node answers 503: the transport tries the next one and the caller sees its answer
+### order
+# @expect status 200
+GET /orders/_doc/1

@@ -51,3 +51,17 @@ run = [
   "dotnet run --project build/scripts -- generate-packages -s",
   "dotnet run --project build/scripts -- validate-packages -s",
 ]
+
+[tasks."journeys:secrets"]
+description = "Say how to set the user secrets for the real journeys (a serverless URL and an API key)"
+run = '''
+echo "The real journeys read two user secrets of the id elastic-transport-net-journeys. Set them yourself, with the values on the line:"
+echo "  dotnet user-secrets set ServerlessUrl <the endpoint of the project> --id elastic-transport-net-journeys"
+echo "  dotnet user-secrets set ApiKey <an API key that may create and delete indices> --id elastic-transport-net-journeys"
+echo "Nothing is stored in the repository; then: mise run journeys:real"
+'''
+
+[tasks."journeys:real"]
+description = "Run the HTTP journeys against the real cluster of the user secrets (local, opt-in)"
+env = { JOURNEYS_REAL = "1" }
+run = 'dotnet test --project tests/Elastic.Transport.Journeys -c Release --treenode-filter "/*/*/RealJourneys/*"'
