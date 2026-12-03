@@ -1,0 +1,4 @@
+# The first request on a sniffing pool finds the nodes of the cluster before it asks its question
+### cluster
+# @expect status 200
+GET /

@@ -30,6 +30,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Elastic.Elasticsearch.IntegrationTests/Elastic.Elasticsearch.IntegrationTests.csproj" />
     <Project Path="tests/Elastic.Transport.IntegrationTests/Elastic.Transport.IntegrationTests.csproj" />
+    <Project Path="tests/Elastic.Transport.Journeys/Elastic.Transport.Journeys.csproj" />
     <Project Path="tests/Elastic.Transport.Pipes.IntegrationTests/Elastic.Transport.Pipes.IntegrationTests.csproj" />
     <Project Path="tests/Elastic.Transport.Properties.Tests/Elastic.Transport.Properties.Tests.csproj" />
     <Project Path="tests/Elastic.Transport.PublicApi.Tests/Elastic.Transport.PublicApi.Tests.csproj" />

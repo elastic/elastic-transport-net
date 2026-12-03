@@ -1,0 +1,5 @@
+# The cluster answers with its version
+### cluster
+# @expect status 200
+# @expect json $.version.number matches "^[0-9]+[.]"
+GET /

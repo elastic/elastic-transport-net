@@ -1,0 +1,50 @@
+## cluster: GET /
+status: 200 OK
+content-type: application/json
+x-transport-audit: 9200:HealthyResponse
+
+{
+  "name": "node-1",
+  "cluster_name": "journeys",
+  "version": {
+    "number": "8.7.0",
+    "build_flavor": "default"
+  },
+  "tagline": "You Know, for Search"
+}
+
+## search: POST /orders/_search
+status: 200 OK
+content-type: application/json
+x-transport-audit: 9200:HealthyResponse
+
+{
+  "took": 1,
+  "hits": {
+    "total": {
+      "value": 1
+    },
+    "hits": [
+      {
+        "_index": "orders",
+        "_id": "1",
+        "found": true,
+        "_source": {
+          "item": "pencil",
+          "quantity": 3
+        }
+      }
+    ]
+  }
+}
+
+## missing: GET /orders/_doc/404
+status: 404 Not Found
+content-type: application/json
+x-transport-audit: 9200:BadResponse
+
+{
+  "_index": "orders",
+  "_id": "404",
+  "found": false
+}

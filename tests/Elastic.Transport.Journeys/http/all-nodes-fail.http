@@ -1,0 +1,4 @@
+# Every node answers 503: the transport tries them all and gives the last answer
+### order
+# @expect status 503
+GET /orders/_doc/1
