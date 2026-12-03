@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Elastic.Transport.Diagnostics;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.Extensions;
 using Elastic.Transport.Products;
@@ -341,6 +342,7 @@ internal sealed class RequestPipeline
 	{
 		var deadUntil = _dateTimeProvider.DeadTime(node.FailedAttempts, _settings.DeadTimeout, _settings.MaxDeadTimeout);
 		node.MarkDead(deadUntil);
+		TransportMetrics.RecordNodeDead(node);
 	}
 
 	/// Fast path for <see cref="MoveNext"/> if only a single node could ever be yielded this save an IEnumerator allocation
@@ -446,11 +448,15 @@ internal sealed class RequestPipeline
 				var pipelineFailure = response.ApiCallDetails.HttpStatusCode != null ? PipelineFailure.BadResponse : PipelineFailure.BadRequest;
 				throw new PipelineException(pipelineFailure, response.ApiCallDetails.OriginalException) { Response = response };
 			}
+
+			TransportMetrics.RecordClusterOperation("ping", TransportMetrics.Success);
 		}
 		catch (Exception e)
 		{
 			var pipelineException = e as PipelineException;
 			response = pipelineException?.Response;
+			TransportMetrics.RecordClusterOperation("ping",
+				pipelineException is { FailureReason: PipelineFailure.BadAuthentication } ? nameof(PipelineFailure.BadAuthentication) : nameof(PipelineFailure.PingFailure));
 			if (audit is not null)
 			{
 				audit.Event = PingFailure;
@@ -508,6 +514,7 @@ internal sealed class RequestPipeline
 				if (attempt is not null)
 					attempt.RefreshRequested = true;
 
+				TransportMetrics.RecordClusterOperation("sniff", TransportMetrics.Success);
 				return;
 				}
 				catch (Exception e)
@@ -525,10 +532,13 @@ internal sealed class RequestPipeline
 				}
 				}
 
-				// Only give up once every node has had its chance.
-				if (exceptions.Count > 0)
-					throw new PipelineException(PipelineFailure.SniffFailure, exceptions.AsAggregateOrFirst());
-				}
+		// Only give up once every node has had its chance.
+		if (exceptions.Count > 0)
+		{
+			TransportMetrics.RecordClusterOperation("sniff", nameof(PipelineFailure.SniffFailure));
+			throw new PipelineException(PipelineFailure.SniffFailure, exceptions.AsAggregateOrFirst());
+		}
+	}
 
 	/// sniff the topology when a connection failure happens
 	public void SniffOnConnectionFailure(Auditor? auditor, RequestAttempt? attempt = null)

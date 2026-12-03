@@ -25,6 +25,12 @@ public static class OpenTelemetry
 	/// </summary>
 	public const string ElasticTransportActivitySourceName = "Elastic.Transport";
 
+	/// <summary>
+	/// The name of the <see cref="System.Diagnostics.Metrics.Meter"/> of the transport: add it to a meter provider to collect
+	/// what the transport measures above a single HTTP request (request outcome and attempts, dead nodes, node counts, ping and sniff).
+	/// </summary>
+	public const string ElasticTransportMeterName = "Elastic.Transport";
+
 	internal static ActivitySource ElasticTransportActivitySource = new(ElasticTransportActivitySourceName, "1.0.0");
 
 	/// <summary>

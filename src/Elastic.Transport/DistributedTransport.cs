@@ -62,6 +62,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 
 		_productRegistration = configuration.ProductRegistration;
 		Configuration = configuration;
+		TransportMetrics.Track(configuration.NodePool);
 		var transportBoundConfiguration = new BoundConfiguration(Configuration);
 		_transportBound = new Bound(transportBoundConfiguration, CreatePipeline(transportBoundConfiguration));
 		_createPipeline = CreatePipeline;
@@ -117,6 +118,13 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 	{
 		Activity? activity = null;
 
+		// 0 when nothing listens to the request metrics: then the request is not timed and records nothing
+		var metricsStart = TransportMetrics.RecordingRequests ? Stopwatch.GetTimestamp() : 0;
+
+		// declared here, not where they are first used, so the metrics can say how many nodes a request that threw attempted
+		RequestAttempt? attempt = null;
+		var attemptedNodes = 0;
+
 		if (OpenTelemetry.ElasticTransportActivitySource.HasListeners())
 			activity = OpenTelemetry.ElasticTransportActivitySource.StartActivity(path.Method.GetStringValue(),
 				ActivityKind.Client);
@@ -154,9 +162,6 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 
 			// A single-node request needs no per-request bookkeeping unless something fails, so it does not allocate
 			// a RequestAttempt up front. Walking several nodes always does.
-			RequestAttempt? attempt = null;
-			var attemptedNodes = 0;
-
 			if (pipeline.TryGetSingleNode(out var singleNode) && singleNode is not null)
 			{
 				endpoint = endpoint with { Node = singleNode };
@@ -333,7 +338,18 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 			if (activity is { IsAllDataRequested: true })
 				OpenTelemetry.SetCommonAttributes(activity, Configuration);
 
-			return FinalizeResponse(endpoint, boundConfiguration, data, pipeline, startedOn, attempt?.AttemptedNodes ?? attemptedNodes, auditor, attempt?.SeenExceptions, response);
+			var finalized = FinalizeResponse(endpoint, boundConfiguration, data, pipeline, startedOn, attempt?.AttemptedNodes ?? attemptedNodes, auditor, attempt?.SeenExceptions, response, out var failure);
+
+			// a request that failed without throwing (ThrowExceptions is off) is a failure all the same
+			if (metricsStart != 0)
+				TransportMetrics.RecordRequest(metricsStart, attempt?.AttemptedNodes ?? attemptedNodes, failure?.ToStringFast() ?? TransportMetrics.Success);
+
+			return finalized;
+		}
+		catch (Exception e) when (metricsStart != 0)
+		{
+			TransportMetrics.RecordRequest(metricsStart, attempt?.AttemptedNodes ?? attemptedNodes, TransportMetrics.OutcomeOf(e));
+			throw;
 		}
 		finally
 		{
@@ -502,14 +518,17 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration>
 		int attemptedNodes,
 		Auditor? auditor,
 		List<PipelineException>? seenExceptions,
-		TResponse? response
+		TResponse? response,
+		out PipelineFailure? failure
 	) where TResponse : TransportResponse, new()
 	{
+		failure = null;
 		if (endpoint.IsEmpty) //foreach never ran
 			pipeline.ThrowNoNodesAttempted(endpoint, auditor, seenExceptions);
 
 		var callDetails = GetMostRecentCallDetails(response, seenExceptions);
 		var clientException = pipeline.CreateClientException(response, callDetails, endpoint, auditor, startedOn, attemptedNodes, seenExceptions);
+		failure = clientException?.FailureReason;
 
 		if (response?.ApiCallDetails == null)
 			pipeline.BadResponse(ref response, callDetails, endpoint, boundConfiguration, postData, clientException!, auditor);

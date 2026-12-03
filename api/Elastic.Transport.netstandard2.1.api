@@ -1093,6 +1093,7 @@ namespace Elastic.Transport
 namespace Elastic.Transport.Diagnostics
   static class OpenTelemetry
     const string ElasticTransportActivitySourceName = "Elastic.Transport"
+    const string ElasticTransportMeterName = "Elastic.Transport"
     static bool ElasticTransportActivitySourceHasListeners { get; }
 
   class ThreadPoolStatistics

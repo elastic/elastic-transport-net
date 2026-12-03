@@ -136,6 +136,8 @@ what happened.
 
 `DiagnosticSources` exist for various purposes, e.g. (de)serialization times, time to first byte and various counters.
 
+The transport also has a `Meter` (`Elastic.Transport`) for what `HttpClient`'s own metrics cannot see: how a request fared across retries and failover, dead nodes, node counts, ping and sniff. See [docs/metrics.md](docs/metrics.md) for which metric to look at for what.
+
 ## Mocking response objects for testing
 
 `TestableResponseFactory` can be used to create response objects for use in unit tests.
