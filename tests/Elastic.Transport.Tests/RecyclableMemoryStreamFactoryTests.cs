@@ -5,9 +5,8 @@
 using System;
 using System.IO;
 using System.Linq;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.IO;
-using Xunit;
 
 namespace Elastic.Transport.Tests;
 
@@ -33,7 +32,7 @@ public class RecyclableMemoryStreamFactoryTests
 			stream.Dispose();
 	}
 
-	[Fact]
+	[Test]
 	public void AnUnboundedPoolKeepsItsWholeHighWaterMark()
 	{
 		// The control: the package's own default (no limit). If this did not hold on to the burst, the next test would prove nothing.
@@ -44,7 +43,7 @@ public class RecyclableMemoryStreamFactoryTests
 		_ = (manager.SmallPoolFreeSize + manager.LargePoolFreeSize).Should().BeGreaterThan(10 * Mb, "120 streams of 200 KB were returned and all kept");
 	}
 
-	[Fact]
+	[Test]
 	public void ABoundedPoolNeverKeepsMoreIdleMemoryThanItsLimit()
 	{
 		var factory = new RecyclableMemoryStreamFactory(blockSize: 16 * 1024, maximumFreeBytes: 2 * Mb);
@@ -55,7 +54,7 @@ public class RecyclableMemoryStreamFactoryTests
 		_ = factory.FreeBytes.Should().BeGreaterThan(0, "but it still pools up to the limit, or it would be no use");
 	}
 
-	[Fact]
+	[Test]
 	public void TheLimitHoldsAcrossRepeatedBursts()
 	{
 		var factory = new RecyclableMemoryStreamFactory(blockSize: 16 * 1024, maximumFreeBytes: 2 * Mb);
@@ -67,7 +66,7 @@ public class RecyclableMemoryStreamFactoryTests
 		}
 	}
 
-	[Fact]
+	[Test]
 	public void ADefaultFactoryIsBoundedToTheDocumentedAmount()
 	{
 		var factory = new RecyclableMemoryStreamFactory();
@@ -79,7 +78,7 @@ public class RecyclableMemoryStreamFactoryTests
 		_ = RecyclableMemoryStreamFactory.DefaultMaximumFreeBytes.Should().Be(50L * Mb);
 	}
 
-	[Fact]
+	[Test]
 	public void ABodyWhoseSizeDefeatsTheLimitStillWorks()
 	{
 		// Larger than the whole 1 MB budget: it can never be pooled, but it must be written and read like any other.
@@ -96,7 +95,7 @@ public class RecyclableMemoryStreamFactoryTests
 		_ = copy.ToArray().Should().Equal(body);
 	}
 
-	[Fact]
+	[Test]
 	public void ALimitMustBePositive()
 	{
 		_ = ((Action)(() => _ = new RecyclableMemoryStreamFactory(16 * 1024, 0))).Should().Throw<ArgumentOutOfRangeException>();

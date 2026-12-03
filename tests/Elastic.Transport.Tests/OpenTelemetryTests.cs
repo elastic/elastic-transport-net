@@ -10,17 +10,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using Elastic.Transport.Diagnostics;
 using Elastic.Transport.Tests.Plumbing;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
 // We cannot allow these tests to run in parallel with other tests as the listener may pick up other activities.
-[Collection(nameof(NonParallelCollection))]
+[NotInParallel]
 public class OpenTelemetryTests
 {
 #if !TRANSPORT_LEGACY_ASSET // the activity status is only set by the modern assets
-	[Fact]
+	[Test]
 	public async Task DefaultTagsShouldBeSet()
 	{
 		await TestCoreAsync(Assertions);
@@ -88,7 +87,7 @@ public class OpenTelemetryTests
 	}
 #endif
 
-	[Fact]
+	[Test]
 	public async Task PreferSpanNameFromOpenTelemetryData()
 	{
 		const string spanName = "Overridden span name";
@@ -98,7 +97,7 @@ public class OpenTelemetryTests
 		static void Assertions(Activity activity) => _ = activity.DisplayName.Should().Be(spanName);
 	}
 
-	[Fact]
+	[Test]
 	public async Task IncludeAttributesFromOpenTelemetryData()
 	{
 		const string attributeName = "test.attribute";
@@ -141,8 +140,3 @@ public class OpenTelemetryTests
 		_ = mre.WaitOne(TimeSpan.FromSeconds(1)).Should().BeTrue();
 	}
 }
-
-[CollectionDefinition(nameof(NonParallelCollection), DisableParallelization = true)]
-#pragma warning disable CA1711
-public class NonParallelCollection { }
-#pragma warning restore CA1711

@@ -6,8 +6,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Elastic.Transport.Tests.SharedComponents;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Responses.Special;
 
@@ -18,7 +17,7 @@ public class StringResponseBuilderTests
 
 	private static readonly byte[] Data = Encoding.UTF8.GetBytes(Json);
 
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponse()
 	{
 		IResponseBuilder sut = new StringResponseBuilder();
@@ -43,7 +42,7 @@ public class StringResponseBuilderTests
 		_ = memoryStreamFactory.Created.Count.Should().Be(0);
 	}
 
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponseWhenLargeNonChunkedResponse()
 	{
 		const string largeJson = "[{\"_id\":\"672b13c7666cae7721b7f5c8\",\"index\":0,\"guid\":\"f8a9356c-660b-4f4f-a1c2-84048e0599b9\",\"isActive\":false,\"balance\":\"$3,856.23\"," +
@@ -87,7 +86,7 @@ public class StringResponseBuilderTests
 		_ = memoryStreamFactory.Created.Count.Should().Be(0);
 	}
 
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponseWhenLargeChunkedResponse()
 	{
 		const string largeJson = "[{\"_id\":\"672b13c7666cae7721b7f5c8\",\"index\":0,\"guid\":\"f8a9356c-660b-4f4f-a1c2-84048e0599b9\",\"isActive\":false,\"balance\":\"$3,856.23\"," +
@@ -131,7 +130,7 @@ public class StringResponseBuilderTests
 		_ = memoryStreamFactory.Created.Count.Should().Be(0);
 	}
 
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponseWhenDisableDirectStreaming()
 	{
 		IResponseBuilder sut = new StringResponseBuilder();

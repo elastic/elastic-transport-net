@@ -5,8 +5,7 @@
 using System;
 using System.Linq;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -33,7 +32,7 @@ public class NodePoolViewProperties
 
 	private static readonly Gen<Health[]> Mixes = Gen.Enum<Health>().Array[1, 8];
 
-	[Fact]
+	[Test]
 	public void AViewOffersEveryUsableNodeExactlyOnce() =>
 		Mixes.Sample(health =>
 		{
@@ -54,7 +53,7 @@ public class NodePoolViewProperties
 			}
 		}, iter: 500);
 
-	[Fact]
+	[Test]
 	public void ConsecutiveViewsRotateByOneSoLoadIsSpread() =>
 		Gen.Int[2, 8].Sample(count =>
 		{
@@ -66,7 +65,7 @@ public class NodePoolViewProperties
 			_ = second.Should().Equal(first.Skip(1).Concat(first.Take(1)), "each view starts one node further on");
 		}, iter: 100);
 
-	[Fact]
+	[Test]
 	public void ADeadNodeIsNeverOfferedWhileAnotherIsUsable() =>
 		Mixes.Where(h => h.Any(x => x == Health.Alive) && h.Any(x => x == Health.DeadForAnHour)).Sample(health =>
 		{
@@ -77,7 +76,7 @@ public class NodePoolViewProperties
 				_ = pool.CreateView().Select(n => n.Uri).Should().NotIntersectWith(dead);
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void ADueNodeIsMarkedForAPingBeforeItIsOffered() =>
 		Mixes.Where(h => h.Any(x => x == Health.DueForRetry)).Sample(health =>
 		{

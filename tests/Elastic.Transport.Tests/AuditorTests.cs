@@ -4,8 +4,7 @@
 
 using System.Linq;
 using Elastic.Transport.Diagnostics.Auditing;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 
 namespace Elastic.Transport.Tests;
@@ -14,7 +13,7 @@ public class AuditorTests
 {
 	private static Auditor Auditor() => new(DefaultDateTimeProvider.Default);
 
-	[Fact]
+	[Test]
 	public void AnEmptyTrailIsEmpty()
 	{
 		var auditor = Auditor();
@@ -23,7 +22,7 @@ public class AuditorTests
 		_ = auditor.ToList().Should().BeEmpty();
 	}
 
-	[Fact]
+	[Test]
 	public void OneEntryIsCountedAndEnumerated()
 	{
 		var auditor = Auditor();
@@ -33,7 +32,7 @@ public class AuditorTests
 		_ = auditor.Select(a => a.Event).Should().Equal(HealthyResponse);
 	}
 
-	[Fact]
+	[Test]
 	public void SeveralEntriesKeepTheirOrderAndCanBeEnumeratedRepeatedly()
 	{
 		var auditor = Auditor();

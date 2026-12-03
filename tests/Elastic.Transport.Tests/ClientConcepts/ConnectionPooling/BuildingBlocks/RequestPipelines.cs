@@ -8,8 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.BuildingBlocks;
 
@@ -59,7 +58,7 @@ public class RequestPipelines
 		}
 	}));
 
-	[Fact]
+	[Test]
 	public void RequestPipelineIsCreatedByTheFactory()
 	{
 		var config = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker());
@@ -70,7 +69,7 @@ public class RequestPipelines
 		pipeline.Should().BeOfType<RequestPipeline>();
 	}
 
-	[Fact]
+	[Test]
 	public void FirstUsageCheckConcurrentThreads()
 	{
 		var uris = new[] { new Uri("http://localhost:9200"), new Uri("http://localhost:9201") };
@@ -84,9 +83,9 @@ public class RequestPipelines
 		var task2 = Task.Run(() => pipeline.FirstPoolUsage(semaphore, null));
 		var task3 = Task.Run(() => pipeline.FirstPoolUsage(semaphore, null));
 
-		var exception = Record.Exception(() => Task.WaitAll(task1, task2, task3));
+		var wait = new Action(() => Task.WaitAll(task1, task2, task3));
 
-		exception.Should().BeNull();
+		wait.Should().NotThrow();
 		semaphore.CurrentCount.Should().Be(1);
 	}
 }

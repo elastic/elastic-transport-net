@@ -6,14 +6,13 @@ using System;
 using System.Linq;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.VirtualizedCluster;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
 public class AuditRecordTests
 {
-	[Fact]
+	[Test]
 	public void AnAuditTrailEntryHasValueEqualityAndKeepsItsCustomToString()
 	{
 		var response = Virtual.Elasticsearch.Bootstrap(1)

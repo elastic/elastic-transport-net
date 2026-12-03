@@ -10,8 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Elastic.Transport.Diagnostics;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -22,47 +21,50 @@ namespace Elastic.Transport.Tests;
 /// </summary>
 public class ArgumentCheckTests
 {
+	// holds nothing that needs disposing: a node pool and defaults
+#pragma warning disable TUnit0023
 	private static readonly ITransportConfiguration Configuration = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")));
+#pragma warning restore TUnit0023
 
 	private static void Rejects(Action action, string parameter) =>
 		action.Should().Throw<ArgumentNullException>().WithParameterName(parameter);
 
-	[Fact]
+	[Test]
 	public void RequestConfigurationRejectsANullConfig() => Rejects(() => _ = new RequestConfiguration(null!), "config");
 
-	[Fact]
+	[Test]
 	public void RequestConfigurationDescriptorRejectsANullConfig() => Rejects(() => _ = new RequestConfigurationDescriptor(null!), "config");
 
-	[Fact]
+	[Test]
 	public void TransportConfigurationRejectsANullConfig() =>
 		Rejects(() => _ = new TransportConfiguration((ITransportConfiguration)null!), "config");
 
-	[Fact]
+	[Test]
 	public void TransportConfigurationDescriptorRejectsANullConfig() =>
 		Rejects(() => _ = new TransportConfigurationDescriptor((ITransportConfiguration)null!), "config");
 
-	[Fact]
+	[Test]
 	public void DistributedTransportRejectsANullConfiguration() => Rejects(() => _ = new DistributedTransport(null!), "configuration");
 
-	[Fact]
+	[Test]
 	public void SniffParserRejectsANullAddress() => Rejects(() => SniffParser.ParseToUri(null!, false), "boundAddress");
 
-	[Fact]
+	[Test]
 	public void UrlFormatterRejectsANullArgument() => Rejects(() => new UrlFormatter(Configuration).Format("x", null, null), "arg");
 
-	[Fact]
+	[Test]
 	public void UrlFormatterRejectsAnEmptyValueForAFormat() =>
 		new Action(() => new UrlFormatter(Configuration).Format("x", string.Empty, null))
 			.Should().Throw<ArgumentException>().Which.Message.Should().Contain("is null or empty");
 
-	[Fact]
+	[Test]
 	public void StreamHandlerRejectsANullSyncWriterWithItsMessage() =>
 		new Action(() => PostData.StreamHandler(0, null!, (_, _, _) => Task.CompletedTask))
 			.Should().Throw<ArgumentNullException>()
 			.WithParameterName("syncWriter")
 			.Where(e => e.Message.Contains("PostData.StreamHandler needs to handle both synchronous and async paths"));
 
-	[Fact]
+	[Test]
 	public void StreamHandlerRejectsANullAsyncWriterWithItsMessage() =>
 		new Action(() => PostData.StreamHandler(0, (_, _) => { }, null!))
 			.Should().Throw<ArgumentNullException>()
@@ -70,45 +72,45 @@ public class ArgumentCheckTests
 			.Where(e => e.Message.Contains("PostData.StreamHandler needs to handle both synchronous and async paths"));
 
 #if NET10_0_OR_GREATER
-	[Fact]
+	[Test]
 	public void PipeReaderRejectsANullReader() => Rejects(() => PostData.PipeReader(null!), "pipeReader");
 
-	[Fact]
+	[Test]
 	public void PipeWriterRejectsANullWriterWithItsMessage() =>
 		new Action(() => PostData.PipeWriter(0, null!))
 			.Should().Throw<ArgumentNullException>()
 			.WithParameterName("asyncWriter")
 			.Where(e => e.Message.Contains("PostData.PipeWriter requires an async writer handler"));
 
-	[Fact]
+	[Test]
 	public void PipeResponseRejectsANullStream() => Rejects(() => _ = new PipeResponse(null!, null), "responseStream");
 #endif
 
-	[Fact]
+	[Test]
 	public void StreamResponseRejectsANullStream() => Rejects(() => _ = new StreamResponse(null!, null), "responseStream");
 
 #if !NETFRAMEWORK
 	// the HttpClient plumbing is not built for .NET Framework, which uses HttpWebRequest
-	[Fact]
+	[Test]
 	public void NonCapturingTimerRejectsANullCallback() =>
 		Rejects(() => NonCapturingTimer.Create(null!, new object(), TimeSpan.Zero, TimeSpan.FromSeconds(1)), "callback");
 
-	[Fact]
+	[Test]
 	public void TheHttpClientFactoryRejectsANullBoundConfiguration() =>
 		Rejects(() => new BoundConfigurationHttpClientFactory(_ => new HttpClientHandler()).CreateClient(null!), "boundConfiguration");
 #endif
 
-	[Fact]
+	[Test]
 	public void ASingleActionObserverRejectsANullAction() => Rejects(() => _ = new SingleObserver(null!), "onNext");
 
-	[Fact]
+	[Test]
 	public void ADoubleActionObserverRejectsANullStartOrEndAction()
 	{
 		Rejects(() => _ = new DoubleObserver(null!, _ => { }), "onNextStart");
 		Rejects(() => _ = new DoubleObserver(_ => { }, null!), "onNextEnd");
 	}
 
-	[Fact]
+	[Test]
 	public void AStaticNodePoolRejectsAnEmptyListOfNodes() =>
 		new Action(() => _ = new StaticNodePool(new List<Node>()))
 			.Should().Throw<ArgumentException>()
@@ -117,7 +119,7 @@ public class ArgumentCheckTests
 
 	// Not the parameter's own name: ToList() throws before the check that names it, with the name LINQ gives it.
 	// It is kept as it is; saying "nodes" would be a change to what is reported, not a refactor.
-	[Fact]
+	[Test]
 	public void AStaticNodePoolReportsANullListOfNodesAsSource() =>
 		Rejects(() => _ = new StaticNodePool((IEnumerable<Node>)null!), "source");
 

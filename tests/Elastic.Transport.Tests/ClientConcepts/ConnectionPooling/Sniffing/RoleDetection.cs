@@ -15,8 +15,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -25,7 +24,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.Sniffing;
 public class RoleDetection
 {
 
-	[Fact]
+	[Test]
 	public async Task DetectsMasterNodes()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -54,7 +53,7 @@ public class RoleDetection
 		await audit.TraceStartup();
 	}
 
-	[Fact]
+	[Test]
 	public async Task DetectsDataNodes()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -83,7 +82,7 @@ public class RoleDetection
 		await audit.TraceStartup();
 	}
 
-	[Fact]
+	[Test]
 	public async Task SkipsNodesThatDisableHttp()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -114,7 +113,7 @@ public class RoleDetection
 		await audit.TraceStartup();
 	}
 
-	[Fact]
+	[Test]
 	public async Task SkipMasterOnlyNodes()
 	{
 
@@ -170,7 +169,7 @@ public class RoleDetection
 		seenNodes.Should().HaveCount(totalNodesInTheCluster - masterNodes.Length);
 	}
 
-	[Fact]
+	[Test]
 	public async Task RespectsCustomPredicate()
 	{
 		var totalNodesInTheCluster = 20;
@@ -226,7 +225,7 @@ public class RoleDetection
 		seenNodes.Should().HaveCount(nodesInRackOne.Length);
 	}
 
-	[Fact]
+	[Test]
 	public async Task CustomPredicateYieldingNothingThrows()
 	{
 		var totalNodesInTheCluster = 20;
@@ -257,7 +256,7 @@ public class RoleDetection
 
 	}
 
-	[Fact]
+	[Test]
 	public async Task DetectsFqdn()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)

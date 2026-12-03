@@ -8,8 +8,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Elastic.Transport.Diagnostics;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Products.Elasticsearch;
 
@@ -36,7 +35,7 @@ public class ClusterNameAttributeTests
 		return new ApiCallDetails { ParsedHeaders = parsed };
 	}
 
-	[Fact]
+	[Test]
 	public void ElasticClusterNameHeaderIsRecordedAsClusterName()
 	{
 		var attributes = NewRegistration()
@@ -46,7 +45,7 @@ public class ClusterNameAttributeTests
 			.WhoseValue.Should().Be(OnPremCluster);
 	}
 
-	[Fact]
+	[Test]
 	public void XFoundHandlingClusterTakesPrecedenceOverElasticClusterName()
 	{
 		var attributes = NewRegistration()
@@ -58,7 +57,7 @@ public class ClusterNameAttributeTests
 			.WhoseValue.Should().Be(CloudCluster);
 	}
 
-	[Fact]
+	[Test]
 	public void MissingClusterHeadersYieldNoClusterNameAttribute()
 	{
 		var attributes = NewRegistration()
@@ -69,7 +68,7 @@ public class ClusterNameAttributeTests
 			.WhoseValue.Should().Be("instance-0000000001");
 	}
 
-	[Fact]
+	[Test]
 	public void ClusterNameIsCachedPerRegistrationInstance()
 	{
 		var first = NewRegistration();
@@ -82,7 +81,7 @@ public class ClusterNameAttributeTests
 			.WhoseValue.Should().Be("cluster-b");
 	}
 
-	[Fact]
+	[Test]
 	public void CachedClusterNameIsReusedForResponsesWithoutClusterHeaders()
 	{
 		var registration = NewRegistration();
@@ -94,7 +93,7 @@ public class ClusterNameAttributeTests
 			.WhoseValue.Should().Be(OnPremCluster);
 	}
 
-	[Fact]
+	[Test]
 	public void DefaultHeadersToParseRequestsBothClusterHeadersUntilResolved()
 	{
 		using var listener = new ActivityListener

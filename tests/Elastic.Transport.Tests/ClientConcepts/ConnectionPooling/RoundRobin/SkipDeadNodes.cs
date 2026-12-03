@@ -12,8 +12,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -24,7 +23,7 @@ public class SkippingDeadNodes
 
 	private const int NumberOfNodes = 3;
 
-	[Fact]
+	[Test]
 	public void EachViewSkipsAheadWithOne()
 	{
 		var seeds = Enumerable.Range(9200, NumberOfNodes).Select(p => new Node(new Uri("http://localhost:" + p))).ToList();
@@ -40,7 +39,7 @@ public class SkippingDeadNodes
 		}
 	}
 
-	[Fact]
+	[Test]
 	public void EachViewSeesNextButSkipsTheDeadNode()
 	{
 		var seeds = Enumerable.Range(9200, NumberOfNodes).Select(p => new Node(new Uri("http://localhost:" + p))).ToList();
@@ -65,7 +64,7 @@ public class SkippingDeadNodes
 			node.Uri.Port.Should().Be(9200);
 		}
 	}
-	[Fact]
+	[Test]
 	public void ViewSeesResurrectedNodes()
 	{
 		var dateTimeProvider = new TestableDateTimeProvider();
@@ -90,7 +89,7 @@ public class SkippingDeadNodes
 		n.IsResurrected.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public async Task FallsOverDeadNodes()
 	{
 
@@ -137,7 +136,7 @@ public class SkippingDeadNodes
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PicksADifferentNodeEachTimeAnodeIsDown()
 	{
 

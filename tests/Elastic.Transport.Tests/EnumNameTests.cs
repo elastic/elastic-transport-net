@@ -5,8 +5,7 @@
 using System;
 using System.Runtime.Serialization;
 using Elastic.Transport.Extensions;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -27,15 +26,15 @@ public class EnumNameTests
 		[EnumMember(Value = "third")] Third,
 	}
 
-	[Fact]
+	[Test]
 	public void UsesTheEnumMemberValueWhenThereIsOne() =>
 		((Enum)Refresh.WaitFor).GetEnumName().Should().Be("wait_for");
 
-	[Fact]
+	[Test]
 	public void FallsBackToTheMemberName() =>
 		((Enum)Refresh.NoAttribute).GetEnumName().Should().Be("NoAttribute");
 
-	[Fact]
+	[Test]
 	public void DifferentEnumTypesWithTheSameNumberDoNotShareAnAnswer()
 	{
 		// Ask in both orders, twice, so a collision would show whichever type populated the cache first.

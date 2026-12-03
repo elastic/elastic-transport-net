@@ -7,8 +7,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 using CompleteTaskOnCloseStream = Elastic.Transport.BoundConfigurationContent.CompleteTaskOnCloseStream;
 
@@ -30,7 +29,7 @@ namespace Elastic.Transport.Tests.Components.TransportClient;
 /// </summary>
 public class RequestDataContentTests
 {
-	[Fact]
+	[Test]
 	public void DisposeDisposesOwnedCancellationTokenSource()
 	{
 		var stream = CreateWrappedStream(out var source, out _, out _);
@@ -40,7 +39,7 @@ public class RequestDataContentTests
 		SourceShouldBeDisposed(source);
 	}
 
-	[Fact]
+	[Test]
 	public async Task DisposeAsyncDisposesOwnedCancellationTokenSource()
 	{
 		var stream = CreateWrappedStream(out var source, out _, out _);
@@ -50,7 +49,7 @@ public class RequestDataContentTests
 		SourceShouldBeDisposed(source);
 	}
 
-	[Fact]
+	[Test]
 	public void CloseDisposesOwnedCancellationTokenSource()
 	{
 		var stream = CreateWrappedStream(out var source, out _, out _);
@@ -60,7 +59,7 @@ public class RequestDataContentTests
 		SourceShouldBeDisposed(source);
 	}
 
-	[Fact]
+	[Test]
 	public void DisposeCompletesSerializeToStreamTask()
 	{
 		var stream = CreateWrappedStream(out _, out var serializeToStreamTask, out _);
@@ -70,7 +69,7 @@ public class RequestDataContentTests
 		serializeToStreamTask.Task.IsCompleted.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void DisposeDoesNotDisposeInnerPipelineStream()
 	{
 		// HttpContent must not dispose the stream it serializes to; that stream is owned by the HttpClient pipeline.

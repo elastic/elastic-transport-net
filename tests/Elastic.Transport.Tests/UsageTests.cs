@@ -7,8 +7,7 @@ using System.Collections.Generic;
 using System.Runtime.Serialization;
 using Elastic.Transport.Products;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 // ReSharper disable UnusedVariable
 // ReSharper disable NotAccessedField.Local
@@ -23,7 +22,7 @@ public class UsageTests
 		Value
 	}
 
-	[Fact]
+	[Test]
 	public void EnumsUseEnumMemberAttribute()
 	{
 		var pool = new StaticNodePool([new Node(new Uri("http://localhost:9200"))]);
@@ -45,14 +44,14 @@ public class UsageTests
 		_ = response.ApiCallDetails.Uri.Should().Be(new Uri("http://localhost:9200?enum=different"));
 	}
 
-	[Fact]
+	[Test]
 	public void TransportVersionIsSet()
 	{
 		var version = ReflectionVersionInfo.TransportVersion;
 		_ = version.Should().NotBeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void Usage()
 	{
 		var pool = new StaticNodePool([new Node(new Uri("http://localhost:9200"))]);
@@ -66,7 +65,7 @@ public class UsageTests
 		var response = transport.Request<StringResponse>(HttpMethod.GET, "/");
 	}
 
-	[Fact]
+	[Test]
 	public void MinimalUsage()
 	{
 		var settings = new TransportConfiguration(new Uri("http://localhost:9200"));
@@ -77,7 +76,7 @@ public class UsageTests
 		var headResponse = transport.Head("/");
 	}
 
-	[Fact]
+	[Test]
 	public void MinimalElasticsearch()
 	{
 		var uri = new Uri("http://localhost:9200");
@@ -89,7 +88,7 @@ public class UsageTests
 		var headResponse = transport.Head("/");
 	}
 
-	[Fact]
+	[Test]
 	public void MinimalUsageWithRequestParameters()
 	{
 		var settings = new TransportConfiguration(new Uri("http://localhost:9200"));
@@ -112,7 +111,7 @@ public class UsageTests
 		public MyClientConfiguration NewSettings(string value) => Assign(value, (c, v) => Setting = v);
 	}
 
-	[Fact]
+	[Test]
 	public void ExtendingConfiguration()
 	{
 		var clientConfiguration = new MyClientConfiguration()

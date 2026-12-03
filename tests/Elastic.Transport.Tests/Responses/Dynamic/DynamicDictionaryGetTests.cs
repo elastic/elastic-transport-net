@@ -5,8 +5,7 @@
 using System;
 using System.IO;
 using System.Text;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Responses.Dynamic;
 
@@ -21,162 +20,162 @@ public class DynamicDictionaryGetTests
 
 	// --- Flat primitives ---
 
-	[Fact]
+	[Test]
 	public void FlatString() => Deserialize("""{"name":"hello"}""").Get<string>("name").Should().Be("hello");
 
-	[Fact]
+	[Test]
 	public void FlatInt() => Deserialize("""{"count":42}""").Get<int>("count").Should().Be(42);
 
-	[Fact]
+	[Test]
 	public void FlatLong() => Deserialize("""{"big":9999999999}""").Get<long>("big").Should().Be(9999999999L);
 
-	[Fact]
+	[Test]
 	public void FlatDouble() => Deserialize("""{"pi":3.14}""").Get<double>("pi").Should().BeApproximately(3.14, 0.001);
 
-	[Fact]
+	[Test]
 	public void FlatBoolTrue() => Deserialize("""{"flag":true}""").Get<bool>("flag").Should().BeTrue();
 
-	[Fact]
+	[Test]
 	public void FlatBoolFalse() => Deserialize("""{"flag":false}""").Get<bool>("flag").Should().BeFalse();
 
-	[Fact]
+	[Test]
 	public void FlatNull() => Deserialize("""{"val":null}""").Get<string>("val").Should().BeNull();
 
 	// --- Nested objects ---
 
-	[Fact]
+	[Test]
 	public void NestedTwoLevels() =>
 		Deserialize("""{"a":{"b":"deep"}}""").Get<string>("a.b").Should().Be("deep");
 
-	[Fact]
+	[Test]
 	public void NestedThreeLevels() =>
 		Deserialize("""{"a":{"b":{"c":99}}}""").Get<int>("a.b.c").Should().Be(99);
 
 	// --- Array properties ---
 
-	[Fact]
+	[Test]
 	public void ArrayPropertyByNumericIndex() =>
 		Deserialize("""{"items":[10,20,30]}""").Get<int>("items.0").Should().Be(10);
 
-	[Fact]
+	[Test]
 	public void ArrayPropertyByNumericIndexSecond() =>
 		Deserialize("""{"items":[10,20,30]}""").Get<int>("items.1").Should().Be(20);
 
-	[Fact]
+	[Test]
 	public void ArrayOfObjectsByIndex() =>
 		Deserialize("""{"hits":[{"name":"a"},{"name":"b"}]}""").Get<string>("hits.0.name").Should().Be("a");
 
-	[Fact]
+	[Test]
 	public void ArrayOfObjectsByIndexSecond() =>
 		Deserialize("""{"hits":[{"name":"a"},{"name":"b"}]}""").Get<string>("hits.1.name").Should().Be("b");
 
 	// --- Bracket index syntax [N] ---
 
-	[Fact]
+	[Test]
 	public void BracketIndex() =>
 		Deserialize("""{"items":[10,20,30]}""").Get<int>("items.[0]").Should().Be(10);
 
-	[Fact]
+	[Test]
 	public void BracketIndexSecond() =>
 		Deserialize("""{"items":[10,20,30]}""").Get<int>("items.[2]").Should().Be(30);
 
-	[Fact]
+	[Test]
 	public void BracketIndexOnNestedArrayOfObjects() =>
 		Deserialize("""{"hits":{"hits":[{"_source":{"name":"first"}},{"_source":{"name":"second"}}]}}""")
 			.Get<string>("hits.hits.[0]._source.name").Should().Be("first");
 
-	[Fact]
+	[Test]
 	public void BracketIndexOnNestedArrayOfObjectsLast() =>
 		Deserialize("""{"hits":{"hits":[{"_source":{"name":"first"}},{"_source":{"name":"second"}}]}}""")
 			.Get<string>("hits.hits.[1]._source.name").Should().Be("second");
 
 	// --- [first()] and _first_ ---
 
-	[Fact]
+	[Test]
 	public void BracketFirst() =>
 		Deserialize("""{"items":["a","b","c"]}""").Get<string>("items.[first()]").Should().Be("a");
 
-	[Fact]
+	[Test]
 	public void UnderscoreFirst() =>
 		Deserialize("""{"items":["a","b","c"]}""").Get<string>("items._first_").Should().Be("a");
 
-	[Fact]
+	[Test]
 	public void BracketFirstOnObjects() =>
 		Deserialize("""{"hits":{"hits":[{"_source":{"name":"first"}},{"_source":{"name":"second"}}]}}""")
 			.Get<string>("hits.hits.[first()]._source.name").Should().Be("first");
 
-	[Fact]
+	[Test]
 	public void UnderscoreFirstOnObjects() =>
 		Deserialize("""{"hits":{"hits":[{"_source":{"name":"first"}},{"_source":{"name":"second"}}]}}""")
 			.Get<string>("hits.hits._first_._source.name").Should().Be("first");
 
 	// --- [last()] and _last_ ---
 
-	[Fact]
+	[Test]
 	public void BracketLast() =>
 		Deserialize("""{"items":["a","b","c"]}""").Get<string>("items.[last()]").Should().Be("c");
 
-	[Fact]
+	[Test]
 	public void UnderscoreLast() =>
 		Deserialize("""{"items":["a","b","c"]}""").Get<string>("items._last_").Should().Be("c");
 
-	[Fact]
+	[Test]
 	public void BracketLastOnObjects() =>
 		Deserialize("""{"hits":{"hits":[{"_source":{"name":"first"}},{"_source":{"name":"second"}}]}}""")
 			.Get<string>("hits.hits.[last()]._source.name").Should().Be("second");
 
-	[Fact]
+	[Test]
 	public void UnderscoreLastOnObjects() =>
 		Deserialize("""{"hits":{"hits":[{"_source":{"name":"first"}},{"_source":{"name":"second"}}]}}""")
 			.Get<string>("hits.hits._last_._source.name").Should().Be("second");
 
 	// --- Deep nesting: objects containing arrays containing objects ---
 
-	[Fact]
+	[Test]
 	public void DeepNesting() =>
 		Deserialize("""{"response":{"data":{"items":[{"sub":{"value":42}}]}}}""")
 			.Get<int>("response.data.items.0.sub.value").Should().Be(42);
 
-	[Fact]
+	[Test]
 	public void DeepNestingWithBrackets() =>
 		Deserialize("""{"response":{"data":{"items":[{"sub":{"value":42}}]}}}""")
 			.Get<int>("response.data.items.[0].sub.value").Should().Be(42);
 
 	// --- _arbitrary_key_ ---
 
-	[Fact]
+	[Test]
 	public void ArbitraryKeyTraversesIntoFirstKey() =>
 		Deserialize("""{"data":{"some_key":{"value":1}}}""")
 			.Get<int>("data._arbitrary_key_.value").Should().Be(1);
 
-	[Fact]
+	[Test]
 	public void ArbitraryKeyReturnsKeyName() =>
 		Deserialize("""{"data":{"first_key":"v1","second_key":"v2"}}""")
 			.Get<string>("data._arbitrary_key_").Should().NotBeNull();
 
 	// --- Edge cases ---
 
-	[Fact]
+	[Test]
 	public void MissingPath() =>
 		Deserialize("""{"a":1}""").Get<string>("b").Should().BeNull();
 
-	[Fact]
+	[Test]
 	public void DeepMissingPath() =>
 		Deserialize("""{"a":{"b":1}}""").Get<string>("a.c.d").Should().BeNull();
 
-	[Fact]
+	[Test]
 	public void NullPath() =>
 		Deserialize("""{"a":1}""").Get<string>(null).Should().BeNull();
 
-	[Fact]
+	[Test]
 	public void EmptyObject() =>
 		Deserialize("""{}""").Get<string>("a").Should().BeNull();
 
-	[Fact]
+	[Test]
 	public void OutOfBoundsIndex() =>
 		Deserialize("""{"items":[1]}""").Get<int>("items.99").Should().Be(0);
 
-	[Fact]
+	[Test]
 	public void OutOfBoundsFirstOnEmpty()
 	{
 		// _first_ on empty array returns NullValue
@@ -184,7 +183,7 @@ public class DynamicDictionaryGetTests
 		result.Should().BeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void OutOfBoundsLastOnEmpty()
 	{
 		var result = Deserialize("""{"items":[]}""").Get<string>("items._last_");
@@ -193,25 +192,25 @@ public class DynamicDictionaryGetTests
 
 	// --- Type conversions ---
 
-	[Fact]
+	[Test]
 	public void IntAsLong() =>
 		Deserialize("""{"v":42}""").Get<long>("v").Should().Be(42L);
 
-	[Fact]
+	[Test]
 	public void DoubleAsFloat() =>
 		Deserialize("""{"v":3.14}""").Get<float>("v").Should().BeApproximately(3.14f, 0.001f);
 
-	[Fact]
+	[Test]
 	public void DateTimeParsing() =>
 		Deserialize("""{"d":"2024-01-15T10:30:00Z"}""").Get<DateTime>("d").Should().Be(new DateTime(2024, 1, 15, 10, 30, 0, DateTimeKind.Utc));
 
 	// --- Root-level array ---
 
-	[Fact]
+	[Test]
 	public void RootLevelArrayByIndex() =>
 		Deserialize("""[{"name":"a"},{"name":"b"}]""").Get<string>("0.name").Should().Be("a");
 
-	[Fact]
+	[Test]
 	public void RootLevelArraySecondElement() =>
 		Deserialize("""[{"name":"a"},{"name":"b"}]""").Get<string>("1.name").Should().Be("b");
 }

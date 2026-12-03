@@ -15,14 +15,13 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Xunit;
 
 namespace Elastic.Transport.Pipes.IntegrationTests;
 
 /// <summary>
 /// A mock Elasticsearch server that provides endpoints for testing pipe-based request/response handling.
 /// </summary>
-public class MockElasticsearchServer : IAsyncLifetime, IDisposable
+public class MockElasticsearchServer : TUnit.Core.Interfaces.IAsyncInitializer, IAsyncDisposable, IDisposable
 {
 	private readonly IHost _host;
 	private readonly IServer _server;
@@ -50,7 +49,7 @@ public class MockElasticsearchServer : IAsyncLifetime, IDisposable
 
 	public ITransport Transport { get; private set; } = null!;
 
-	public async ValueTask InitializeAsync()
+	public async Task InitializeAsync()
 	{
 		await _host.StartAsync();
 		var addresses = _server.Features.Get<IServerAddressesFeature>();

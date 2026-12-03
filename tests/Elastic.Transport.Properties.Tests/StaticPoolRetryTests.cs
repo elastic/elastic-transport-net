@@ -5,9 +5,8 @@
 using System.Linq;
 using System.Threading.Tasks;
 using CsCheck;
-using FluentAssertions;
+using AwesomeAssertions;
 using Nullean.Entities.CsCheck;
-using Xunit;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -18,7 +17,7 @@ public class StaticPoolRetryTests
 	// made 2 attempts and succeeded, where the diagram allows 1 attempt and a failure.
 
 	/// <summary>The pipeline and the diagram agree, for every generated scenario.</summary>
-	[Fact]
+	[Test]
 	public void PipelineMatchesTheModel() =>
 		Scenario.Generator.Sample(scenario =>
 		{
@@ -30,7 +29,7 @@ public class StaticPoolRetryTests
 		}, iter: 500);
 
 	/// <summary>Same model check where the retry budget cannot bind (default MaxRetries): holds today.</summary>
-	[Fact]
+	[Test]
 	public void PipelineMatchesTheModelWithDefaultRetries() =>
 		Scenario.Generator.Select(s => s with { MaxRetries = null }).Sample(scenario =>
 		{
@@ -42,13 +41,13 @@ public class StaticPoolRetryTests
 		}, iter: 300);
 
 	/// <summary>The same scenarios, judged by named rules instead of an exact expected trail.</summary>
-	[Fact]
+	[Test]
 	public async Task EveryFinishedRequestKeepsItsRules() =>
 		await AutoTest
 			.For(RequestOutcomeConstraints.Instance, Scenario.Generator.Select(RequestOutcome.Run))
 			.RunAsync();
 
-	[Fact]
+	[Test]
 	public async Task NoRequestExceedsItsRetryBudget() =>
 		await AutoTest
 			.For(RetryBudgetConstraints.Instance, Scenario.Generator.Select(RequestOutcome.Run))

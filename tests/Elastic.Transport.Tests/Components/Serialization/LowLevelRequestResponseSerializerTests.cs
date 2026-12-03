@@ -6,14 +6,13 @@ using System;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Components.Serialization;
 
 public class LowLevelRequestResponseSerializerTests : SerializerTestBase
 {
-	[Fact]
+	[Test]
 	public void SerializesException()
 	{
 		// NOTE: Any changes to this file, may change the assertion since we validate the full JSON which

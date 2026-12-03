@@ -7,8 +7,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using CsCheck;
 using Elastic.Transport.Extensions;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -75,7 +74,7 @@ public partial class SemVersionProperties
 		return pa.Length.CompareTo(pb.Length);
 	}
 
-	[Fact]
+	[Test]
 	public void AVersionPrintedAndParsedIsTheSameVersion() =>
 		Version.Sample(v =>
 		{
@@ -84,11 +83,11 @@ public partial class SemVersionProperties
 				.Should().Be((v.Major, v.Minor, v.Patch, v.Prerelease ?? "", v.Metadata ?? ""), v.ToString());
 		}, iter: 1000);
 
-	[Fact]
+	[Test]
 	public void EveryGeneratedVersionMatchesTheOfficialRegex() =>
 		Version.Sample(v => _ = Official().IsMatch(v.ToString()).Should().BeTrue(v.ToString()), iter: 500);
 
-	[Fact]
+	[Test]
 	public void TheParserAcceptsExactlyWhatTheOfficialRegexAccepts() =>
 		// Strings built from the characters that matter, so most are near misses: leading zeros, empty parts, stray dots.
 		Gen.Char["0123456789.-+abZ"].Array[0, 14].Select(c => new string(c)).Sample(text =>
@@ -103,12 +102,12 @@ public partial class SemVersionProperties
 			_ = parsed.Should().Be(fitsInInts, $"'{text}'");
 		}, iter: 5000);
 
-	[Fact]
+	[Test]
 	public void PrecedenceFollowsTheSemverRules() =>
 		Gen.Select(Version, Version).Sample((a, b) =>
 			_ = Math.Sign(a.CompareByPrecedence(b)).Should().Be(Math.Sign(Precedence(a, b)), $"{a} vs {b}"), iter: 2000);
 
-	[Fact]
+	[Test]
 	public void PrecedenceIsAProperOrdering() =>
 		Gen.Select(Version, Version, Version).Sample((a, b, c) =>
 		{
@@ -118,17 +117,17 @@ public partial class SemVersionProperties
 				_ = a.CompareByPrecedence(c).Should().BeLessThanOrEqualTo(0, "transitive");
 		}, iter: 2000);
 
-	[Fact]
+	[Test]
 	public void BuildMetadataNeverChangesPrecedence() =>
 		Gen.Select(Version, Metadata).Sample((v, meta) =>
 			_ = v.CompareByPrecedence(new SemVersion(v.Major, v.Minor, v.Patch, v.Prerelease, meta)).Should().Be(0, $"{v} with metadata {meta}"), iter: 500);
 
-	[Fact]
+	[Test]
 	public void APreReleaseAlwaysPrecedesItsRelease() =>
 		Gen.Select(Version, Identifier).Sample((v, id) =>
 			_ = new SemVersion(v.Major, v.Minor, v.Patch, id).CompareByPrecedence(new SemVersion(v.Major, v.Minor, v.Patch)).Should().BeNegative(), iter: 500);
 
-	[Fact]
+	[Test]
 	public void CompareToIsZeroExactlyWhenTheVersionsAreEqual() =>
 		Gen.Select(Version, Version).Sample((a, b) =>
 			_ = (a.CompareTo(b) == 0).Should().Be(a.Equals(b), $"{a} vs {b}"), iter: 2000);

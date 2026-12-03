@@ -12,8 +12,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -22,7 +21,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.RequestOverri
 public class RespectsAllowedStatusCode
 {
 
-	[Fact]
+	[Test]
 	public async Task CanOverrideBadResponse()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)

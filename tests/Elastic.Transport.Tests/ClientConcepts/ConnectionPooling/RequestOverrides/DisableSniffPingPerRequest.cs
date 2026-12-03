@@ -14,8 +14,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -25,7 +24,7 @@ public class DisableSniffPingPerRequest
 {
 
 	// The first call (DisableSniffing) behaves correctly; the second call (SniffOnStartup) hits the NRE.
-	[Fact]
+	[Test]
 	public async Task DisableSniff()
 	{
 
@@ -58,7 +57,7 @@ public class DisableSniffPingPerRequest
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task DisablePing()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -80,7 +79,7 @@ public class DisableSniffPingPerRequest
 
 	// Request override DisablePing() ignored: audit trail shows PingFailure on 9200, 9201, 9202, ...
 	// Expected: only HealthyResponse 9200.
-	[Fact]
+	[Test]
 	public async Task DisableSniffAndPing()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)

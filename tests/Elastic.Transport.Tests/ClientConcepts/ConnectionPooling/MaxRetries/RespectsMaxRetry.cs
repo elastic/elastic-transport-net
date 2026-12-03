@@ -14,8 +14,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -24,7 +23,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.MaxRetries;
 public class RespectsMaxRetry
 {
 
-	[Fact]
+	[Test]
 	public async Task DefaultMaxIsNumberOfNodes()
 	{
 
@@ -52,7 +51,7 @@ public class RespectsMaxRetry
 	}
 
 	// Expected: BadRequest 9200..9203 then MaxRetriesReached.
-	[Fact]
+	[Test]
 	public async Task FixedMaximumNumberOfRetries()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -73,7 +72,7 @@ public class RespectsMaxRetry
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task RespectsOveralRequestTimeout()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -93,7 +92,7 @@ public class RespectsMaxRetry
 	}
 
 	// RequestTimeout 2s, MaxRetryTimeout 10s, each call takes 3s. Expected 5 BadRequest attempts then MaxTimeoutReached.
-	[Fact]
+	[Test]
 	public async Task RespectsMaxRetryTimeoutOverRequestTimeout()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -117,7 +116,7 @@ public class RespectsMaxRetry
 	}
 
 	// Expected: BadRequest 9200, BadRequest 9201, MaxRetriesReached, FailedOverAllNodes.
-	[Fact]
+	[Test]
 	public async Task RetriesAreLimitedByNodesInPool()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(2)
@@ -138,7 +137,7 @@ public class RespectsMaxRetry
 	}
 
 	// thrown from the VirtualizedCluster ctor; VirtualCluster.SingleNodeConnection does not set DateTimeProvider on the pool.
-	[Fact]
+	[Test]
 	public async Task DoesNotRetryOnSingleNodeConnectionPool()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)

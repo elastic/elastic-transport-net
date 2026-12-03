@@ -6,10 +6,9 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using CsCheck;
-using FluentAssertions;
+using AwesomeAssertions;
 using Nullean.Entities;
 using Nullean.Entities.CsCheck;
-using Xunit;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -57,12 +56,12 @@ public static partial class NodeSnapshotConstraints
 
 public class NodeHealthTests
 {
-	[Fact]
+	[Test]
 	public async Task NodesOnlyShowStatesThatExist() =>
 		await AutoTest.For(NodeSnapshotConstraints.Instance, NodeSnapshot.Generator).RunAsync();
 
 	/// <summary>Two threads failing one node must both count: this was <c>FailedAttempts++</c> on an auto-property.</summary>
-	[Fact]
+	[Test]
 	public void ConcurrentFailuresAreAllCounted()
 	{
 		const int threads = 8, each = 5_000;

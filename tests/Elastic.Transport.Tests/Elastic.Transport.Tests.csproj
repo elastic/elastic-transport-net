@@ -2,24 +2,10 @@
 
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0;net481</TargetFrameworks>
-    <IsTestProject>True</IsTestProject>
-    <IsPackable>false</IsPackable>
     <NoWarn>CS8002</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="GitHubActionsTestLogger">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" VersionOverride="2.8.2">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="Nullean.VsTest.Pretty.TestLogger" VersionOverride="0.4.0" />
-    <PackageReference Include="FluentAssertions" />
     <PackageReference Condition="'$(TargetFramework)' != 'net481'" Include="Soenneker.Utils.AutoBogus" />
   </ItemGroup>
 

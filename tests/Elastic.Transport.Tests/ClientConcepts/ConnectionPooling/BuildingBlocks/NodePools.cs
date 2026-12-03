@@ -5,8 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.BuildingBlocks;
 
@@ -15,7 +14,7 @@ public class NodePools
 	private static IEnumerable<Uri> Uris(int count = 5) =>
 		Enumerable.Range(9200, count).Select(port => new Uri($"http://localhost:{port}"));
 
-	[Fact]
+	[Test]
 	public void SingleNode()
 	{
 		var uri = new Uri("http://localhost:9201");
@@ -31,7 +30,7 @@ public class NodePools
 		new TransportConfiguration(uri).NodePool.Should().BeOfType<SingleNodePool>();
 	}
 
-	[Fact]
+	[Test]
 	public void Static()
 	{
 		var pool = new StaticNodePool(Uris());
@@ -45,7 +44,7 @@ public class NodePools
 
 	private sealed class SeededRandomNodePool(IEnumerable<Node> nodes, int seed) : StaticNodePool(nodes, randomize: true, randomizeSeed: seed);
 
-	[Fact]
+	[Test]
 	public void RandomizedInitialNodes()
 	{
 		const int nodeCount = 100;
@@ -63,7 +62,7 @@ public class NodePools
 			.BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void Sniffing()
 	{
 		var pool = new SniffingNodePool(Uris());
@@ -75,7 +74,7 @@ public class NodePools
 		new TransportConfiguration(pool).NodePool.Should().BeOfType<SniffingNodePool>();
 	}
 
-	[Fact]
+	[Test]
 	public void Sticky()
 	{
 		var pool = new StickyNodePool(Uris());
@@ -87,7 +86,7 @@ public class NodePools
 		new TransportConfiguration(pool).NodePool.Should().BeOfType<StickyNodePool>();
 	}
 
-	[Fact]
+	[Test]
 	public void SniffingSortedSticky()
 	{
 		var pool = new StickySniffingNodePool(Uris(), node =>

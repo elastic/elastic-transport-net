@@ -13,8 +13,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -23,7 +22,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.Sniffing;
 public class OnConnectionFailure
 {
 
-	[Fact]
+	[Test]
 	public async Task DoesASniffAfterConnectionFailure()
 	{
 
@@ -78,7 +77,7 @@ public class OnConnectionFailure
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task DoesASniffAfterConnectionFailureOnPing()
 	{
 
@@ -140,7 +139,7 @@ public class OnConnectionFailure
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task UsesPublishAddress()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(2)

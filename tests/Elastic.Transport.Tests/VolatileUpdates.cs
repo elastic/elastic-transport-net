@@ -6,8 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -21,7 +20,7 @@ public class VolatileUpdates
 		.Select(u => new Node(u))
 		.ToList();
 
-	[Fact]
+	[Test]
 	public void SniffingPoolWithstandsConcurrentReadAndWrites()
 	{
 		var uris = Enumerable.Range(9200, _numberOfNodes).Select(p => new Uri("http://localhost:" + p));
@@ -32,7 +31,7 @@ public class VolatileUpdates
 		_ = callSniffing.Should().NotThrow();
 	}
 
-	[Fact]
+	[Test]
 	public void StaticPoolWithstandsConcurrentReadAndWrites()
 	{
 		var uris = Enumerable.Range(9200, _numberOfNodes).Select(p => new Uri("http://localhost:" + p));

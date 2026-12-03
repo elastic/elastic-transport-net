@@ -5,14 +5,13 @@
 using System.Linq;
 using CsCheck;
 using Elastic.Transport.Diagnostics.Auditing;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
 public class AuditorProperties
 {
-	[Fact]
+	[Test]
 	public void ATrailKeepsEveryEventInOrderWhateverItsLength() =>
 		Gen.Enum<AuditEvent>().Array[0, 30].Sample(events =>
 		{

@@ -3,14 +3,13 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Transport.Extensions;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
 public class SemVersionTests
 {
-	[Fact]
+	[Test]
 	public void AVersionWithAPreReleaseComparesEqualToAnIdenticalCopy()
 	{
 		// CompareByPrecedence used to end by comparing this.Prerelease with other.Metadata.
@@ -22,7 +21,7 @@ public class SemVersionTests
 		_ = a.Equals(b).Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void BuildMetadataDoesNotChangePrecedenceButDoesDistinguishVersions()
 	{
 		var plain = new SemVersion(1, 2, 3, "rc.1");
@@ -33,7 +32,7 @@ public class SemVersionTests
 		_ = plain.Equals(built).Should().BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void APreReleaseComesBeforeItsRelease() =>
 		_ = new SemVersion(1, 0, 0, "rc.1").CompareByPrecedence(new SemVersion(1, 0, 0)).Should().BeLessThan(0);
 }

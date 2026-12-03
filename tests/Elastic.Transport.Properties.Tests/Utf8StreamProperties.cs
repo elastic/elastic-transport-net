@@ -8,8 +8,7 @@ using System.Linq;
 using System.Text;
 using CsCheck;
 using Elastic.Transport.Extensions;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -34,7 +33,7 @@ public class Utf8StreamProperties
 		return all.ToArray();
 	}
 
-	[Fact]
+	[Test]
 	public void AStringReadInAnySizedPiecesIsItsUtf8Bytes() =>
 		Gen.Select(AnyText, Gen.Int[1, 64]).Sample((text, bufferSize) =>
 		{
@@ -43,7 +42,7 @@ public class Utf8StreamProperties
 			_ = ReadWith(stream, bufferSize).Should().Equal(Encoding.UTF8.GetBytes(text), $"read in pieces of {bufferSize}");
 		}, iter: 1000);
 
-	[Fact]
+	[Test]
 	public void ASpanOfCharactersIsItsUtf8Bytes() =>
 		Gen.Select(AnyText, Gen.Int[1, 64]).Sample((text, bufferSize) =>
 		{
@@ -52,7 +51,7 @@ public class Utf8StreamProperties
 			_ = ReadWith(stream, bufferSize).Should().Equal(Encoding.UTF8.GetBytes(text));
 		}, iter: 500);
 
-	[Fact]
+	[Test]
 	public void BytesReadInAnySizedPiecesComeBackWhole() =>
 		Gen.Select(Gen.Byte.Array[0, 2000], Gen.Int[1, 97]).Sample((bytes, bufferSize) =>
 		{

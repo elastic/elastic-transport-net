@@ -14,22 +14,22 @@ using Elastic.Transport.Diagnostics;
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.IntegrationTests.Plumbing.Stubs;
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Xunit;
 
 namespace Elastic.Transport.IntegrationTests.OpenTelemetry;
 
 // We cannot allow these tests to run in parallel with other tests as the listener may pick up other activities.
-[Collection(nameof(NonParallel))]
+[NotInParallel]
+[ClassDataSource<TestServerFixture>(Shared = SharedType.PerAssembly)]
 public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTestsBase(instance)
 {
 	internal const string Cluster = "e9106fc68e3044f0b1475b04bf4ffd5f";
 	internal const string Instance = "instance-0000000001";
 	internal const string OnPremCluster = "my-onprem-cluster";
 
-	[Fact]
+	[Test]
 	public async Task ElasticsearchTagsShouldBeSetWhenUsingTheElasticsearchRegistration()
 	{
 		var (activity, _) = await CaptureActivityAsync("/opentelemetry");
@@ -45,7 +45,7 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 		TagValue(activity, OpenTelemetryAttributes.ElasticTransportProductVersion).Should().Be(informationalVersion);
 	}
 
-	[Fact]
+	[Test]
 	public async Task ClusterNameIsTakenFromElasticClusterNameHeaderWhenCloudHeaderIsAbsent()
 	{
 		var (activity, _) = await CaptureActivityAsync("/opentelemetry/onprem");
@@ -54,7 +54,7 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 		_ = activity.TagObjects.Should().NotContain(t => t.Key == OpenTelemetryAttributes.DbElasticsearchNodeName);
 	}
 
-	[Fact]
+	[Test]
 	public async Task CloudClusterHeaderTakesPrecedenceOverElasticClusterNameHeader()
 	{
 		var (activity, _) = await CaptureActivityAsync("/opentelemetry/both");
@@ -62,7 +62,7 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 		TagValue(activity, OpenTelemetryAttributes.DbElasticsearchClusterName).Should().Be(Cluster);
 	}
 
-	[Fact]
+	[Test]
 	public async Task ParsingAllHeadersAlongsideTelemetryHeadersSucceeds()
 	{
 		var (_, response) = await CaptureActivityAsync("/opentelemetry", new RequestConfiguration { ParseAllHeaders = true });
@@ -73,7 +73,7 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 		_ = values.Should().ContainSingle().Which.Should().Be(Cluster);
 	}
 
-	[Fact]
+	[Test]
 	public async Task ExplicitlyParsingATelemetryHeaderSucceeds()
 	{
 		var (_, response) = await CaptureActivityAsync("/opentelemetry/onprem",
@@ -123,7 +123,7 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 		ActivitySource.AddActivityListener(listener);
 
 		var response = await transport.RequestAsync<VoidResponse>(
-			new EndpointPath(HttpMethod.GET, path), postData: null, null, requestConfiguration, TestContext.Current.CancellationToken);
+			new EndpointPath(HttpMethod.GET, path), postData: null, null, requestConfiguration, TestContext.Current!.Execution.CancellationToken);
 
 		_ = mre.WaitOne(TimeSpan.FromSeconds(1)).Should().BeTrue();
 		_ = stopped.Should().NotBeNull();
@@ -161,6 +161,3 @@ public class OpenTelemetryController : ControllerBase
 		return Task.CompletedTask;
 	}
 }
-
-[CollectionDefinition(nameof(NonParallel), DisableParallelization = true)]
-public class NonParallel { }

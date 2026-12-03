@@ -4,57 +4,57 @@
 
 using Elastic.Elasticsearch.Ephemeral;
 using Elastic.Elasticsearch.Managed;
-using Elastic.Elasticsearch.Xunit;
 using Elastic.Transport;
 using Elastic.Transport.Products.Elasticsearch;
-using Xunit;
-using Xunit.Abstractions;
+using TUnit.Core.Interfaces;
 using static Elastic.Elasticsearch.Ephemeral.ClusterAuthentication;
-
-[assembly: TestFramework("Elastic.Elasticsearch.Xunit.Sdk.ElasticTestFramework", "Elastic.Elasticsearch.Xunit")]
 
 namespace Elastic.Elasticsearch.IntegrationTests;
 
-/// <summary> Declare our cluster that we want to inject into our test classes </summary>
-public class DefaultCluster(XunitClusterConfiguration xunitClusterConfiguration) : XunitClusterBase(xunitClusterConfiguration)
+/// <summary>
+/// The ephemeral cluster the test classes share: downloaded and started before the first test of a class that asks for it and
+/// stopped after the last one. Both clusters use the same port, so the test classes do not run alongside each other.
+/// </summary>
+public class DefaultCluster(EphemeralClusterConfiguration configuration)
+	: EphemeralCluster<EphemeralClusterConfiguration>(configuration), IAsyncInitializer
 {
-	public DefaultCluster() : this(new XunitClusterConfiguration(Version) { StartingPortNumber = 9202, AutoWireKnownProxies = true }) { }
+	public DefaultCluster() : this(new EphemeralClusterConfiguration(Version) { StartingPortNumber = 9202, AutoWireKnownProxies = true }) { }
 
 	protected static string Version => "8.7.0";
 
-	public ITransport CreateClient(ITestOutputHelper output) =>
-		this.GetOrAddClient(cluster =>
-		{
-			var nodes = NodesUris();
-			var nodePool = new StaticNodePool(nodes);
-			var settings = new TransportConfigurationDescriptor(nodePool, productRegistration: ElasticsearchProductRegistration.Default)
-				.RequestTimeout(TimeSpan.FromSeconds(5))
-				.OnRequestCompleted(d =>
-				{
-					try
-					{
-						output.WriteLine(d.DebugInformation);
-					}
-					catch
-					{
-						// ignored
-					}
-				})
-				.EnableDebugMode();
-			if (ClusterConfiguration.Features.HasFlag(ClusterFeatures.Security))
-				settings = settings.Authentication(new BasicAuthentication(Admin.Username, Admin.Password));
-			if (cluster.DetectedProxy != DetectedProxySoftware.None)
-				settings = settings.Proxy(new Uri("http://localhost:8080"));
-			if (ClusterConfiguration.Features.HasFlag(ClusterFeatures.SSL))
-				settings = settings.ServerCertificateValidationCallback(CertificateValidations.AllowAll);
+	public Task InitializeAsync() => Task.Run(() => Start(TimeSpan.FromMinutes(10)));
 
-			return new DistributedTransport(settings);
-		});
+	public ITransport CreateClient()
+	{
+		var nodePool = new StaticNodePool(NodesUris());
+		var settings = new TransportConfigurationDescriptor(nodePool, productRegistration: ElasticsearchProductRegistration.Default)
+			.RequestTimeout(TimeSpan.FromSeconds(5))
+			.OnRequestCompleted(d =>
+			{
+				try
+				{
+					TestContext.Current?.OutputWriter.WriteLine(d.DebugInformation);
+				}
+				catch
+				{
+					// ignored
+				}
+			})
+			.EnableDebugMode();
+		if (ClusterConfiguration.Features.HasFlag(ClusterFeatures.Security))
+			settings = settings.Authentication(new BasicAuthentication(Admin.Username, Admin.Password));
+		if (DetectedProxy != DetectedProxySoftware.None)
+			settings = settings.Proxy(new Uri("http://localhost:8080"));
+		if (ClusterConfiguration.Features.HasFlag(ClusterFeatures.SSL))
+			settings = settings.ServerCertificateValidationCallback(CertificateValidations.AllowAll);
+
+		return new DistributedTransport(settings);
+	}
 }
 
 public class SecurityCluster : DefaultCluster
 {
-	public SecurityCluster() : base(new XunitClusterConfiguration(Version, ClusterFeatures.Security | ClusterFeatures.SSL | ClusterFeatures.XPack)
+	public SecurityCluster() : base(new EphemeralClusterConfiguration(Version, ClusterFeatures.Security | ClusterFeatures.SSL | ClusterFeatures.XPack)
 	{
 		StartingPortNumber = 9202
 	})

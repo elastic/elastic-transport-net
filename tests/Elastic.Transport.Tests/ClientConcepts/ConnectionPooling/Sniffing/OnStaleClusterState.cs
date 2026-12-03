@@ -15,8 +15,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -26,7 +25,7 @@ public class OnStaleClusterState
 {
 
 	// After ChangeTime(+31min) expected SniffOnStaleCluster, SniffSuccess 9202, HealthyResponse 9201.
-	[Fact]
+	[Test]
 	public async Task ASniffOnStartupHappens()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)

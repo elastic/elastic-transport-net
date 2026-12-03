@@ -3,12 +3,11 @@
 // See the LICENSE file in the project root for more information
 
 using System.Threading.Tasks;
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
-using Xunit;
 
 namespace Elastic.Transport.IntegrationTests.Plumbing.Examples;
 
@@ -17,13 +16,14 @@ namespace Elastic.Transport.IntegrationTests.Plumbing.Examples;
 /// Since it extends <see cref="ClassServerTestsBase{TServer}"/> it server is only shared between the tests inside this class.
 /// The server is also started and stopped after all the tests in this class run.
 /// </summary>
+[ClassDataSource<BufferedServerFixture>(Shared = SharedType.PerClass)]
 public class EndpointIntegrationTests(BufferedServerFixture instance)
 	: ClassServerTestsBase<BufferedServerFixture>(instance)
 {
-	[Fact]
+	[Test]
 	public async Task CanCallIntoEndpoint()
 	{
-		var response = await RequestHandler.GetAsync<StringResponse>(BufferedStartup.Endpoint, cancellationToken: TestContext.Current.CancellationToken);
+		var response = await RequestHandler.GetAsync<StringResponse>(BufferedStartup.Endpoint, cancellationToken: TestContext.Current!.Execution.CancellationToken);
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue("{0}", response.ApiCallDetails.DebugInformation);
 	}
 }

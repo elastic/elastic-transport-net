@@ -15,8 +15,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -25,7 +24,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.Sniffing;
 public class OnStartupSniffing
 {
 
-	[Fact]
+	[Test]
 	public async Task ASniffOnStartupHappens()
 	{
 
@@ -51,7 +50,7 @@ public class OnStartupSniffing
 		 );
 	}
 
-	[Fact]
+	[Test]
 	public async Task ASniffOnStartupHappensOnce()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -81,7 +80,7 @@ public class OnStartupSniffing
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task SniffOnStartUpTakesNewClusterState()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -108,7 +107,7 @@ public class OnStartupSniffing
 		});
 	}
 
-	[Fact]
+	[Test]
 	public async Task SniffTriesAllNodes()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -137,7 +136,7 @@ public class OnStartupSniffing
 		});
 	}
 
-	[Fact]
+	[Test]
 	public async Task SniffPrefersMasterNodes()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(new[] {
@@ -160,7 +159,7 @@ public class OnStartupSniffing
 		});
 	}
 
-	[Fact]
+	[Test]
 	public async Task SniffPrefersMasterNodesButStillFailsOver()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(new[] {

@@ -5,14 +5,13 @@
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Responses.Dynamic;
 
 public class DynamicResponseBuilderTests
 {
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponseForJsonData()
 	{
 		IResponseBuilder sut = new DynamicResponseBuilder();
@@ -33,7 +32,7 @@ public class DynamicResponseBuilderTests
 		_ = result.Body.Get<string>("_index").Should().Be("my-index");
 	}
 
-	[Fact]
+	[Test]
 	public async Task ReturnsExpectedResponseForNonJsonData()
 	{
 		IResponseBuilder sut = new DynamicResponseBuilder();

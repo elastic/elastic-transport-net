@@ -14,8 +14,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -24,7 +23,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.Exceptions;
 public class UnrecoverableExceptions
 {
 
-	[Fact]
+	[Test]
 	public void SomePipelineFailuresAreRecoverable()
 	{
 #pragma warning disable CA2263 // the generic overload does not exist on net481
@@ -58,7 +57,7 @@ public class UnrecoverableExceptions
 		}
 	}
 
-	[Fact]
+	[Test]
 	public async Task BadAuthenticationIsUnrecoverable()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -83,7 +82,7 @@ public class UnrecoverableExceptions
 
 	// PipelineFailure.BadAuthentication is documented as short-circuiting during a ping: bad credentials on one node
 	// will not be better on the next, so the request stops after the first ping instead of pinging every node.
-	[Fact]
+	[Test]
 	public async Task BadAuthenticationOnPingIsUnrecoverable()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -118,7 +117,7 @@ public class UnrecoverableExceptions
 		<!-- a padding to disable MSIE and Chrome friendly error page -->
 		""";
 
-	[Fact]
+	[Test]
 	public async Task BadAuthenticationHtmlResponseIsIgnored()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -144,7 +143,7 @@ public class UnrecoverableExceptions
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task BadAuthenticationHtmlResponseStillExposedWhenUsingDisableDirectStreaming()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -171,7 +170,7 @@ public class UnrecoverableExceptions
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task BadAuthenticationIsUnrecoverableOnResponse()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
@@ -190,7 +189,7 @@ public class UnrecoverableExceptions
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task BadAuthenticationHtmlResponseStillExposedWhenUsingDisableDirectStreamingOnResponse()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)

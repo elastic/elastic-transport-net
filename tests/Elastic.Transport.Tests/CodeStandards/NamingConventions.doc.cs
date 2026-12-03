@@ -6,8 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static System.StringComparison;
 
 namespace Elastic.Transport.Tests.CodeStandards;
@@ -21,7 +20,7 @@ public class NamingConventions
 	/**
 	* Class names that end with `Base` suffix are abstract
 	*/
-	[Fact]
+	[Test]
 	public void ClassNameContainsBaseShouldBeAbstract()
 	{
 		var exceptions = Array.Empty<Type>();
@@ -59,7 +58,7 @@ public class NamingConventions
 		return typesNotInTransportNamespace;
 	}
 
-	[Fact]
+	[Test]
 	public void AllTransportTypesAreInTheRoot()
 	{
 		// We want all types in the Elastic.Transport namespaces, unless its relates to Diagnostics/Extensions or product specific integration

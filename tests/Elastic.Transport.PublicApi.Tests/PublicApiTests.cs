@@ -6,7 +6,6 @@ using AwesomeAssertions;
 using Elastic.Transport;
 using Elastic.Transport.VirtualizedCluster.Components;
 using Nullean.Snapshots.PublicApi;
-using Xunit;
 
 namespace Elastic.Transport.PublicApi.Tests;
 
@@ -17,10 +16,10 @@ namespace Elastic.Transport.PublicApi.Tests;
 /// </summary>
 public class PublicApiTests
 {
-	[Fact]
+	[Test]
 	public void TransportPublicApiIsUnchanged() => typeof(ITransport).Assembly.Should().MatchApiSnapshot();
 
-	[Fact]
+	[Test]
 	public void VirtualizedClusterPublicApiIsUnchanged() =>
 		typeof(VirtualCluster).Assembly.Should().MatchApiSnapshot();
 }

@@ -3,8 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Transport.Products.Elasticsearch;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -15,56 +14,56 @@ public class TestableResponseFactoryTests
 	/// </summary>
 	private sealed class TestableResponse : ElasticsearchResponse { }
 
-	[Fact]
+	[Test]
 	public void CreateSuccessfulResponseShouldBeValid()
 	{
 		var response = TestableResponseFactory.CreateSuccessfulResponse<TestableResponse>(new(), 200);
 		_ = response.IsValidResponse.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void CreateSuccessfulResponseApiCallDetailsShouldContainStatusCode()
 	{
 		var response = TestableResponseFactory.CreateSuccessfulResponse<TestableResponse>(new(), 200);
 		_ = response.ApiCallDetails.HttpStatusCode.Should().Be(200);
 	}
 
-	[Fact]
+	[Test]
 	public void CreateSuccessfulResponseApiCallDetailsShouldBeSuccessful()
 	{
 		var response = TestableResponseFactory.CreateSuccessfulResponse<TestableResponse>(new(), 200);
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
 	}
 
-	[Fact]
+	[Test]
 	public void CreateResponseGivenBadResponseShouldNotBeValid()
 	{
 		var response = TestableResponseFactory.CreateResponse<TestableResponse>(new(), 400, false);
 		_ = response.IsValidResponse.Should().BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void CreateResponseApiCallDetailsShouldContainStatusCode()
 	{
 		var response = TestableResponseFactory.CreateResponse<TestableResponse>(new(), 400, false);
 		_ = response.ApiCallDetails.HttpStatusCode.Should().Be(400);
 	}
 
-	[Fact]
+	[Test]
 	public void CreateResponseApiCallDetailsShouldNotBeSuccessful()
 	{
 		var response = TestableResponseFactory.CreateResponse<TestableResponse>(new(), 400, false);
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeFalse();
 	}
 
-	[Fact]
+	[Test]
 	public void CreateResponseResponseShouldIncludeDebugInfo()
 	{
 		var response = TestableResponseFactory.CreateResponse<TestableResponse>(new(), 400, false);
 		_ = response.DebugInformation.Should().NotBeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void CreateResponseOriginalExceptionShouldBeNull()
 	{
 		var response = TestableResponseFactory.CreateResponse<TestableResponse>(new(), 400, false);
@@ -72,14 +71,14 @@ public class TestableResponseFactoryTests
 		_ = exception.Should().BeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void CreateResponseElasticsearchServerErrorShouldBeNull()
 	{
 		var response = TestableResponseFactory.CreateResponse<TestableResponse>(new(), 400, false);
 		_ = response.ElasticsearchServerError.Should().BeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void CreateResponseElasticsearchWarningsShouldBeEmpty()
 	{
 		var response = TestableResponseFactory.CreateResponse<TestableResponse>(new(), 400, false);

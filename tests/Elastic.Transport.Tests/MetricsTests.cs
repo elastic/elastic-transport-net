@@ -10,20 +10,16 @@ using System.Threading.Tasks;
 using Elastic.Transport.Diagnostics;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Components;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
-/// <summary>The meter is process-wide, so the tests that listen to it do not run alongside any others.</summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class MetricsTestsGroup { public const string Name = "Metrics"; }
-
 /// <summary>
 /// The metrics of the transport: what sits above one HTTP attempt. Each one is checked on a cluster that fails over, retries
-/// and loses nodes (the VirtualizedCluster), and on an invoker that is not HttpClient at all.
+/// and loses nodes (the VirtualizedCluster), and on an invoker that is not HttpClient at all. The meter is process-wide, so
+/// the tests that listen to it do not run alongside any others.
 /// </summary>
-[Collection(MetricsTestsGroup.Name)]
+[NotInParallel]
 public sealed class MetricsTests
 {
 	private const string Duration = "elastic.transport.request.duration";
@@ -82,7 +78,7 @@ public sealed class MetricsTests
 	// Nodes that nothing else in the test run uses.
 	private static VirtualCluster Cluster(int nodes) => Virtual.Elasticsearch.Bootstrap(nodes);
 
-	[Fact]
+	[Test]
 	public void TheMeterHasTheFiveInstrumentsAndNoneOfHttpClients()
 	{
 		// make sure the meter exists
@@ -97,7 +93,7 @@ public sealed class MetricsTests
 		capture.Instruments.Should().OnlyContain(i => !string.IsNullOrEmpty(i.Description) && !string.IsNullOrEmpty(i.Unit));
 	}
 
-	[Fact]
+	[Test]
 	public void ARequestThatFailsOverIsOneRequestWithTwoAttemptsAndOneDeadNode()
 	{
 		var cluster = Cluster(3)
@@ -122,7 +118,7 @@ public sealed class MetricsTests
 		dead.Tags.Should().ContainKey("server.address");
 	}
 
-	[Fact]
+	[Test]
 	public async Task TheAsyncPathRecordsTheSame()
 	{
 		var cluster = Cluster(3)
@@ -139,7 +135,7 @@ public sealed class MetricsTests
 		Tag(capture.Of(NodeDead).Should().ContainSingle().Which, "server.port").Should().Be("9200");
 	}
 
-	[Fact]
+	[Test]
 	public void ARequestThatRunsOutOfNodesIsRecordedWithTheNameOfWhyItFailed()
 	{
 		var cluster = Cluster(3)
@@ -158,7 +154,7 @@ public sealed class MetricsTests
 		capture.Of(NodeDead).Should().HaveCount(3);
 	}
 
-	[Fact]
+	[Test]
 	public void AFailureThatIsReturnedInsteadOfThrownIsStillAFailure()
 	{
 		var cluster = Cluster(2)
@@ -173,7 +169,7 @@ public sealed class MetricsTests
 		Tag(capture.Of(Duration).Should().ContainSingle().Which, "outcome").Should().NotBe("success");
 	}
 
-	[Fact]
+	[Test]
 	public void PingsAndSniffsAreCountedWithTheirOutcome()
 	{
 		var cluster = Cluster(3)
@@ -191,7 +187,7 @@ public sealed class MetricsTests
 		operations.Should().Contain(m => Tag(m, "operation") == "ping" && Tag(m, "outcome") == "success");
 	}
 
-	[Fact]
+	[Test]
 	public void AFailedPingIsCountedAsOne()
 	{
 		var cluster = Cluster(3)
@@ -207,7 +203,7 @@ public sealed class MetricsTests
 		capture.Of(ClusterOperations).Should().Contain(m => Tag(m, "operation") == "ping" && Tag(m, "outcome") == "PingFailure");
 	}
 
-	[Fact]
+	[Test]
 	public void AFailedSniffIsCounted()
 	{
 		var cluster = Cluster(3)
@@ -222,7 +218,7 @@ public sealed class MetricsTests
 		capture.Of(ClusterOperations).Should().Contain(m => Tag(m, "operation") == "sniff" && Tag(m, "outcome") == "SniffFailure");
 	}
 
-	[Fact]
+	[Test]
 	public void TheNodesGaugeCountsAliveAndDeadNodesOfThePoolsInUse()
 	{
 		GC.Collect();
@@ -253,7 +249,7 @@ public sealed class MetricsTests
 		GC.KeepAlive(cluster);
 	}
 
-	[Fact]
+	[Test]
 	public void ItDoesNotNeedHttpClient()
 	{
 		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker()));
@@ -267,7 +263,7 @@ public sealed class MetricsTests
 		capture.Of(NodeDead).Should().BeEmpty();
 	}
 
-	[Fact]
+	[Test]
 	public void NothingIsRecordedWithoutAListener()
 	{
 		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker()));

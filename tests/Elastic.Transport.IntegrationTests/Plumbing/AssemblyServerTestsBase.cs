@@ -4,15 +4,11 @@
 
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.IntegrationTests.Plumbing.Examples;
-using Xunit;
-
-[assembly: CaptureConsole, AssemblyFixture(typeof(TestServerFixture))]
-[assembly: AssemblyFixture(typeof(BufferedServerFixture))]
 
 namespace Elastic.Transport.IntegrationTests.Plumbing;
 
 public class AssemblyServerTestsBase<TServer>(TServer instance)
-	: IClassFixture<TServer> where TServer : class, IHttpTransportTestServer
+	where TServer : class, IHttpTransportTestServer
 {
 	protected TServer Server { get; } = instance;
 

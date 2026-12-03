@@ -7,8 +7,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -31,7 +30,7 @@ public class HeaderMergeProperties
 
 	private static Dictionary<string, string> Observed(NameValueCollection? c) => Model(c);
 
-	[Fact]
+	[Test]
 	public void TheResolvedHeadersAreTheTransportsOverlaidWithTheRequestsPlusTheOpaqueId() =>
 		Gen.Select(Headers, Headers.Null(), Gen.OneOf<string?>(null, "", "op-1")).Sample((globalPairs, localPairs, opaqueId) =>
 		{

@@ -12,8 +12,7 @@ using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -22,7 +21,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.Pinging;
 public class FirstUsage
 {
 
-	[Fact]
+	[Test]
 	public async Task PingFailsFallsOverToHealthyNodeWithoutPing()
 	{
 
@@ -51,7 +50,7 @@ public class FirstUsage
 			}
 		);
 	}
-	[Fact]
+	[Test]
 	public async Task PingFailsFallsOverMultipleTimesToHealthyNode()
 	{
 
@@ -84,7 +83,7 @@ public class FirstUsage
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task AllNodesArePingedOnlyOnFirstUseProvidedTheyAreHealthy()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(4)

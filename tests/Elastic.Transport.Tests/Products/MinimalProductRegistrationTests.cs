@@ -6,8 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Elastic.Transport.Products;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Products;
 
@@ -16,7 +15,7 @@ public class MinimalProductRegistrationTests
 {
 	private static readonly Uri[] TwoNodes = [new("http://localhost:9200"), new("http://localhost:9201")];
 
-	[Fact]
+	[Test]
 	public void PingAndSniffAreOffByDefault()
 	{
 		var product = new MinimalProduct();
@@ -26,7 +25,7 @@ public class MinimalProductRegistrationTests
 		product.SniffOrder(new Node(TwoNodes[0])).Should().Be(-1);
 	}
 
-	[Fact]
+	[Test]
 	public async Task AskingAMinimalProductToPingOrSniffSaysWhatIsMissing()
 	{
 		var product = new MinimalProduct();
@@ -50,7 +49,7 @@ public class MinimalProductRegistrationTests
 		_ = await new Func<Task>(() => product.SniffAsync(invoker, false, endpoint, bound, default)).Should().ThrowAsync<NotSupportedException>();
 	}
 
-	[Fact]
+	[Test]
 	public async Task ARequestOverSeveralNodesNeverPingsOrSniffsAMinimalProduct()
 	{
 		var invoker = new InMemoryRequestInvoker();

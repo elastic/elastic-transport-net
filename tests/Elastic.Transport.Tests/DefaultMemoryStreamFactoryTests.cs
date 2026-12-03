@@ -4,8 +4,7 @@
 
 using System;
 using System.IO;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -13,7 +12,7 @@ public class DefaultMemoryStreamFactoryTests
 {
 	private static readonly Uri Node = new("http://localhost:9200");
 
-	[Fact]
+	[Test]
 	public void TheDefaultFactoryIsAPlainMemoryStream()
 	{
 		// Deliberate: a pool shows up in memory dumps and reads as a leak. Pooling is opt-in.
@@ -26,7 +25,7 @@ public class DefaultMemoryStreamFactoryTests
 		_ = stream.GetType().Should().Be<MemoryStream>();
 	}
 
-	[Fact]
+	[Test]
 	public void PoolingIsOneAssignmentAway()
 	{
 		using var settings = new TransportConfiguration(Node) { MemoryStreamFactory = new RecyclableMemoryStreamFactory(blockSize: 16 * 1024) };
@@ -34,7 +33,7 @@ public class DefaultMemoryStreamFactoryTests
 		_ = settings.MemoryStreamFactory.Should().BeOfType<RecyclableMemoryStreamFactory>();
 	}
 
-	[Fact]
+	[Test]
 	public void ABodyLargerThanOneBlockIsHeldWithoutLosingAnyOfIt()
 	{
 		// A pooled stream with 16 KB blocks: this spans many of them, and must come back byte for byte.

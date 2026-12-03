@@ -6,8 +6,7 @@ using System;
 using System.Linq;
 using System.Text;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -54,7 +53,7 @@ public class CloudIdProperties
 		public string? KibanaAddress => KibanaId is null ? null : Address(KibanaId, KibanaPort);
 	}
 
-	[Fact]
+	[Test]
 	public void ACloudIdNamesTheElasticsearchEndpointItEncodes() =>
 		CloudId.Generator.Sample(id =>
 		{
@@ -63,7 +62,7 @@ public class CloudIdProperties
 			_ = pool.Nodes.Single().Uri.AbsoluteUri.Should().Be(id.ElasticsearchAddress, id.Encode());
 		}, iter: 500);
 
-	[Fact]
+	[Test]
 	public void TheSameCloudIdNamesTheKibanaEndpointWhenAskedFor() =>
 		CloudId.Generator.Where(i => i.KibanaId is not null).Sample(id =>
 		{
@@ -72,12 +71,12 @@ public class CloudIdProperties
 			_ = pool.Nodes.Single().Uri.AbsoluteUri.Should().Be(id.KibanaAddress, id.Encode());
 		}, iter: 300);
 
-	[Fact]
+	[Test]
 	public void AskingForKibanaWhenTheIdHasNoneIsAnError() =>
 		CloudId.Generator.Where(i => i.KibanaId is null).Sample(id =>
 			_ = ((Action)(() => _ = new CloudNodePool(id.Encode(), new BasicAuthentication("u", "p"), CloudService.Kibana))).Should().Throw<ArgumentException>(), iter: 100);
 
-	[Fact]
+	[Test]
 	public void ACloudPoolIsOneNodeOverHttps() =>
 		CloudId.Generator.Sample(id =>
 		{

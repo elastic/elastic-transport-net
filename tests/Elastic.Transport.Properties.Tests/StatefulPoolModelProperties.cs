@@ -9,8 +9,7 @@ using CsCheck;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Components;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -102,7 +101,7 @@ public class StatefulPoolModelProperties
 		}
 	}
 
-	[Fact]
+	[Test]
 	public void ThePoolBehavesLikeItsModelOverAnyScheduleOfRequestsOutagesAndTime() =>
 		Scenario.Generator.Sample(scenario =>
 		{

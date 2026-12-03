@@ -8,15 +8,14 @@ using System.Threading.Tasks;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 
 namespace Elastic.Transport.Tests;
 
 public class VirtualClusterTests
 {
-	[Fact]
+	[Test]
 	public async Task ThrowsExceptionWithNoRules()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch
@@ -24,13 +23,13 @@ public class VirtualClusterTests
 			.StaticNodePool()
 			.Settings(s => s.DisablePing().EnableDebugMode())
 		);
-		var e = await Assert.ThrowsAsync<UnexpectedTransportException>(
-			async () => await audit.TraceCalls(new ClientCall()));
+		var e = (await FluentActions.Awaiting(async () => await audit.TraceCalls(new ClientCall()))
+			.Should().ThrowExactlyAsync<UnexpectedTransportException>()).Which;
 
 		_ = e.Message.Should().Contain("No ClientCalls defined for the current VirtualCluster, so we do not know how to respond");
 	}
 
-	[Fact]
+	[Test]
 	public async Task ThrowsExceptionAfterDepleedingRules()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch
@@ -50,13 +49,13 @@ public class VirtualClusterTests
 				} },
 			}
 		);
-		var e = await Assert.ThrowsAsync<UnexpectedTransportException>(
-			async () => await audit.TraceCalls(new ClientCall()));
+		var e = (await FluentActions.Awaiting(async () => await audit.TraceCalls(new ClientCall()))
+			.Should().ThrowExactlyAsync<UnexpectedTransportException>()).Which;
 
 		_ = e.Message.Should().Contain("No global or port specific ClientCalls rule (9200) matches any longer after 2 calls in to the cluster");
 	}
 
-	[Fact]
+	[Test]
 	public async Task AGlobalRuleStaysValidForever()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch
@@ -74,7 +73,7 @@ public class VirtualClusterTests
 
 	}
 
-	[Fact]
+	[Test]
 	public async Task RulesAreIgnoredAfterBeingExecuted()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch
@@ -132,7 +131,7 @@ public class VirtualClusterTests
 		);
 	}
 
-	[Fact]
+	[Test]
 	public async Task PathSpecificRulesReturnDifferentResponses()
 	{
 		var cluster = Virtual.Elasticsearch
@@ -158,7 +157,7 @@ public class VirtualClusterTests
 		_ = otherResponse.Body.Should().Contain("endpoint\":\"catchall\"");
 	}
 
-	[Fact]
+	[Test]
 	public async Task PathSpecificRulesFallThroughToCatchAll()
 	{
 		var audit = new Auditor(() => Virtual.Elasticsearch
@@ -180,7 +179,7 @@ public class VirtualClusterTests
 		);
 	}
 
-	[Fact]
+	[Test]
 	public void PathSpecificRulesWithTimesAreExhausted()
 	{
 		var cluster = Virtual.Elasticsearch
@@ -199,7 +198,7 @@ public class VirtualClusterTests
 		_ = second.Body.Should().Contain("call\":\"default\"");
 	}
 
-	[Fact]
+	[Test]
 	public void PathSpecificRulesUsePredicateOverload()
 	{
 		var cluster = Virtual.Elasticsearch

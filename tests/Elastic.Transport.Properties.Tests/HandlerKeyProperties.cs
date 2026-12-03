@@ -6,8 +6,7 @@
 using System;
 using System.Security.Cryptography.X509Certificates;
 using CsCheck;
-using FluentAssertions;
-using Xunit;
+using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -59,7 +58,7 @@ public class HandlerKeyProperties
 		from dns in Gen.Int[1, 600]
 		select Settings(proxy, user, password, noAutoProxy, dns);
 
-	[Fact]
+	[Test]
 	public void OnOneTransportRequestsShareAHandlerExactlyWhenCompressionAndCertificatesAgree() =>
 		Gen.Select(AnySettings, RequestSpec.Generator, RequestSpec.Generator).Sample((settings, a, b) =>
 		{
@@ -71,7 +70,7 @@ public class HandlerKeyProperties
 				_ = keyA.GetHashCode().Should().Be(keyB.GetHashCode(), "equal keys must hash equal");
 		}, iter: 1000);
 
-	[Fact]
+	[Test]
 	public void TheTimeoutRetriesAndHeadersOfARequestNeverChangeItsHandler() =>
 		Gen.Select(AnySettings, RequestSpec.Generator).Sample((settings, spec) =>
 		{
@@ -81,7 +80,7 @@ public class HandlerKeyProperties
 			_ = noisy.Should().Be(plain, "only compression and certificates are handler inputs");
 		}, iter: 500);
 
-	[Fact]
+	[Test]
 	public void TwoTransportsNeverShareAHandlerEvenWhenEveryFieldMatches() =>
 		Gen.Select(Gen.OneOf<string?>(null, "http://p1:8080"), Gen.Int[1, 600]).Sample((proxy, dns) =>
 		{
