@@ -62,8 +62,8 @@ jobs:
         env:
           MISE_JOBS: "1"
 
-      - run: ./build.bat build -s true
+      - run: ./build.bat build -s
         name: Build
 
-      - run: ./build.bat test -s true
+      - run: ./build.bat test -s
         name: Test

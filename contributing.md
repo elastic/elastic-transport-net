@@ -31,16 +31,16 @@ In those cases we tend to pull your code locally and write tests ourselves, but 
 
 The solution uses a number of awesome Open Source software tools to ease development:
 
-## mise and Bullseye
+## mise and Runna
 
-[mise](https://mise.jdx.dev) installs the toolchain (the .NET SDK from `global.json`) and is the entry point; [Bullseye](https://github.com/adamralph/bullseye) is the build automation behind it. After cloning:
+[mise](https://mise.jdx.dev) installs the toolchain (the .NET SDK from `global.json`) and is the entry point; [Runna](https://runna.nullean.net) is the build automation behind it (`build/scripts`, typed targets with real `--help`). After cloning:
 
 ```
 mise install
 mise run ci
 ```
 
-`mise tasks ls` lists the tasks (`build`, `test`, `api`, `verifyapi`, `pack`, `ci`, `clean`), each of which runs one target of the build project. Without mise, the build script in the root directory does the same:
+`mise tasks ls` lists the tasks (`build`, `test`, `api`, `verify-api`, `pack`, `ci`, `clean`), each of which runs one target of the build project. Without mise, the build script in the root directory does the same:
 
 for Windows
 
@@ -83,7 +83,7 @@ The `tests` folder contains unit and integration tests.
 
 The public API of `Elastic.Transport` and `Elastic.Transport.VirtualizedCluster` is committed in `api/`, one `.api` file per target framework where they differ. Two checks keep it honest:
 
-- `./build.sh verifyapi` (and the `verify-api` job on every pull request) fails when `api/` no longer matches the Release build.
+- `./build.sh verify-api` (and the `verify-api` job on every pull request) fails when `api/` no longer matches the Release build.
 - `Elastic.Transport.PublicApi.Tests` checks the net10.0 API against `.snapshots/` and prints each change with the version bump it calls for.
 
 After an intended change, regenerate the files and commit them with the change. The diff of `api/` is the API change a reviewer reads:
