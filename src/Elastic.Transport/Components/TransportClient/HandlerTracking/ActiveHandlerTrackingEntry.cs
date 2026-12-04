@@ -31,6 +31,9 @@ internal sealed class ActiveHandlerTrackingEntry
 	// asked for during the lifetime. Without it every key that is ever used, and a key can differ per request (a client certificate collection
 	// made for the call, say), would stay in the cache, with its connection pool, for the life of the process.
 	private readonly bool _expiresWhenIdle;
+
+	/// <summary>True when the handler recycles its own connections: it is not rotated while in use, and goes when idle.</summary>
+	public bool ExpiresWhenIdle => _expiresWhenIdle;
 	private long _lastUsed = Stopwatch.GetTimestamp();
 
 	public ActiveHandlerTrackingEntry(HandlerKey key, LifetimeTrackingHttpMessageHandler handler, TimeSpan lifetime, bool expiresWhenIdle = false)

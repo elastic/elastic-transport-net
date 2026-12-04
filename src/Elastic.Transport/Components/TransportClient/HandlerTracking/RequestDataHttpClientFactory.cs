@@ -140,10 +140,30 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 		return entry;
 	}
 
+	/// <summary>
+	/// True when the handler replaces its own connections after a finite time, which rotating it would only repeat, at the cost of dropping the
+	/// whole pool at once: a <c>SocketsHttpHandler</c> with a <c>PooledConnectionLifetime</c>, on its own or at the bottom of a chain of
+	/// <see cref="DelegatingHandler"/>s (the default invoker, and a wrapping handler that wraps the default one). Anything else, a handler that
+	/// replaces ours or one that is not a delegating handler, may not recycle its connections, so it is rotated as before.
+	/// </summary>
+	internal static bool RecyclesItsConnections(HttpMessageHandler handler)
+	{
+#if NET
+		var innermost = handler;
+		while (innermost is DelegatingHandler { InnerHandler: { } inner })
+			innermost = inner;
+
+		return innermost is SocketsHttpHandler sockets && sockets.PooledConnectionLifetime != Timeout.InfiniteTimeSpan;
+#else
+		return false;
+#endif
+	}
+
 	private ActiveHandlerTrackingEntry CreateHandlerEntry(HandlerKey key, BoundConfiguration boundConfiguration)
 	{
 		// Wrap the handler so we can ensure the inner handler outlives the outer handler.
-		var handler = new LifetimeTrackingHttpMessageHandler(_createHttpClientHandler(boundConfiguration));
+		var created = _createHttpClientHandler(boundConfiguration);
+		var handler = new LifetimeTrackingHttpMessageHandler(created);
 
 		// Note that we can't start the timer here. That would introduce a very very subtle race condition
 		// with very short expiry times. We need to wait until we've actually handed out the handler once
@@ -152,7 +172,12 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 		// Otherwise it would be possible that we start the timer here, immediately expire it (very short
 		// timer) and then dispose it without ever creating a client. That would be bad. It's unlikely
 		// this would happen, but we want to be sure.
-		return new ActiveHandlerTrackingEntry(key, handler, boundConfiguration.DnsRefreshTimeout, expiresWhenIdle: _handlerRecyclesItsConnections);
+		return new ActiveHandlerTrackingEntry(
+			key,
+			handler,
+			boundConfiguration.DnsRefreshTimeout,
+			expiresWhenIdle: _handlerRecyclesItsConnections || RecyclesItsConnections(created)
+		);
 	}
 
 	private void ExpiryTimer_Tick(object? state)
@@ -174,7 +199,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 
 		// A handler that recycles its own connections needs none of what follows: nobody has asked for it for the whole refresh interval, so it
 		// is disposed after a short grace period, which closes its idle connections now instead of whenever the garbage collector gets to it.
-		if (_handlerRecyclesItsConnections)
+		if (active.ExpiresWhenIdle)
 		{
 			if (active.Handler.InnerHandler is { } inner)
 			{
