@@ -342,11 +342,14 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 
 			if (always)
 			{
+				rule.RecordExecuted();
 				response = Always<TResponse, TRule>(endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, rule);
 				return true;
 			}
 
-			if (rule.ExecuteCount > times)
+			// The rule is claimed for this call when it is matched: checking the count here and recording it later, in the response, let
+			// concurrent calls all see a count below Times and all run the rule.
+			if (!TryClaim(rule, times))
 				continue;
 
 			response = Sometimes<TResponse, TRule>(endpoint, boundConfiguration, postData, timeout, beforeReturn, successResponse, rule);
@@ -354,6 +357,18 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		}
 		response = default!;
 		return false;
+	}
+
+	private static bool TryClaim(IRule rule, int times)
+	{
+		lock (rule)
+		{
+			if (rule.ExecuteCount > times)
+				return false;
+
+			rule.RecordExecuted();
+			return true;
+		}
 	}
 
 	private TResponse Always<TResponse, TRule>(
@@ -414,7 +429,6 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Failures);
 		var ret = returnOverride ?? rule.Return;
-		rule.RecordExecuted();
 
 		if (ret is not { } returned)
 			throw new TheException();
@@ -447,7 +461,6 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 	{
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Successes);
-		rule.RecordExecuted();
 
 		beforeReturn.Invoke(rule);
 		return _inMemoryRequestInvoker.BuildResponse<TResponse>(
@@ -552,6 +565,8 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 			var times = rule.Times.Match(_ => -1, t => t);
 
 			if (always)
+			{
+				rule.RecordExecuted();
 				return (true, await AlwaysAsync<TResponse, TRule>(
 					endpoint,
 					boundConfiguration,
@@ -562,8 +577,9 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 					rule,
 					cancellationToken
 				).ConfigureAwait(false));
+			}
 
-			if (rule.ExecuteCount > times)
+			if (!TryClaim(rule, times))
 				continue;
 
 			return (true, await SometimesAsync<TResponse, TRule>(
@@ -657,7 +673,6 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Failures);
 		var ret = returnOverride ?? rule.Return;
-		rule.RecordExecuted();
 
 		if (ret is not { } returned)
 			throw new TheException();
@@ -688,7 +703,6 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 	{
 		var state = _calls[endpoint.Uri.Port];
 		_ = Interlocked.Increment(ref state.Successes);
-		rule.RecordExecuted();
 
 		beforeReturn.Invoke(rule);
 		return await _inMemoryRequestInvoker.BuildResponseAsync<TResponse>(
