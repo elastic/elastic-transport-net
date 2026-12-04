@@ -664,7 +664,8 @@ public class HttpRequestInvoker : IRequestInvoker
 		// the written bytes are uncompressed, so can only be used when http compression isn't used
 		if (boundConfiguration.DisableDirectStreaming && !boundConfiguration.HttpCompression)
 		{
-			message.Content = new ByteArrayContent(postData.WrittenBytes!);
+			// an empty body never writes anything, so there may be no bytes to replay
+			message.Content = new ByteArrayContent(postData.WrittenBytes ?? []);
 			stream.Dispose();
 		}
 		else
