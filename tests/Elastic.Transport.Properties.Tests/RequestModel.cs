@@ -38,12 +38,19 @@ public static class RequestModel
 		public double Started;
 		public double Elapsed => Clock - Started;
 		public int Count;
-		public bool StaleDone;
-		public bool StaleBackedOff;
+		// when the pool last learnt how the cluster is (at start, and at every sniff that answered), and when a failed sniff of a stale
+		// cluster lets the next one be tried
+		public double LastUpdate;
+		public double SniffRetryAfter = double.NegativeInfinity;
+		// a sniff of the start-up kind (or of a stale cluster) was done: the pool is not sniffed on start-up again
+		public bool Sniffed;
 		public bool Cancelled;
 		public bool StartupFailed;
-		public int ResolvedMaxRetries;
-		public bool Stale = s.StaleBefore;
+		// the retry budget: what the request allows, and the pool's budget when its configuration was bound (the transport's own is bound
+		// once, when the transport is made; a request with its own configuration binds it as it starts)
+		public int ConfiguredMaxRetries;
+		public int PoolMaxRetriesWhenBound;
+		public int InitialPoolMaxRetries = s.Pool == PoolKind.Single ? 0 : s.Nodes - 1;
 		// a forced node is a node of its own, made for the request: what happens to it does not touch the pool
 		public bool Forced = s.ForceNode is not null;
 		// bumped when a sniff replaces the pool: what happens to a node of the old pool no longer touches the new one
@@ -52,7 +59,13 @@ public static class RequestModel
 
 	private sealed class Stop : Exception;
 
-	public static Outcome Expected(RequestScenario s) => new ModelRun(s).Request(s, 0);
+	public static Outcome Expected(RequestScenario s) => new ModelRun(s).Request(s, s.StaleBefore ? StaleAfterSeconds * 2 : 0);
+
+	/// <summary>How long what a pool knows about its cluster is good for: the transport's default of an hour.</summary>
+	public const double StaleAfterSeconds = 3600;
+
+	/// <summary>How long a failed sniff of a stale cluster holds the next one back: the dead timeout, a minute by default.</summary>
+	public const double SniffBackOffSeconds = 60;
 
 	/// <summary>A pool and what it remembers between requests: which nodes are out of rotation until when, the cursor, the time.</summary>
 	public sealed class ModelRun(RequestScenario first)
@@ -73,7 +86,8 @@ public static class RequestModel
 
 			// the retry budget is bound when the request starts, from the request's own value and the size of the pool then: a pool of two
 			// nodes allows one retry for the whole request, whatever a sniff finds after
-			st.ResolvedMaxRetries = s.ForceNode is not null ? 0 : Math.Min(s.MaxRetries ?? int.MaxValue, s.Pool == PoolKind.Single ? 0 : st.Pool.Count - 1);
+			st.ConfiguredMaxRetries = s.ForceNode is not null ? 0 : s.MaxRetries ?? int.MaxValue;
+			st.PoolMaxRetriesWhenBound = s.MaxRetries is null && s.ForceNode is null ? st.InitialPoolMaxRetries : PoolMaxRetries(s, st);
 			var success = false;
 			try
 			{
@@ -97,9 +111,11 @@ public static class RequestModel
 	private static bool Run(RequestScenario s, State st)
 	{
 		// the first request on a pool that reseeds finds the cluster first
-		if (s.Reseeds && s.SniffOnStartup)
+		if (s.Reseeds && s.SniffOnStartup && !st.Sniffed)
 		{
-			if (!Sniff(s, st))
+			if (Sniff(s, st))
+				st.Sniffed = true;
+			else
 			{
 				st.StartupFailed = true; // no node could be sniffed: the request cannot start, and says so by throwing
 				return false;
@@ -192,6 +208,8 @@ public static class RequestModel
 		}
 	}
 
+	private static int PoolMaxRetries(RequestScenario s, State st) => s.Pool == PoolKind.Single ? 0 : st.Pool.Count - 1;
+
 	// the pool hands a node that was out of rotation, and is due, out again as resurrected: it is pinged before it is used
 	private static void Hand(State st, int node)
 	{
@@ -200,7 +218,8 @@ public static class RequestModel
 	}
 
 	private static bool Depleted(RequestScenario s, State st, int attempted) =>
-		attempted >= st.ResolvedMaxRetries + 1 || st.Elapsed >= s.MaxRetryTimeoutSeconds * 0.98;
+		attempted >= Math.Min(st.ConfiguredMaxRetries, Math.Max(st.PoolMaxRetriesWhenBound, PoolMaxRetries(s, st))) +
+			1 || st.Elapsed >= s.MaxRetryTimeoutSeconds * 0.98;
 
 	// a node is in rotation when it is alive, or when the time it was taken out until has passed
 	private static bool InRotation(State st, int node) => st.Health[node] is Health.Untested or Health.Alive || st.Until.GetValueOrDefault(node) <= st.Clock;
@@ -231,16 +250,19 @@ public static class RequestModel
 	private static NodeResult Turn(RequestScenario s, State st, int node, bool forced, ref bool refresh)
 	{
 		var generation = st.Generation;
-		if (s.Reseeds && !StaleSkip(s, st))
+		// the node of this turn is the node object the view handed out: a sniff in the turn replaces the pool, not this node
+		var health = forced ? Health.Untested : st.Health.GetValueOrDefault(node, Health.Untested);
+		if (s.Reseeds && Stale(st))
 		{
-			st.StaleDone = true;
 			if (Sniff(s, st))
+			{
 				refresh = true;
+				st.Sniffed = true;
+			}
 			else
-				st.StaleBackedOff = true; // housekeeping: the request goes on, and the next sniff waits
+				st.SniffRetryAfter = st.Clock + SniffBackOffSeconds; // housekeeping: the request goes on, and the next sniff waits
 		}
 
-		var health = forced ? Health.Untested : st.Health.GetValueOrDefault(node, Health.Untested);
 		if (s.PingEnabled && health is Health.Untested or Health.Resurrected)
 		{
 			Record(s, st, node, CallKind.Ping);
@@ -268,7 +290,7 @@ public static class RequestModel
 		return result;
 	}
 
-	private static bool StaleSkip(RequestScenario s, State st) => !st.Stale || st.StaleDone || st.StaleBackedOff;
+	private static bool Stale(State st) => st.Clock - st.LastUpdate > StaleAfterSeconds && st.Clock >= st.SniffRetryAfter;
 
 	private static (NodeResult Result, bool Stale) CallNode(RequestScenario s, State st, int node, bool singlePath, int generation)
 	{
@@ -358,7 +380,7 @@ public static class RequestModel
 
 	private static void Reseed(RequestScenario s, State st)
 	{
-		st.Stale = false;
+		st.LastUpdate = st.Clock;
 		if (s.SniffResult.Length == 0)
 			return; // an empty answer is no answer: the pool keeps what it has
 
