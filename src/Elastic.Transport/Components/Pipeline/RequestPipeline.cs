@@ -164,14 +164,14 @@ internal sealed class RequestPipeline
 		CallProductEndpointCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData, auditor).EnsureCompleted();
 
 	/// Call the product's API endpoint ensuring rich enough exceptions are thrown
-	public Task<TResponse> CallProductEndpointAsync<TResponse>(
+	public ValueTask<TResponse> CallProductEndpointAsync<TResponse>(
 		Endpoint endpoint,
 		BoundConfiguration boundConfiguration,
 		PostData? postData,
 		Auditor? auditor,
 		CancellationToken cancellationToken = default
 	) where TResponse : TransportResponse, new() =>
-		CallProductEndpointCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, auditor, cancellationToken).AsTask();
+		CallProductEndpointCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, auditor, cancellationToken);
 
 	private async ValueTask<TResponse> CallProductEndpointCoreAsync<TResponse>(
 		bool isAsync,
