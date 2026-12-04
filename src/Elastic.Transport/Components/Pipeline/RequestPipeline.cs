@@ -254,7 +254,19 @@ internal sealed class RequestPipeline
 
 		var exceptionMessage = innerException?.Message ?? "Request failed to execute";
 
-		if (IsTakingTooLong(startedOn))
+		// A known error (a 400, a 500) or bad credentials end the request on the node that gave them: no other node is asked, so it was not the
+		// time, nor the retries, that ran out, however long that one call took or however many nodes were tried before it.
+		var lastSeen = seenExceptions is { Count: > 0 } ? seenExceptions[seenExceptions.Count - 1] : null;
+		var endedOnTheNode = lastSeen is { Recoverable: false } ||
+			callDetails is { HasSuccessfulStatusCodeAndExpectedContentType: false, SuccessOrKnownError: true };
+
+		if (endedOnTheNode)
+		{
+			// the reason is the answer itself: bad credentials say so, and an error response is a bad response
+			if (lastSeen is not { Recoverable: false })
+				pipelineFailure = callDetails?.HttpStatusCode != null ? PipelineFailure.BadResponse : PipelineFailure.BadRequest;
+		}
+		else if (IsTakingTooLong(startedOn))
 		{
 			pipelineFailure = PipelineFailure.MaxTimeoutReached;
 			auditor?.Emit(MaxTimeoutReached);
