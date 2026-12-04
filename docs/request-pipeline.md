@@ -62,7 +62,7 @@ the failure edges above leave through exceptions that `RequestCoreAsync` classif
 shorter loop on purpose: it never pings, sniffs, marks a node dead or alive, and has the one stale-connection retry.
 
 `Stop` is for failures another node cannot fix: bad credentials (on the ping or on the call), an unrecoverable
-pipeline failure, and cancellation.
+pipeline failure, and cancellation. None of them marks the node dead: a node that answered 401 is up.
 
 ## One node's health
 
