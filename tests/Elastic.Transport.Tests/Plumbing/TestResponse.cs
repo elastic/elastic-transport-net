@@ -4,4 +4,6 @@
 
 namespace Elastic.Transport.Tests.Plumbing;
 
-public class TestResponse : TransportResponse { }
+public class TestResponse : TransportResponse
+{
+}

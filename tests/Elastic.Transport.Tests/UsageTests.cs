@@ -5,9 +5,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
+using AwesomeAssertions;
 using Elastic.Transport.Products;
 using Elastic.Transport.Products.Elasticsearch;
-using AwesomeAssertions;
 
 // ReSharper disable UnusedVariable
 // ReSharper disable NotAccessedField.Local
@@ -33,11 +33,7 @@ public class UsageTests
 		var settings = new TransportConfiguration(pool, requestInvoker, serializer, product);
 		var transport = new DistributedTransport<TransportConfiguration>(settings);
 
-		var requestParameters = new DefaultRequestParameters
-		{
-			QueryString =
-			new Dictionary<string, object> { { "enum", MyEnum.Value } }
-		};
+		var requestParameters = new DefaultRequestParameters { QueryString = new Dictionary<string, object> { { "enum", MyEnum.Value } } };
 		var path = requestParameters.CreatePathWithQueryStrings("/", settings);
 		var response = transport.Request<StringResponse>(new EndpointPath(HttpMethod.GET, path), null, null, null);
 
@@ -103,9 +99,13 @@ public class UsageTests
 		NodePool nodePool = null,
 		IRequestInvoker transportCLient = null,
 		Serializer requestResponseSerializer = null,
-		ProductRegistration productRegistration = null) : TransportConfigurationDescriptorBase<MyClientConfiguration>(
-			nodePool ?? new SingleNodePool(new Uri("http://default-endpoint.example"))
-				, transportCLient, requestResponseSerializer, productRegistration)
+		ProductRegistration productRegistration = null
+	) : TransportConfigurationDescriptorBase<MyClientConfiguration>(
+		nodePool ?? new SingleNodePool(new Uri("http://default-endpoint.example")),
+		transportCLient,
+		requestResponseSerializer,
+		productRegistration
+	)
 	{
 		public string Setting { get; private set; }
 		public MyClientConfiguration NewSettings(string value) => Assign(value, (c, v) => Setting = v);
@@ -114,8 +114,7 @@ public class UsageTests
 	[Test]
 	public void ExtendingConfiguration()
 	{
-		var clientConfiguration = new MyClientConfiguration()
-			.NewSettings("some-value");
+		var clientConfiguration = new MyClientConfiguration().NewSettings("some-value");
 
 		var transport = new DistributedTransport<MyClientConfiguration>(clientConfiguration);
 	}

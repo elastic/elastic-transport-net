@@ -10,8 +10,7 @@ namespace Elastic.Transport.Tests;
 
 public class BoundConfigurationHeaderTests
 {
-	private static TransportConfiguration SettingsWith(NameValueCollection headers) =>
-		new(new Uri("http://localhost:9200")) { Headers = headers };
+	private static TransportConfiguration SettingsWith(NameValueCollection headers) => new(new Uri("http://localhost:9200")) { Headers = headers };
 
 	private static NameValueCollection Global() => new() { { "X-Team", "search" }, { "X-Env", "prod" } };
 

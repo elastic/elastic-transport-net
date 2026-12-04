@@ -15,10 +15,7 @@ public class VolatileUpdates
 	private readonly int _numberOfNodes = 10;
 	private readonly Random _random = new();
 
-	private readonly List<Node> _update = Enumerable.Range(9200, 10)
-		.Select(p => new Uri("http://localhost:" + p))
-		.Select(u => new Node(u))
-		.ToList();
+	private readonly List<Node> _update = Enumerable.Range(9200, 10).Select(p => new Uri("http://localhost:" + p)).Select(u => new Node(u)).ToList();
 
 	[Test]
 	public void SniffingPoolWithstandsConcurrentReadAndWrites()
@@ -44,9 +41,7 @@ public class VolatileUpdates
 
 	private void AssertCreateView(NodePool pool)
 	{
-		var threads = Enumerable.Range(0, 50)
-			.Select(_ => CreateReadAndUpdateThread(pool))
-			.ToList();
+		var threads = Enumerable.Range(0, 50).Select(_ => CreateReadAndUpdateThread(pool)).ToList();
 
 		foreach (var t in threads)
 			t.Start();
@@ -54,13 +49,14 @@ public class VolatileUpdates
 			t.Join();
 	}
 
-	private Thread CreateReadAndUpdateThread(NodePool pool) => new(() =>
-	{
-		for (var i = 0; i < 1000; i++)
-			foreach (var _ in CallGetNext(pool))
-				if (_random.Next(10) % 2 == 0)
-					pool.Reseed(_update);
-	});
+	private Thread CreateReadAndUpdateThread(NodePool pool) =>
+		new(() =>
+		{
+			for (var i = 0; i < 1000; i++)
+				foreach (var _ in CallGetNext(pool))
+					if (_random.Next(10) % 2 == 0)
+						pool.Reseed(_update);
+		});
 
 	private IEnumerable<int> CallGetNext(NodePool pool)
 	{

@@ -3,8 +3,8 @@
 // See the LICENSE file in the project root for more information
 
 using System;
-using Elastic.Transport.Products.Elasticsearch;
 using AwesomeAssertions;
+using Elastic.Transport.Products.Elasticsearch;
 
 namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.BuildingBlocks;
 

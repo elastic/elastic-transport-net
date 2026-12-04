@@ -8,7 +8,9 @@ namespace Elastic.Transport.Tests;
 
 public class InstantiationsTests
 {
-	public class A { }
+	public class A
+	{
+	}
 
 	[Test]
 	public void SerializableMultiJson()

@@ -26,59 +26,135 @@ public class OpenTelemetryTests
 
 		static void Assertions(Activity activity)
 		{
-			var informationalVersion = (typeof(DistributedTransport)
-				.Assembly
-				.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)
-				as AssemblyInformationalVersionAttribute[])?.FirstOrDefault()?.InformationalVersion;
+			var informationalVersion = (typeof(DistributedTransport).Assembly.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false) as
+				AssemblyInformationalVersionAttribute[])?.FirstOrDefault()?.InformationalVersion;
 
 			activity.Should().NotBeNull();
 			activity.Kind.Should().Be(ActivityKind.Client);
 			activity.DisplayName.Should().Be("GET");
 			activity.OperationName.Should().Be("GET");
 
-			activity.TagObjects.Should().Contain(t => t.Key == SemanticConventions.UrlFull)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().Be("http://localhost:9200/");
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == SemanticConventions.UrlFull)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.Be("http://localhost:9200/");
 
-			activity.TagObjects.Should().Contain(t => t.Key == SemanticConventions.ServerAddress)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().Be("localhost");
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == SemanticConventions.ServerAddress)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.Be("localhost");
 
-			activity.TagObjects.Should().Contain(t => t.Key == SemanticConventions.ServerPort)
-				.Subject.Value.Should().BeOfType<int>()
-				.Subject.Should().Be(9200);
+			activity.TagObjects.Should().Contain(t => t.Key == SemanticConventions.ServerPort).Subject.Value.Should().BeOfType<int>().Subject.Should().Be(9200);
 
-			activity.TagObjects.Should().Contain(t => t.Key == SemanticConventions.HttpRequestMethod)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().Be("GET");
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == SemanticConventions.HttpRequestMethod)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.Be("GET");
 
-			activity.TagObjects.Should().Contain(t => t.Key == SemanticConventions.HttpResponseStatusCode)
-				.Subject.Value.Should().BeOfType<int>()
-				.Subject.Should().Be(200);
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == SemanticConventions.HttpResponseStatusCode)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<int>()
+				.Subject
+				.Should()
+				.Be(200);
 
-			activity.TagObjects.Should().Contain(t => t.Key == SemanticConventions.UserAgentOriginal)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().StartWith($"elastic-transport-net/{informationalVersion}");
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == SemanticConventions.UserAgentOriginal)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.StartWith($"elastic-transport-net/{informationalVersion}");
 
-			activity.TagObjects.Should().Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportAttemptedNodes)
-				.Subject.Value.Should().BeOfType<int>()
-				.Subject.Should().Be(1);
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportAttemptedNodes)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<int>()
+				.Subject
+				.Should()
+				.Be(1);
 
-			activity.TagObjects.Should().Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportVersion)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().Be(informationalVersion);
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportVersion)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.Be(informationalVersion);
 
-			activity.TagObjects.Should().Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportProductVersion)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().Be(informationalVersion);
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportProductVersion)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.Be(informationalVersion);
 
-			activity.TagObjects.Should().Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportProductName)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().Be("elastic-transport-net");
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportProductName)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.Be("elastic-transport-net");
 
-			activity.TagObjects.Should().Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportSchemaVersion)
-				.Subject.Value.Should().BeOfType<string>()
-				.Subject.Should().Be(OpenTelemetry.OpenTelemetrySchemaVersion);
+			activity
+				.TagObjects
+				.Should()
+				.Contain(t => t.Key == OpenTelemetryAttributes.ElasticTransportSchemaVersion)
+				.Subject
+				.Value
+				.Should()
+				.BeOfType<string>()
+				.Subject
+				.Should()
+				.Be(OpenTelemetry.OpenTelemetrySchemaVersion);
 
 #if NET8_0_OR_GREATER
 			activity.Status.Should().Be(ActivityStatusCode.Ok);
@@ -117,7 +193,8 @@ public class OpenTelemetryTests
 		var callCounter = 0;
 		using var listener = new ActivityListener
 		{
-			ActivityStarted = _ => { },
+			ActivityStarted = _ =>
+			{ },
 			ActivityStopped = activity =>
 			{
 				callCounter++;

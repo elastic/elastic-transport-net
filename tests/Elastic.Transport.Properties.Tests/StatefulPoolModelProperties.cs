@@ -5,11 +5,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AwesomeAssertions;
 using CsCheck;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Components;
-using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -21,7 +21,12 @@ namespace Elastic.Transport.Properties.Tests;
 /// </summary>
 public class StatefulPoolModelProperties
 {
-	private enum Kind { Request, Advance, Outage }
+	private enum Kind
+	{
+		Request,
+		Advance,
+		Outage
+	}
 
 	private sealed record Op(Kind Kind, int Arg, bool Up)
 	{
@@ -35,16 +40,17 @@ public class StatefulPoolModelProperties
 
 	private sealed record Scenario(int Nodes, int? MaxRetries, Op[] Ops)
 	{
-		public override string ToString() => $"nodes={Nodes} maxRetries={MaxRetries?.ToString() ?? "default"} ops=[{string.Join(", ", Ops.Select(o => o.ToString()))}]";
+		public override string ToString() =>
+			$"nodes={Nodes} maxRetries={MaxRetries?.ToString() ?? "default"} ops=[{string.Join(", ", Ops.Select(o => o.ToString()))}]";
 
-		public static readonly Gen<Scenario> Generator =
-			from nodes in Gen.Int[2, 6]
-			from maxRetries in Gen.Int[-1, 6]
-			from ops in Gen.Frequency(
-				(5, Gen.Const(Kind.Request).Select(k => new Op(k, 0, true))),
-				(2, Gen.Int[1, 4000].Select(s => new Op(Kind.Advance, s, true))),
-				(3, Gen.Select(Gen.Int[0, nodes - 1], Gen.Bool).Select(t => new Op(Kind.Outage, t.Item1, t.Item2)))).Array[1, 40]
-			select new Scenario(nodes, maxRetries < 0 ? null : maxRetries, ops);
+		public static readonly Gen<Scenario> Generator = from nodes in Gen.Int[2, 6]
+														 from maxRetries in Gen.Int[-1, 6]
+														 from ops in Gen.Frequency(
+			(5, Gen.Const(Kind.Request).Select(k => new Op(k, 0, true))),
+			(2, Gen.Int[1, 4000].Select(s => new Op(Kind.Advance, s, true))),
+			(3, Gen.Select(Gen.Int[0, nodes - 1], Gen.Bool).Select(t => new Op(Kind.Outage, t.Item1, t.Item2)))
+		).Array[1, 40]
+														 select new Scenario(nodes, maxRetries < 0 ? null : maxRetries, ops);
 	}
 
 	private sealed class ModelNode
@@ -70,9 +76,7 @@ public class StatefulPoolModelProperties
 			var usable = Enumerable.Range(0, nodes).Where(i => _nodes[i].Alive || _nodes[i].Until <= now).ToList();
 
 			// Offered in turn, starting one further along than the previous request. When none is usable, one is tried anyway.
-			var view = usable.Count == 0
-				? [_cursor % nodes]
-				: usable.Skip(_cursor % usable.Count).Concat(usable.Take(_cursor % usable.Count)).ToList();
+			var view = usable.Count == 0 ? [_cursor % nodes] : usable.Skip(_cursor % usable.Count).Concat(usable.Take(_cursor % usable.Count)).ToList();
 
 			var attempts = Math.Min(maxRetries ?? int.MaxValue, nodes - 1) + 1;
 			var tried = new List<int>();
@@ -103,70 +107,74 @@ public class StatefulPoolModelProperties
 
 	[Test]
 	public void ThePoolBehavesLikeItsModelOverAnyScheduleOfRequestsOutagesAndTime() =>
-		Scenario.Generator.Sample(scenario =>
-		{
-			VirtualCluster cluster = Virtual.Elasticsearch.Bootstrap(scenario.Nodes);
-			var healthy = Enumerable.Repeat(true, scenario.Nodes).ToArray();
-
-			void ApplyHealth()
+		Scenario.Generator.Sample(
+			scenario =>
 			{
-				cluster.ClientCallRules.Clear();
-				for (var i = 0; i < scenario.Nodes; i++)
+				VirtualCluster cluster = Virtual.Elasticsearch.Bootstrap(scenario.Nodes);
+				var healthy = Enumerable.Repeat(true, scenario.Nodes).ToArray();
+
+				void ApplyHealth()
 				{
-					var port = 9200 + i;
-					var up = healthy[i];
-					_ = cluster.ClientCalls(r => up ? r.OnPort(port).SucceedAlways() : r.OnPort(port).FailAlways());
-				}
-			}
-			ApplyHealth();
-
-			var virtualized = cluster.StaticNodePool().Settings(s =>
-			{
-				s = s.DisablePing().ThrowExceptions(false);
-				return scenario.MaxRetries is { } m ? s.MaximumRetries(m) : s;
-			});
-			var model = new Model(scenario.Nodes, scenario.MaxRetries);
-			var nodes = virtualized.ConnectionPool.Nodes.ToArray();
-			var history = new List<string>();
-
-			foreach (var op in scenario.Ops)
-			{
-				history.Add(op.ToString());
-				var because = $"{scenario}\nafter: {string.Join(" > ", history)}";
-
-				switch (op.Kind)
-				{
-					case Kind.Advance:
-						virtualized.ChangeTime(t => t.AddSeconds(op.Arg));
-						break;
-
-					case Kind.Outage:
-						healthy[op.Arg] = op.Up;
-						ApplyHealth();
-						break;
-
-					case Kind.Request:
-						var now = virtualized.ConnectionPool.DateTimeProvider.Now();
-						var (expectedTried, expectedSuccess) = model.Request(now, healthy);
-
-						var response = virtualized.ClientCall();
-						var tried = response.ApiCallDetails.AuditTrail!
-							.Where(a => a.Event is AuditEvent.HealthyResponse or AuditEvent.BadRequest or AuditEvent.BadResponse)
-							.Select(a => a.Node!.Uri.Port - 9200)
-							.ToList();
-
-						_ = tried.Should().Equal(expectedTried, "the nodes tried, in order. " + because);
-						_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().Be(expectedSuccess, because);
-						break;
+					cluster.ClientCallRules.Clear();
+					for (var i = 0; i < scenario.Nodes; i++)
+					{
+						var port = 9200 + i;
+						var up = healthy[i];
+						_ = cluster.ClientCalls(r => up ? r.OnPort(port).SucceedAlways() : r.OnPort(port).FailAlways());
+					}
 				}
 
-				for (var i = 0; i < scenario.Nodes; i++)
+				ApplyHealth();
+
+				var virtualized = cluster.StaticNodePool().Settings(s =>
 				{
-					_ = nodes[i].IsAlive.Should().Be(model[i].Alive, $"node {i} alive. {because}");
-					_ = nodes[i].FailedAttempts.Should().Be(model[i].Failed, $"node {i} failures. {because}");
-					if (!model[i].Alive)
-						_ = nodes[i].DeadUntil.Should().Be(model[i].Until, $"node {i} back at. {because}");
+					s = s.DisablePing().ThrowExceptions(false);
+					return scenario.MaxRetries is { } m ? s.MaximumRetries(m) : s;
+				});
+				var model = new Model(scenario.Nodes, scenario.MaxRetries);
+				var nodes = virtualized.ConnectionPool.Nodes.ToArray();
+				var history = new List<string>();
+
+				foreach (var op in scenario.Ops)
+				{
+					history.Add(op.ToString());
+					var because = $"{scenario}\nafter: {string.Join(" > ", history)}";
+
+					switch (op.Kind)
+					{
+						case Kind.Advance:
+							virtualized.ChangeTime(t => t.AddSeconds(op.Arg));
+							break;
+
+						case Kind.Outage:
+							healthy[op.Arg] = op.Up;
+							ApplyHealth();
+							break;
+
+						case Kind.Request:
+							var now = virtualized.ConnectionPool.DateTimeProvider.Now();
+							var (expectedTried, expectedSuccess) = model.Request(now, healthy);
+
+							var response = virtualized.ClientCall();
+							var tried = response.ApiCallDetails.AuditTrail!
+								.Where(a => a.Event is AuditEvent.HealthyResponse or AuditEvent.BadRequest or AuditEvent.BadResponse)
+								.Select(a => a.Node!.Uri.Port - 9200)
+								.ToList();
+
+							_ = tried.Should().Equal(expectedTried, "the nodes tried, in order. " + because);
+							_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().Be(expectedSuccess, because);
+							break;
+					}
+
+					for (var i = 0; i < scenario.Nodes; i++)
+					{
+						_ = nodes[i].IsAlive.Should().Be(model[i].Alive, $"node {i} alive. {because}");
+						_ = nodes[i].FailedAttempts.Should().Be(model[i].Failed, $"node {i} failures. {because}");
+						if (!model[i].Alive)
+							_ = nodes[i].DeadUntil.Should().Be(model[i].Until, $"node {i} back at. {because}");
+					}
 				}
-			}
-		}, iter: 300);
+			},
+			iter: 300
+		);
 }

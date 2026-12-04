@@ -33,7 +33,6 @@ public class UnrecoverableExceptions
 		{
 			switch (failure)
 			{
-
 				case PipelineFailure.PingFailure:
 				case PipelineFailure.BadRequest:
 				case PipelineFailure.BadResponse:
@@ -48,7 +47,7 @@ public class UnrecoverableExceptions
 				case PipelineFailure.MaxRetriesReached:
 				case PipelineFailure.Unexpected:
 				case PipelineFailure.NoNodesAttempted:
-						var unrecoverable = new PipelineException(failure);
+					var unrecoverable = new PipelineException(failure);
 					unrecoverable.Recoverable.Should().BeFalse(failure.ToString());
 					break;
 				default:
@@ -60,24 +59,14 @@ public class UnrecoverableExceptions
 	[Test]
 	public async Task BadAuthenticationIsUnrecoverable()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(r => r.SucceedAlways())
-			.ClientCalls(r => r.FailAlways(401))
-			.StaticNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual.Elasticsearch.Bootstrap(10).Ping(r => r.SucceedAlways()).ClientCalls(r => r.FailAlways(401)).StaticNodePool().AllDefaults()
 		);
 
-		audit = await audit.TraceElasticsearchException(
-			new ClientCall {
-				{ PingSuccess, 9200 },
-				{ BadResponse, 9200 },
-			},
-			exception =>
-			{
-				exception.FailureReason
-					.Should().Be(PipelineFailure.BadAuthentication);
-			}
-		);
+		audit = await audit.TraceElasticsearchException(new ClientCall { { PingSuccess, 9200 }, { BadResponse, 9200 }, }, exception =>
+		{
+			exception.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
+		});
 	}
 
 	// PipelineFailure.BadAuthentication is documented as short-circuiting during a ping: bad credentials on one node
@@ -85,28 +74,20 @@ public class UnrecoverableExceptions
 	[Test]
 	public async Task BadAuthenticationOnPingIsUnrecoverable()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(r => r.FailAlways(401))
-			.ClientCalls(r => r.SucceedAlways())
-			.StaticNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual.Elasticsearch.Bootstrap(10).Ping(r => r.FailAlways(401)).ClientCalls(r => r.SucceedAlways()).StaticNodePool().AllDefaults()
 		);
 
-		audit = await audit.TraceElasticsearchException(
-			new ClientCall {
-				{ PingFailure, 9200 },
-			},
-			exception =>
-			{
-				exception.FailureReason
-					.Should().Be(PipelineFailure.BadAuthentication);
-			}
-		);
+		audit = await audit.TraceElasticsearchException(new ClientCall { { PingFailure, 9200 }, }, exception =>
+		{
+			exception.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
+		});
 	}
 
 	private static readonly byte[] HtmlNginx401Response = Encoding.UTF8.GetBytes(NginxHtml401Response);
 
-	private const string NginxHtml401Response = """
+	private const string NginxHtml401Response =
+		"""
 		<html>
 		<head><title>401 Authorization Required</title></head>
 		<body bgcolor="white">
@@ -120,71 +101,59 @@ public class UnrecoverableExceptions
 	[Test]
 	public async Task BadAuthenticationHtmlResponseIsIgnored()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(r => r.SucceedAlways())
-			.ClientCalls(r => r.FailAlways(401).ReturnByteResponse(HtmlNginx401Response, "application/json"))
-			.StaticNodePool()
-			.Settings(s => s.SkipDeserializationForStatusCodes(401))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Ping(r => r.SucceedAlways())
+				.ClientCalls(r => r.FailAlways(401).ReturnByteResponse(HtmlNginx401Response, "application/json"))
+				.StaticNodePool()
+				.Settings(s => s.SkipDeserializationForStatusCodes(401))
 		);
 
-		audit = await audit.TraceElasticsearchException(
-			new ClientCall {
-				{ PingSuccess, 9200 },
-				{ BadResponse, 9201 },
-			},
-			(e) =>
-			{
-				e.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
-				e.ApiCallDetails.HttpStatusCode.Should().Be(401);
-				// 7.x discarded the body here. DefaultResponseFactory now buffers the body of every non-success
-				// response so callers can read it, even when it is HTML from a reverse proxy.
-				e.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNullOrEmpty();
-			}
-		);
+		audit = await audit.TraceElasticsearchException(new ClientCall { { PingSuccess, 9200 }, { BadResponse, 9201 }, }, (e) =>
+		{
+			e.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
+			e.ApiCallDetails.HttpStatusCode.Should().Be(401);
+			// 7.x discarded the body here. DefaultResponseFactory now buffers the body of every non-success
+			// response so callers can read it, even when it is HTML from a reverse proxy.
+			e.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNullOrEmpty();
+		});
 	}
 
 	[Test]
 	public async Task BadAuthenticationHtmlResponseStillExposedWhenUsingDisableDirectStreaming()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(r => r.SucceedAlways())
-			.ClientCalls(r => r.FailAlways(401).ReturnByteResponse(HtmlNginx401Response, "text/html"))
-			.StaticNodePool()
-			.Settings(s => s.DisableDirectStreaming())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Ping(r => r.SucceedAlways())
+				.ClientCalls(r => r.FailAlways(401).ReturnByteResponse(HtmlNginx401Response, "text/html"))
+				.StaticNodePool()
+				.Settings(s => s.DisableDirectStreaming())
 		);
 
-		audit = await audit.TraceElasticsearchException(
-			new ClientCall {
-				{ PingSuccess, 9200 },
-				{ BadResponse, 9200 },
-			},
-			(e) =>
-			{
-				e.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
-				e.ApiCallDetails.HttpStatusCode.Should().Be(401);
-				e.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNull();
-				var responseString = Encoding.UTF8.GetString(e.ApiCallDetails.ResponseBodyInBytes);
-				responseString.Should().Contain("nginx/");
-				e.DebugInformation.Should().Contain("nginx/");
-			}
-		);
+		audit = await audit.TraceElasticsearchException(new ClientCall { { PingSuccess, 9200 }, { BadResponse, 9200 }, }, (e) =>
+		{
+			e.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
+			e.ApiCallDetails.HttpStatusCode.Should().Be(401);
+			e.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNull();
+			var responseString = Encoding.UTF8.GetString(e.ApiCallDetails.ResponseBodyInBytes);
+			responseString.Should().Contain("nginx/");
+			e.DebugInformation.Should().Contain("nginx/");
+		});
 	}
 
 	[Test]
 	public async Task BadAuthenticationIsUnrecoverableOnResponse()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(r => r.SucceedAlways())
-			.ClientCalls(r => r.FailAlways(401))
-			.StaticNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual.Elasticsearch.Bootstrap(10).Ping(r => r.SucceedAlways()).ClientCalls(r => r.FailAlways(401)).StaticNodePool().AllDefaults()
 		);
 
 		_ = await audit.TraceElasticsearchExceptionOnResponse(
-			new ClientCall {
-				{ PingSuccess, 9200 },
-				{ BadResponse, 9200 },
-			},
+			new ClientCall { { PingSuccess, 9200 }, { BadResponse, 9200 }, },
 			exception => exception.FailureReason.Should().Be(PipelineFailure.BadAuthentication)
 		);
 	}
@@ -192,25 +161,22 @@ public class UnrecoverableExceptions
 	[Test]
 	public async Task BadAuthenticationHtmlResponseStillExposedWhenUsingDisableDirectStreamingOnResponse()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(r => r.SucceedAlways())
-			.ClientCalls(r => r.FailAlways(401).ReturnByteResponse(HtmlNginx401Response, "text/html"))
-			.StaticNodePool()
-			.Settings(s => s.DisableDirectStreaming())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Ping(r => r.SucceedAlways())
+				.ClientCalls(r => r.FailAlways(401).ReturnByteResponse(HtmlNginx401Response, "text/html"))
+				.StaticNodePool()
+				.Settings(s => s.DisableDirectStreaming())
 		);
 
-		_ = await audit.TraceElasticsearchExceptionOnResponse(
-			new ClientCall {
-				{ PingSuccess, 9200 },
-				{ BadResponse, 9200 },
-			},
-			e =>
-			{
-				e.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
-				e.ApiCallDetails.HttpStatusCode.Should().Be(401);
-				e.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNull();
-				Encoding.UTF8.GetString(e.ApiCallDetails.ResponseBodyInBytes).Should().Contain("nginx/");
-			}
-		);
+		_ = await audit.TraceElasticsearchExceptionOnResponse(new ClientCall { { PingSuccess, 9200 }, { BadResponse, 9200 }, }, e =>
+		{
+			e.FailureReason.Should().Be(PipelineFailure.BadAuthentication);
+			e.ApiCallDetails.HttpStatusCode.Should().Be(401);
+			e.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNull();
+			Encoding.UTF8.GetString(e.ApiCallDetails.ResponseBodyInBytes).Should().Contain("nginx/");
+		});
 	}
 }

@@ -2,29 +2,24 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using AwesomeAssertions;
 using Elastic.Transport.Products;
 using Elastic.Transport.Products.Elasticsearch;
-using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Products;
 
 public class ProductRegistrationIsValidResponseTests
 {
 	[Test]
-	public void DefaultRegistrationReturnsFalseForNullDetails() =>
-		DefaultProductRegistration.Default.IsValidResponse(null).Should().BeFalse();
+	public void DefaultRegistrationReturnsFalseForNullDetails() => DefaultProductRegistration.Default.IsValidResponse(null).Should().BeFalse();
 
 	[Test]
 	public void DefaultRegistrationReturnsTrueForSuccessAndExpectedContentType() =>
-		DefaultProductRegistration.Default
-			.IsValidResponse(MakeDetails(200, hasSuccess: true))
-			.Should().BeTrue();
+		DefaultProductRegistration.Default.IsValidResponse(MakeDetails(200, hasSuccess: true)).Should().BeTrue();
 
 	[Test]
 	public void DefaultRegistrationReturnsFalseForNonSuccess() =>
-		DefaultProductRegistration.Default
-			.IsValidResponse(MakeDetails(404, hasSuccess: false))
-			.Should().BeFalse();
+		DefaultProductRegistration.Default.IsValidResponse(MakeDetails(404, hasSuccess: false)).Should().BeFalse();
 
 	[Test]
 	public void DefaultRegistrationReturnsFalseForUnexpectedContentType()
@@ -36,17 +31,13 @@ public class ProductRegistrationIsValidResponseTests
 
 	[Test]
 	public void ElasticsearchReturnsTrueFor404WithNoExtractedServerError() =>
-		ElasticsearchProductRegistration.Default
-			.IsValidResponse(MakeDetails(404, hasSuccess: false))
-			.Should().BeTrue();
+		ElasticsearchProductRegistration.Default.IsValidResponse(MakeDetails(404, hasSuccess: false)).Should().BeTrue();
 
 	[Test]
 	public void ElasticsearchReturnsFalseFor404WithExtractedServerError()
 	{
 		var details = MakeDetails(404, hasSuccess: false);
-		details.ProductError = new ElasticsearchServerError(
-			new Error { Type = "index_not_found_exception", Reason = "no such index" },
-			statusCode: 404);
+		details.ProductError = new ElasticsearchServerError(new Error { Type = "index_not_found_exception", Reason = "no such index" }, statusCode: 404);
 		ElasticsearchProductRegistration.Default.IsValidResponse(details).Should().BeFalse();
 	}
 
@@ -54,17 +45,13 @@ public class ProductRegistrationIsValidResponseTests
 	public void ElasticsearchReturnsFalseFor500WithExtractedServerError()
 	{
 		var details = MakeDetails(500, hasSuccess: false);
-		details.ProductError = new ElasticsearchServerError(
-			new Error { Type = "internal", Reason = "boom" },
-			statusCode: 500);
+		details.ProductError = new ElasticsearchServerError(new Error { Type = "internal", Reason = "boom" }, statusCode: 500);
 		ElasticsearchProductRegistration.Default.IsValidResponse(details).Should().BeFalse();
 	}
 
 	[Test]
 	public void ElasticsearchReturnsTrueForSuccess() =>
-		ElasticsearchProductRegistration.Default
-			.IsValidResponse(MakeDetails(200, hasSuccess: true))
-			.Should().BeTrue();
+		ElasticsearchProductRegistration.Default.IsValidResponse(MakeDetails(200, hasSuccess: true)).Should().BeTrue();
 
 	[Test]
 	public void ElasticsearchReturnsFalseFor404WithUnexpectedContentType()
@@ -75,10 +62,5 @@ public class ProductRegistrationIsValidResponseTests
 	}
 
 	private static ApiCallDetails MakeDetails(int statusCode, bool hasSuccess) =>
-		new()
-		{
-			HttpStatusCode = statusCode,
-			HasSuccessfulStatusCode = hasSuccess,
-			HasExpectedContentType = true,
-		};
+		new() { HttpStatusCode = statusCode, HasSuccessfulStatusCode = hasSuccess, HasExpectedContentType = true, };
 }

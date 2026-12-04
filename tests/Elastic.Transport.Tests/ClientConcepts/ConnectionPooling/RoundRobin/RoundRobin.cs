@@ -9,11 +9,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -38,40 +38,39 @@ public class RoundRobin
 	private void AssertCreateView(NodePool pool)
 	{
 
-		var startingPositions = Enumerable.Range(0, NumberOfNodes)
-			.Select(i => pool.CreateView(null).First())
-			.Select(n => n.Uri.Port)
-			.ToList();
+		var startingPositions = Enumerable.Range(0, NumberOfNodes).Select(i => pool.CreateView(null).First()).Select(n => n.Uri.Port).ToList();
 
 		var expectedOrder = Enumerable.Range(9200, NumberOfNodes);
 		startingPositions.Should().Equal(expectedOrder);
 
 		var threadedStartPositions = new ConcurrentBag<int>();
-		var threads = Enumerable.Range(0, 20)
-			.Select(i => CreateThreadCallingCreateView(pool, threadedStartPositions))
-			.ToList();
+		var threads = Enumerable.Range(0, 20).Select(i => CreateThreadCallingCreateView(pool, threadedStartPositions)).ToList();
 
-		foreach (var t in threads) t.Start();
-		foreach (var t in threads) t.Join();
+		foreach (var t in threads)
+			t.Start();
+		foreach (var t in threads)
+			t.Join();
 
 		var grouped = threadedStartPositions.GroupBy(p => p).ToList();
 		grouped.Count.Should().Be(NumberOfNodes);
 		grouped.Select(p => p.Count()).Should().OnlyContain(p => p == 2);
 	}
 
-	private Thread CreateThreadCallingCreateView(NodePool pool, ConcurrentBag<int> startingPositions) => new Thread(() =>
-	{
+	private Thread CreateThreadCallingCreateView(NodePool pool, ConcurrentBag<int> startingPositions) =>
+		new Thread(() =>
+		{
 
-		var seenPorts = CallCreateView(pool).Take(NumberOfNodes * 10).ToList();
-		var startPosition = seenPorts.First();
-		startingPositions.Add(startPosition);
-		var i = (startPosition - 9200) % NumberOfNodes;
-		foreach (var port in seenPorts)
-			port.Should().Be(9200 + (i++ % NumberOfNodes));
-	});
+			var seenPorts = CallCreateView(pool).Take(NumberOfNodes * 10).ToList();
+			var startPosition = seenPorts.First();
+			startingPositions.Add(startPosition);
+			var i = (startPosition - 9200) % NumberOfNodes;
+			foreach (var port in seenPorts)
+				port.Should().Be(9200 + (i++ % NumberOfNodes));
+		});
 
 	private IEnumerable<int> CallCreateView(NodePool pool)
 	{
-		foreach(var n in pool.CreateView(null)) yield return n.Uri.Port;
+		foreach (var n in pool.CreateView(null))
+			yield return n.Uri.Port;
 	}
 }

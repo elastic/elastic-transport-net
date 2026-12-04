@@ -6,9 +6,9 @@ using System;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.IntegrationTests.Plumbing.Stubs;
-using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Elastic.Transport.IntegrationTests.Http;
@@ -41,9 +41,7 @@ public class TransferEncodingChunkedTests(TestServerFixture instance) : Assembly
 			EnableHttpCompression = httpCompression
 		};
 
-		config = disableAutomaticProxyDetection.HasValue
-			? config with { DisableAutomaticProxyDetection = disableAutomaticProxyDetection.Value }
-			: config;
+		config = disableAutomaticProxyDetection.HasValue ? config with { DisableAutomaticProxyDetection = disableAutomaticProxyDetection.Value } : config;
 
 		return new DistributedTransport(config);
 	}

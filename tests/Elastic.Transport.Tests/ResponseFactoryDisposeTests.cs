@@ -5,11 +5,11 @@
 using System;
 using System.Text;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.Products;
 using Elastic.Transport.Products.Elasticsearch;
 using Elastic.Transport.Tests.Plumbing;
 using Elastic.Transport.Tests.SharedComponents;
-using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -26,8 +26,12 @@ public class ResponseFactoryDisposeTests
 
 	[Test]
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingButInvalidContentTypeMemoryStreamIsDisposed() =>
-		await AssertResponse<TestResponse>(disableDirectStreaming: true, contentType: "application/not-valid", expectMemoryStreamDisposal: true,
-			memoryStreamCreateExpected: 1);
+		await AssertResponse<TestResponse>(
+			disableDirectStreaming: true,
+			contentType: "application/not-valid",
+			expectMemoryStreamDisposal: true,
+			memoryStreamCreateExpected: 1
+		);
 
 	[Test]
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingButSkippedStatusCodeMemoryStreamIsDisposed() =>
@@ -54,13 +58,23 @@ public class ResponseFactoryDisposeTests
 	[Test]
 	// NOTE: We expect one memory stream factory creation when handling error responses even when not using DisableDirectStreaming
 	public async Task ResponseWithPotentialBodyAndNotDisableDirectStreamingAndErrorResponseStreamIsDisposed() =>
-		await AssertResponse<TestResponse>(disableDirectStreaming: false, productRegistration: new ElasticsearchProductRegistration(), statusCode: 400,
-			expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
+		await AssertResponse<TestResponse>(
+			disableDirectStreaming: false,
+			productRegistration: new ElasticsearchProductRegistration(),
+			statusCode: 400,
+			expectMemoryStreamDisposal: true,
+			memoryStreamCreateExpected: 1
+		);
 
 	[Test]
 	public async Task ResponseWithPotentialBodyAndDisableDirectStreamingAndErrorResponseStreamIsDisposed() =>
-		await AssertResponse<TestResponse>(disableDirectStreaming: true, productRegistration: new ElasticsearchProductRegistration(), statusCode: 400,
-			expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
+		await AssertResponse<TestResponse>(
+			disableDirectStreaming: true,
+			productRegistration: new ElasticsearchProductRegistration(),
+			statusCode: 400,
+			expectMemoryStreamDisposal: true,
+			memoryStreamCreateExpected: 1
+		);
 
 	[Test]
 	public async Task StringResponseWithPotentialBodyAndNotDisableDirectStreamingAndNotChunkedReponseNoMemoryStreamIsCreated() =>
@@ -78,10 +92,19 @@ public class ResponseFactoryDisposeTests
 	public async Task StringResponseWithPotentialBodyAndDisableDirectStreamingAndNotChunkedReponseMemoryStreamIsDisposed() =>
 		await AssertResponse<StringResponse>(disableDirectStreaming: true, expectMemoryStreamDisposal: true, memoryStreamCreateExpected: 1);
 
-	private async Task AssertResponse<T>(bool disableDirectStreaming, int statusCode = 200, HttpMethod httpMethod = HttpMethod.GET, bool isChunked = true,
-		bool expectMemoryStreamDisposal = true, string contentType = "application/json", string responseJson = "{}", int skipStatusCode = -1,
-		ProductRegistration productRegistration = null, int memoryStreamCreateExpected = 0, bool responseStreamCanSeek = false)
-			where T : TransportResponse, new()
+	private async Task AssertResponse<T>(
+		bool disableDirectStreaming,
+		int statusCode = 200,
+		HttpMethod httpMethod = HttpMethod.GET,
+		bool isChunked = true,
+		bool expectMemoryStreamDisposal = true,
+		string contentType = "application/json",
+		string responseJson = "{}",
+		int skipStatusCode = -1,
+		ProductRegistration productRegistration = null,
+		int memoryStreamCreateExpected = 0,
+		bool responseStreamCanSeek = false
+	) where T : TransportResponse, new()
 	{
 		ITransportConfiguration config;
 
@@ -112,7 +135,10 @@ public class ResponseFactoryDisposeTests
 			stream.Position = 0;
 		}
 
-		var response = config.RequestInvoker.ResponseFactory.Create<T>(endpoint, boundConfiguration, null, null, statusCode, null, stream, contentType, isChunked ? -1 : responseJson.Length, null, null);
+		var response = config
+			.RequestInvoker
+			.ResponseFactory
+			.Create<T>(endpoint, boundConfiguration, null, null, statusCode, null, stream, contentType, isChunked ? -1 : responseJson.Length, null, null);
 
 		Validate(disableDirectStreaming, expectMemoryStreamDisposal, memoryStreamCreateExpected, memoryStreamFactory, stream, response);
 
@@ -124,11 +150,21 @@ public class ResponseFactoryDisposeTests
 			stream.Position = 0;
 		}
 
-		response = await config.RequestInvoker.ResponseFactory.CreateAsync<T>(endpoint, boundConfiguration, null, null, statusCode, null, stream, contentType, isChunked ? -1 : responseJson.Length, null, null);
+		response = await config
+			.RequestInvoker
+			.ResponseFactory
+			.CreateAsync<T>(endpoint, boundConfiguration, null, null, statusCode, null, stream, contentType, isChunked ? -1 : responseJson.Length, null, null);
 
 		Validate(disableDirectStreaming, expectMemoryStreamDisposal, memoryStreamCreateExpected, memoryStreamFactory, stream, response);
 
-		static void Validate(bool disableDirectStreaming, bool expectedDisposed, int memoryStreamCreateExpected, TrackingMemoryStreamFactory memoryStreamFactory, TrackDisposeStream stream, T response)
+		static void Validate(
+			bool disableDirectStreaming,
+			bool expectedDisposed,
+			int memoryStreamCreateExpected,
+			TrackingMemoryStreamFactory memoryStreamFactory,
+			TrackDisposeStream stream,
+			T response
+		)
 		{
 			_ = response.Should().NotBeNull();
 

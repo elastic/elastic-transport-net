@@ -8,11 +8,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -24,19 +24,10 @@ public class RespectsAllowedStatusCode
 	[Test]
 	public async Task CanOverrideBadResponse()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways(400))
-			.StaticNodePool()
-			.Settings(s => s.DisablePing().MaximumRetries(0))
+		var audit = new Auditor(
+			() => Virtual.Elasticsearch.Bootstrap(10).ClientCalls(r => r.FailAlways(400)).StaticNodePool().Settings(s => s.DisablePing().MaximumRetries(0))
 		);
 
-		audit = await audit.TraceCalls(
-			new ClientCall {
-				{ BadResponse, 9200 }
-			},
-			new ClientCall(r => r.AllowedStatusCodes(400)) {
-				{ HealthyResponse, 9201 }
-			}
-		);
+		audit = await audit.TraceCalls(new ClientCall { { BadResponse, 9200 } }, new ClientCall(r => r.AllowedStatusCodes(400)) { { HealthyResponse, 9201 } });
 	}
 }

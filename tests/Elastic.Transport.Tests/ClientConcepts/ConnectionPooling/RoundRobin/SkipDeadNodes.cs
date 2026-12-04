@@ -8,11 +8,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -93,46 +93,25 @@ public class SkippingDeadNodes
 	public async Task FallsOverDeadNodes()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(4)
-			.ClientCalls(p => p.Succeeds(Always))
-			.ClientCalls(p => p.OnPort(9201).FailAlways())
-			.ClientCalls(p => p.OnPort(9203).FailAlways())
-			.StaticNodePool()
-			.Settings(p=>p.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(4)
+				.ClientCalls(p => p.Succeeds(Always))
+				.ClientCalls(p => p.OnPort(9201).FailAlways())
+				.ClientCalls(p => p.OnPort(9203).FailAlways())
+				.StaticNodePool()
+				.Settings(p => p.DisablePing())
 		);
 
 		await audit.TraceCalls(
-			new ClientCall {
-				{ HealthyResponse, 9200},
-				{ pool => pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(0) }
-			},
-			new ClientCall {
-				{ BadRequest, 9201},
-				{ HealthyResponse, 9202},
-
-				{ pool =>  pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(1) }
-			},
-			new ClientCall {
-				{ BadRequest, 9203},
-				{ HealthyResponse, 9200},
-				{ pool => pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(2) }
-			},
-			new ClientCall {
-				{ HealthyResponse, 9202},
-				{ pool => pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(2) }
-			},
-			new ClientCall {
-				{ HealthyResponse, 9200},
-				{ pool => pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(2) }
-			},
-			new ClientCall {
-				{ HealthyResponse, 9202},
-				{ pool => pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(2) }
-			},
-			new ClientCall {
-				{ HealthyResponse, 9200},
-				{ pool => pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(2) }
-			}
+			new ClientCall { { HealthyResponse, 9200 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(0) } },
+			new ClientCall { { BadRequest, 9201 }, { HealthyResponse, 9202 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(1) } },
+			new ClientCall { { BadRequest, 9203 }, { HealthyResponse, 9200 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(2) } },
+			new ClientCall { { HealthyResponse, 9202 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(2) } },
+			new ClientCall { { HealthyResponse, 9200 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(2) } },
+			new ClientCall { { HealthyResponse, 9202 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(2) } },
+			new ClientCall { { HealthyResponse, 9200 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(2) } }
 		);
 	}
 
@@ -140,45 +119,46 @@ public class SkippingDeadNodes
 	public async Task PicksADifferentNodeEachTimeAnodeIsDown()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(4)
-			.ClientCalls(p => p.Fails(Always))
-			.StaticNodePool()
-			.Settings(p=>p.DisablePing())
-		);
+		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(4).ClientCalls(p => p.Fails(Always)).StaticNodePool().Settings(p => p.DisablePing()));
 
 		await audit.TraceCalls(
-			new ClientCall {
-				{ BadRequest, 9200},
-				{ BadRequest, 9201},
-				{ BadRequest, 9202},
-				{ BadRequest, 9203},
+			new ClientCall
+			{
+				{ BadRequest, 9200 },
+				{ BadRequest, 9201 },
+				{ BadRequest, 9202 },
+				{ BadRequest, 9203 },
 				{ MaxRetriesReached },
 				{ FailedOverAllNodes },
-				{ pool => pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(4) }
+				{ pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(4) }
 			},
-			new ClientCall {
+			new ClientCall
+			{
 				{ AllNodesDead },
-				{ Resurrection, 9201},
-				{ BadRequest, 9201},
-				{ pool =>  pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(4) }
+				{ Resurrection, 9201 },
+				{ BadRequest, 9201 },
+				{ pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(4) }
 			},
-			new ClientCall {
+			new ClientCall
+			{
 				{ AllNodesDead },
-				{ Resurrection, 9202},
-				{ BadRequest, 9202},
-				{ pool =>  pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(4) }
+				{ Resurrection, 9202 },
+				{ BadRequest, 9202 },
+				{ pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(4) }
 			},
-			new ClientCall {
+			new ClientCall
+			{
 				{ AllNodesDead },
-				{ Resurrection, 9203},
-				{ BadRequest, 9203},
-				{ pool =>  pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(4) }
+				{ Resurrection, 9203 },
+				{ BadRequest, 9203 },
+				{ pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(4) }
 			},
-			new ClientCall {
+			new ClientCall
+			{
 				{ AllNodesDead },
-				{ Resurrection, 9200},
-				{ BadRequest, 9200},
-				{ pool =>  pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(4) }
+				{ Resurrection, 9200 },
+				{ BadRequest, 9200 },
+				{ pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(4) }
 			}
 		);
 	}

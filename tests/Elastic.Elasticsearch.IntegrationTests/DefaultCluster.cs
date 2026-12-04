@@ -15,10 +15,10 @@ namespace Elastic.Elasticsearch.IntegrationTests;
 /// The ephemeral cluster the test classes share: downloaded and started before the first test of a class that asks for it and
 /// stopped after the last one. Both clusters use the same port, so the test classes do not run alongside each other.
 /// </summary>
-public class DefaultCluster(EphemeralClusterConfiguration configuration)
-	: EphemeralCluster<EphemeralClusterConfiguration>(configuration), IAsyncInitializer
+public class DefaultCluster(EphemeralClusterConfiguration configuration) : EphemeralCluster<EphemeralClusterConfiguration>(configuration), IAsyncInitializer
 {
-	public DefaultCluster() : this(new EphemeralClusterConfiguration(Version) { StartingPortNumber = 9202, AutoWireKnownProxies = true }) { }
+	public DefaultCluster() : this(new EphemeralClusterConfiguration(Version) { StartingPortNumber = 9202, AutoWireKnownProxies = true })
+	{ }
 
 	protected static string Version => "8.7.0";
 

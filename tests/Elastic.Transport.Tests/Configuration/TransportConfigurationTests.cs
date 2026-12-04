@@ -29,9 +29,7 @@ public class TransportConfigurationTests
 		ITransportConfiguration config = new TransportConfiguration();
 		ITransportConfiguration newConfig = new TransportConfigurationDescriptor();
 
-		_ = config.Should().BeEquivalentTo(newConfig, c => c
-			.Excluding(p => p.BootstrapLock)
-		);
+		_ = config.Should().BeEquivalentTo(newConfig, c => c.Excluding(p => p.BootstrapLock));
 
 		_ = config.BootstrapLock.CurrentCount.Should().Be(newConfig.BootstrapLock.CurrentCount);
 	}

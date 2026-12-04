@@ -29,40 +29,45 @@ public sealed class RequestBodyTests : IDisposable
 	private sealed record Received(Dictionary<string, string> Headers, byte[] Body);
 
 	/// <summary>Serve exactly one request and report what arrived.</summary>
-	private Task<Received> ServeOnce() => Task.Run(async () =>
-	{
-		using var client = await _listener.AcceptTcpClientAsync();
-		var stream = client.GetStream();
-		var head = new List<byte>();
-		var one = new byte[1];
-		while (!(head.Count >= 4 && head[^4] == '\r' && head[^3] == '\n' && head[^2] == '\r' && head[^1] == '\n'))
+	private Task<Received> ServeOnce() =>
+		Task.Run(async () =>
 		{
-			if (await stream.ReadAsync(one) == 0) break;
-			head.Add(one[0]);
-		}
-
-		var lines = Encoding.ASCII.GetString(head.ToArray()).Split(["\r\n"], StringSplitOptions.RemoveEmptyEntries);
-		var headers = lines.Skip(1).Select(l => l.Split([": "], 2, StringSplitOptions.None))
-			.ToDictionary(p => p[0], p => p[1], StringComparer.OrdinalIgnoreCase);
-
-		byte[] body;
-		if (headers.TryGetValue("Transfer-Encoding", out var encoding) && encoding.Contains("chunked"))
-			body = await ReadChunked(stream);
-		else
-		{
-			body = new byte[headers.TryGetValue("Content-Length", out var length) ? int.Parse(length) : 0];
-			var read = 0;
-			while (read < body.Length)
+			using var client = await _listener.AcceptTcpClientAsync();
+			var stream = client.GetStream();
+			var head = new List<byte>();
+			var one = new byte[1];
+			while (!(head.Count >= 4 && head[^4] == '\r' && head[^3] == '\n' && head[^2] == '\r' && head[^1] == '\n'))
 			{
-				var n = await stream.ReadAsync(body.AsMemory(read));
-				if (n == 0) break;
-				read += n;
+				if (await stream.ReadAsync(one) == 0)
+					break;
+				head.Add(one[0]);
 			}
-		}
 
-		await stream.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}"));
-		return new Received(headers, body);
-	});
+			var lines = Encoding.ASCII.GetString(head.ToArray()).Split(["\r\n"], StringSplitOptions.RemoveEmptyEntries);
+			var headers = lines
+				.Skip(1)
+				.Select(l => l.Split([": "], 2, StringSplitOptions.None))
+				.ToDictionary(p => p[0], p => p[1], StringComparer.OrdinalIgnoreCase);
+
+			byte[] body;
+			if (headers.TryGetValue("Transfer-Encoding", out var encoding) && encoding.Contains("chunked"))
+				body = await ReadChunked(stream);
+			else
+			{
+				body = new byte[headers.TryGetValue("Content-Length", out var length) ? int.Parse(length) : 0];
+				var read = 0;
+				while (read < body.Length)
+				{
+					var n = await stream.ReadAsync(body.AsMemory(read));
+					if (n == 0)
+						break;
+					read += n;
+				}
+			}
+
+			await stream.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}"));
+			return new Received(headers, body);
+		});
 
 	private static async Task<string> ReadLine(Stream stream)
 	{
@@ -70,8 +75,10 @@ public sealed class RequestBodyTests : IDisposable
 		var one = new byte[1];
 		while (await stream.ReadAsync(one) == 1)
 		{
-			if (one[0] == '\n') break;
-			if (one[0] != '\r') line.Add(one[0]);
+			if (one[0] == '\n')
+				break;
+			if (one[0] != '\r')
+				line.Add(one[0]);
 		}
 		return Encoding.ASCII.GetString(line.ToArray());
 	}
@@ -93,7 +100,8 @@ public sealed class RequestBodyTests : IDisposable
 			while (read < size)
 			{
 				var n = await stream.ReadAsync(chunk.AsMemory(read));
-				if (n == 0) break;
+				if (n == 0)
+					break;
 				read += n;
 			}
 			body.Write(chunk, 0, read);
@@ -105,7 +113,11 @@ public sealed class RequestBodyTests : IDisposable
 	{
 		var received = ServeOnce();
 		var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-		using var settings = new TransportConfiguration(new Uri($"http://127.0.0.1:{port}")) { EnableHttpCompression = compress, TransferEncodingChunked = chunked };
+		using var settings = new TransportConfiguration(new Uri($"http://127.0.0.1:{port}"))
+		{
+			EnableHttpCompression = compress,
+			TransferEncodingChunked = chunked
+		};
 		var transport = new DistributedTransport(settings);
 
 		_ = await transport.RequestAsync<VoidResponse>(new EndpointPath(HttpMethod.POST, "/_bulk"), body, null, null);

@@ -7,10 +7,10 @@ using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.Diagnostics;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Components;
-using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -88,8 +88,10 @@ public sealed class MetricsTests
 		var names = capture.Instruments.Select(i => i.Name).ToList();
 
 		names.Should().BeEquivalentTo(Duration, Attempts, NodeDead, Nodes, ClusterOperations);
-		names.Should().NotContain(n => n.StartsWith("http.client.", StringComparison.Ordinal) || n.StartsWith("dns.", StringComparison.Ordinal),
-			"HttpClient and the resolver already emit those, per HTTP attempt");
+		names.Should().NotContain(
+			n => n.StartsWith("http.client.", StringComparison.Ordinal) || n.StartsWith("dns.", StringComparison.Ordinal),
+			"HttpClient and the resolver already emit those, per HTTP attempt"
+		);
 		capture.Instruments.Should().OnlyContain(i => !string.IsNullOrEmpty(i.Description) && !string.IsNullOrEmpty(i.Unit));
 	}
 
@@ -138,10 +140,7 @@ public sealed class MetricsTests
 	[Test]
 	public void ARequestThatRunsOutOfNodesIsRecordedWithTheNameOfWhyItFailed()
 	{
-		var cluster = Cluster(3)
-			.ClientCalls(r => r.FailAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing());
+		var cluster = Cluster(3).ClientCalls(r => r.FailAlways()).StaticNodePool().Settings(s => s.DisablePing());
 		cluster.ClientThrows(true);
 		using var capture = new Capture();
 
@@ -157,10 +156,7 @@ public sealed class MetricsTests
 	[Test]
 	public void AFailureThatIsReturnedInsteadOfThrownIsStillAFailure()
 	{
-		var cluster = Cluster(2)
-			.ClientCalls(r => r.FailAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing().ThrowExceptions(false));
+		var cluster = Cluster(2).ClientCalls(r => r.FailAlways()).StaticNodePool().Settings(s => s.DisablePing().ThrowExceptions(false));
 		using var capture = new Capture();
 
 		var response = cluster.ClientCall();
@@ -224,6 +220,7 @@ public sealed class MetricsTests
 		GC.Collect();
 		GC.WaitForPendingFinalizers();
 		using var capture = new Capture();
+
 		(double Alive, double Dead) Read()
 		{
 			capture.Measurements.Clear();
@@ -252,7 +249,9 @@ public sealed class MetricsTests
 	[Test]
 	public void ItDoesNotNeedHttpClient()
 	{
-		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker()));
+		var transport = new DistributedTransport(
+			new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker())
+		);
 		using var capture = new Capture();
 
 		var response = transport.Get<StringResponse>("/");
@@ -266,7 +265,9 @@ public sealed class MetricsTests
 	[Test]
 	public void NothingIsRecordedWithoutAListener()
 	{
-		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker()));
+		var transport = new DistributedTransport(
+			new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker())
+		);
 
 		TransportMetrics.RecordingRequests.Should().BeFalse("no listener is subscribed to the meter");
 		_ = transport.Get<StringResponse>("/").ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();

@@ -15,7 +15,11 @@ public class BadCredentialsNodeHealthTests
 	private static (DistributedTransport, StaticNodePool) Transport()
 	{
 		var pool = new StaticNodePool([new Uri("http://127.0.0.1:9200"), new Uri("http://127.0.0.1:9201"), new Uri("http://127.0.0.1:9202")], randomize: false);
-		return (new DistributedTransport(new TransportConfiguration(pool, new InMemoryRequestInvoker(null, statusCode: 401)) { DisablePings = true, ThrowExceptions = false }), pool);
+		return (new DistributedTransport(new TransportConfiguration(pool, new InMemoryRequestInvoker(null, statusCode: 401))
+		{
+			DisablePings = true,
+			ThrowExceptions = false
+		}), pool);
 	}
 
 	[Test]

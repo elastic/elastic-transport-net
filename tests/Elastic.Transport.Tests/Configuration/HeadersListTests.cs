@@ -15,8 +15,7 @@ public class HeadersListTests
 		var sut = new HeadersList();
 
 		foreach (var header in sut)
-		{
-		}
+		{ }
 	}
 
 	[Test]

@@ -38,8 +38,7 @@ public class VerifyTests
 	{
 		var holder = new { Stream = (Stream)null };
 
-		new Action(() => Verify.NotNull(holder.Stream, paramName: "Stream"))
-			.Should().Throw<ArgumentNullException>().WithParameterName("Stream");
+		new Action(() => Verify.NotNull(holder.Stream, paramName: "Stream")).Should().Throw<ArgumentNullException>().WithParameterName("Stream");
 	}
 
 	[Test]
@@ -72,14 +71,14 @@ public class VerifyTests
 	{
 		var copy = new List<int>();
 
-		new Action(() => Verify.NotEmpty(copy, "items"))
-			.Should().Throw<ArgumentException>().WithParameterName("items");
+		new Action(() => Verify.NotEmpty(copy, "items")).Should().Throw<ArgumentException>().WithParameterName("items");
 	}
 
 	[Test]
 	public void NotEmptyAcceptsAnythingWithAnItemAndReadsALazySequenceOnlyToItsFirstItem()
 	{
 		var read = 0;
+
 		IEnumerable<int> Lazy()
 		{
 			for (var i = 0; i < 100; i++)

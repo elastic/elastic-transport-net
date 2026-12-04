@@ -30,17 +30,11 @@ public class MockElasticsearchServer : TUnit.Core.Interfaces.IAsyncInitializer, 
 	{
 		var url = "http://127.0.0.1:0";
 
-		var configuration = new ConfigurationBuilder()
-			.AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = url })
-			.Build();
+		var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = url }).Build();
 
-		_host = new HostBuilder()
-			.ConfigureWebHost(builder =>
-				builder.UseKestrel()
-					.UseConfiguration(configuration)
-					.UseStartup<MockElasticsearchStartup>()
-			)
-			.Build();
+		_host = new HostBuilder().ConfigureWebHost(
+			builder => builder.UseKestrel().UseConfiguration(configuration).UseStartup<MockElasticsearchStartup>()
+		).Build();
 
 		_server = _host.Services.GetRequiredService<IServer>();
 	}
@@ -76,13 +70,7 @@ public class MockElasticsearchStartup(IConfiguration configuration)
 {
 	public IConfiguration Configuration { get; } = configuration;
 
-	private static readonly string[] ChunkedResponse =
-	[
-		"{\"status\":",
-				"\"ok\",",
-				"\"message\":",
-				"\"Hello from chunked response\"}"
-	];
+	private static readonly string[] ChunkedResponse = ["{\"status\":", "\"ok\",", "\"message\":", "\"Hello from chunked response\"}"];
 
 	public void ConfigureServices(IServiceCollection services) => services.AddControllers();
 
@@ -155,20 +143,8 @@ public class MockElasticsearchStartup(IConfiguration configuration)
 					max_score = 1.0,
 					hits = new[]
 					{
-						new
-						{
-							_index = index,
-							_id = "1",
-							_score = 1.0,
-							_source = new { title = "Document 1", query }
-						},
-						new
-						{
-							_index = index,
-							_id = "2",
-							_score = 0.9,
-							_source = new { title = "Document 2", query }
-						}
+						new { _index = index, _id = "1", _score = 1.0, _source = new { title = "Document 1", query } },
+						new { _index = index, _id = "2", _score = 0.9, _source = new { title = "Document 2", query } }
 					}
 				}
 			};
@@ -210,27 +186,28 @@ public class MockElasticsearchStartup(IConfiguration configuration)
 			var itemCount = lines.Length / 2;
 
 			// Create bulk response
-			var items = Enumerable.Range(0, itemCount).Select(i => new
-			{
-				index = new
-				{
-					_index = index,
-					_id = Guid.NewGuid().ToString("N")[..20],
-					_version = 1,
-					result = "created",
-					_shards = new { total = 2, successful = 1, failed = 0 },
-					status = 201,
-					_seq_no = i,
-					_primary_term = 1
-				}
-			}).ToArray();
+			var items = Enumerable
+				.Range(0, itemCount)
+				.Select(
+					i =>
+						new
+						{
+							index = new
+							{
+								_index = index,
+								_id = Guid.NewGuid().ToString("N")[..20],
+								_version = 1,
+								result = "created",
+								_shards = new { total = 2, successful = 1, failed = 0 },
+								status = 201,
+								_seq_no = i,
+								_primary_term = 1
+							}
+						}
+				)
+				.ToArray();
 
-			var response = new
-			{
-				took = 30,
-				errors = false,
-				items
-			};
+			var response = new { took = 30, errors = false, items };
 
 			context.Response.ContentType = "application/json";
 			await JsonSerializer.SerializeAsync(context.Response.BodyWriter, response, cancellationToken: context.RequestAborted);

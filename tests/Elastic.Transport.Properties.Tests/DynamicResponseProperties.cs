@@ -5,8 +5,8 @@
 using System;
 using System.Text;
 using System.Text.Json.Nodes;
-using CsCheck;
 using AwesomeAssertions;
+using CsCheck;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -17,22 +17,23 @@ namespace Elastic.Transport.Properties.Tests;
 /// </summary>
 public class DynamicResponseProperties
 {
-	private static readonly Gen<string> Text =
-		Gen.Int[0x20, 0xD7FF].Select(i => (char)i).Array[0, 20].Select(c => new string(c));
+	private static readonly Gen<string> Text = Gen.Int[0x20, 0xD7FF].Select(i => (char)i).Array[0, 20].Select(c => new string(c));
 
-	private static readonly Gen<JsonObject> Json =
-		from i in Gen.Int
-		from s in Text
-		from b in Gen.Bool
-		from d in Gen.Int[-100000, 100000].Select(n => n / 100.0)
-		from nestedS in Text
-		from nestedI in Gen.Int
-		from deepB in Gen.Bool
-		select new JsonObject
-		{
-			["i"] = i, ["s"] = s, ["b"] = b, ["d"] = d,
-			["o"] = new JsonObject { ["s"] = nestedS, ["i"] = nestedI, ["deep"] = new JsonObject { ["b"] = deepB } },
-		};
+	private static readonly Gen<JsonObject> Json = from i in Gen.Int
+												   from s in Text
+												   from b in Gen.Bool
+												   from d in Gen.Int[-100000, 100000].Select(n => n / 100.0)
+												   from nestedS in Text
+												   from nestedI in Gen.Int
+												   from deepB in Gen.Bool
+												   select new JsonObject
+												   {
+													   ["i"] = i,
+													   ["s"] = s,
+													   ["b"] = b,
+													   ["d"] = d,
+													   ["o"] = new JsonObject { ["s"] = nestedS, ["i"] = nestedI, ["deep"] = new JsonObject { ["b"] = deepB } },
+												   };
 
 	private static (DynamicResponse Dynamic, JsonResponse Json) Both(JsonObject body)
 	{
@@ -44,27 +45,33 @@ public class DynamicResponseProperties
 
 	[Test]
 	public void BothResponseTypesReadTheSameValueAtTheSamePath() =>
-		Json.Sample(body =>
-		{
-			var (dynamic, json) = Both(body);
+		Json.Sample(
+			body =>
+			{
+				var (dynamic, json) = Both(body);
 
-			_ = dynamic.Get<int>("i").Should().Be(json.Get<int>("i"));
-			_ = dynamic.Get<string>("s").Should().Be(json.Get<string>("s"));
-			_ = dynamic.Get<bool>("b").Should().Be(json.Get<bool>("b"));
-			_ = dynamic.Get<double>("d").Should().BeApproximately(json.Get<double>("d"), 1e-9);
-			_ = dynamic.Get<string>("o.s").Should().Be(json.Get<string>("o.s"));
-			_ = dynamic.Get<int>("o.i").Should().Be(json.Get<int>("o.i"));
-			_ = dynamic.Get<bool>("o.deep.b").Should().Be(json.Get<bool>("o.deep.b"));
-		}, iter: 300);
+				_ = dynamic.Get<int>("i").Should().Be(json.Get<int>("i"));
+				_ = dynamic.Get<string>("s").Should().Be(json.Get<string>("s"));
+				_ = dynamic.Get<bool>("b").Should().Be(json.Get<bool>("b"));
+				_ = dynamic.Get<double>("d").Should().BeApproximately(json.Get<double>("d"), 1e-9);
+				_ = dynamic.Get<string>("o.s").Should().Be(json.Get<string>("o.s"));
+				_ = dynamic.Get<int>("o.i").Should().Be(json.Get<int>("o.i"));
+				_ = dynamic.Get<bool>("o.deep.b").Should().Be(json.Get<bool>("o.deep.b"));
+			},
+			iter: 300
+		);
 
 	[Test]
 	public void BothAgreeWithTheBodyThatWasSent() =>
-		Json.Sample(body =>
-		{
-			var (dynamic, json) = Both(body);
+		Json.Sample(
+			body =>
+			{
+				var (dynamic, json) = Both(body);
 
-			_ = dynamic.Get<int>("i").Should().Be(body["i"]!.GetValue<int>());
-			_ = json.Get<string>("o.s").Should().Be(body["o"]!["s"]!.GetValue<string>());
-			_ = dynamic.Get<string>("o.s").Should().Be(body["o"]!["s"]!.GetValue<string>());
-		}, iter: 200);
+				_ = dynamic.Get<int>("i").Should().Be(body["i"]!.GetValue<int>());
+				_ = json.Get<string>("o.s").Should().Be(body["o"]!["s"]!.GetValue<string>());
+				_ = dynamic.Get<string>("o.s").Should().Be(body["o"]!["s"]!.GetValue<string>());
+			},
+			iter: 200
+		);
 }

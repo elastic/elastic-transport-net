@@ -3,8 +3,8 @@
 // See the LICENSE file in the project root for more information
 
 using System.Linq;
-using Elastic.Transport.Diagnostics.Auditing;
 using AwesomeAssertions;
+using Elastic.Transport.Diagnostics.Auditing;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 
 namespace Elastic.Transport.Tests;

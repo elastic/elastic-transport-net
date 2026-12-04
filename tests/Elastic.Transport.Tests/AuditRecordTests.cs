@@ -4,9 +4,9 @@
 
 using System;
 using System.Linq;
+using AwesomeAssertions;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.VirtualizedCluster;
-using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -15,11 +15,7 @@ public class AuditRecordTests
 	[Test]
 	public void AnAuditTrailEntryHasValueEqualityAndKeepsItsCustomToString()
 	{
-		var response = Virtual.Elasticsearch.Bootstrap(1)
-			.ClientCalls(r => r.SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
-			.ClientCall();
+		var response = Virtual.Elasticsearch.Bootstrap(1).ClientCalls(r => r.SucceedAlways()).StaticNodePool().Settings(s => s.DisablePing()).ClientCall();
 
 		var audit = response.ApiCallDetails.AuditTrail!.Single();
 

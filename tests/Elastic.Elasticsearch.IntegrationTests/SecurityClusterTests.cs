@@ -2,8 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Elastic.Transport;
 using AwesomeAssertions;
+using Elastic.Transport;
 using static Elastic.Transport.HttpMethod;
 
 namespace Elastic.Elasticsearch.IntegrationTests;
@@ -33,11 +33,10 @@ public class SecurityClusterTests(SecurityCluster cluster) : IntegrationTestBase
 	[Test]
 	public void SyncRequestDoesNotThrowOnBadAuth()
 	{
-		var response = RequestHandler.Request<StringResponse>(Root, null,
-			new RequestConfiguration
-			{
-				Authentication = new BasicAuthentication("unknown-user", "bad-password")
-			}
+		var response = RequestHandler.Request<StringResponse>(
+			Root,
+			null,
+			new RequestConfiguration { Authentication = new BasicAuthentication("unknown-user", "bad-password") }
 		);
 		_ = response.ApiCallDetails.Should().NotBeNull();
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeFalse();

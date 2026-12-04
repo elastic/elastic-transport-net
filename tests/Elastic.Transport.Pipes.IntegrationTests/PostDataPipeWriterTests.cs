@@ -38,10 +38,7 @@ public class PostDataPipeWriterTests
 			await JsonSerializer.SerializeAsync(writer, doc, cancellationToken: ct);
 		});
 
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -64,10 +61,7 @@ public class PostDataPipeWriterTests
 			await JsonSerializer.SerializeAsync(writer, doc, cancellationToken: ct);
 		});
 
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/my-index/_doc",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/my-index/_doc", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -91,10 +85,7 @@ public class PostDataPipeWriterTests
 			await JsonSerializer.SerializeAsync(writer, doc, cancellationToken: ct);
 		});
 
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -108,11 +99,7 @@ public class PostDataPipeWriterTests
 	{
 		// Arrange
 		var testDocument = new TestDocument { Title = "Buffered", Value = 1 };
-		var config = new TransportConfiguration(_server.Uri)
-		{
-			DisableDirectStreaming = true,
-			EnableHttpCompression = false
-		};
+		var config = new TransportConfiguration(_server.Uri) { DisableDirectStreaming = true, EnableHttpCompression = false };
 		var transport = new DistributedTransport(config);
 
 		// Act
@@ -121,10 +108,7 @@ public class PostDataPipeWriterTests
 			await JsonSerializer.SerializeAsync(writer, doc, cancellationToken: ct);
 		});
 
-		var response = await transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -148,10 +132,7 @@ public class PostDataPipeWriterTests
 			await JsonSerializer.SerializeAsync(writer, doc, cancellationToken: ct);
 		});
 
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -167,11 +148,7 @@ public class PostDataPipeWriterTests
 	{
 		// Arrange
 		var testDocument = new TestDocument { Title = "With Options", Value = 42 };
-		var options = new JsonSerializerOptions
-		{
-			PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-			WriteIndented = false
-		};
+		var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = false };
 
 		// Act
 		var postData = PostData.PipeWriter((testDocument, options), static async (state, writer, ct) =>
@@ -179,10 +156,7 @@ public class PostDataPipeWriterTests
 			await JsonSerializer.SerializeAsync(writer, state.testDocument, state.options, ct);
 		});
 
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();

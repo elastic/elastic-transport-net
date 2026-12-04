@@ -30,5 +30,6 @@ public class DefaultStartup(IConfiguration configuration)
 		});
 	}
 
-	protected virtual void MapEndpoints(IEndpointRouteBuilder endpoints) { }
+	protected virtual void MapEndpoints(IEndpointRouteBuilder endpoints)
+	{ }
 }

@@ -19,8 +19,7 @@ namespace Elastic.Transport.IntegrationTests.Plumbing.Examples;
 /// Tests runs against a server that started up once and its server instance shared among many test classes
 /// </summary>
 [ClassDataSource<BufferedServerFixture>(Shared = SharedType.PerAssembly)]
-public class ControllerIntegrationTests(BufferedServerFixture instance)
-	: AssemblyServerTestsBase<BufferedServerFixture>(instance)
+public class ControllerIntegrationTests(BufferedServerFixture instance) : AssemblyServerTestsBase<BufferedServerFixture>(instance)
 {
 	[Test]
 	public async Task CanCallIntoController()

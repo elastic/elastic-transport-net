@@ -10,11 +10,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -27,91 +27,94 @@ public class RespectsMaxRetry
 	public async Task DefaultMaxIsNumberOfNodes()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways())
-			.ClientCalls(r => r.OnPort(9209).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways())
+				.ClientCalls(r => r.OnPort(9209).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadRequest, 9200 },
-				{ BadRequest, 9201 },
-				{ BadRequest, 9202 },
-				{ BadRequest, 9203 },
-				{ BadRequest, 9204 },
-				{ BadRequest, 9205 },
-				{ BadRequest, 9206 },
-				{ BadRequest, 9207 },
-				{ BadRequest, 9208 },
-				{ HealthyResponse, 9209 }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall
+		{
+			{ BadRequest, 9200 },
+			{ BadRequest, 9201 },
+			{ BadRequest, 9202 },
+			{ BadRequest, 9203 },
+			{ BadRequest, 9204 },
+			{ BadRequest, 9205 },
+			{ BadRequest, 9206 },
+			{ BadRequest, 9207 },
+			{ BadRequest, 9208 },
+			{ HealthyResponse, 9209 }
+		});
 	}
 
 	// Expected: BadRequest 9200..9203 then MaxRetriesReached.
 	[Test]
 	public async Task FixedMaximumNumberOfRetries()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways())
-			.ClientCalls(r => r.OnPort(9209).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing().MaximumRetries(3))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways())
+				.ClientCalls(r => r.OnPort(9209).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing().MaximumRetries(3))
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadRequest, 9200 },
-				{ BadRequest, 9201 },
-				{ BadRequest, 9202 },
-				{ BadRequest, 9203 },
-				{ MaxRetriesReached }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall
+		{
+			{ BadRequest, 9200 },
+			{ BadRequest, 9201 },
+			{ BadRequest, 9202 },
+			{ BadRequest, 9203 },
+			{ MaxRetriesReached }
+		});
 	}
 
 	[Test]
 	public async Task RespectsOveralRequestTimeout()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(10)))
-			.ClientCalls(r => r.OnPort(9209).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(20)))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(10)))
+				.ClientCalls(r => r.OnPort(9209).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(20)))
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadRequest, 9200 },
-				{ BadRequest, 9201 },
-				{ MaxTimeoutReached }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadRequest, 9200 }, { BadRequest, 9201 }, { MaxTimeoutReached } });
 	}
 
 	// RequestTimeout 2s, MaxRetryTimeout 10s, each call takes 3s. Expected 5 BadRequest attempts then MaxTimeoutReached.
 	[Test]
 	public async Task RespectsMaxRetryTimeoutOverRequestTimeout()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(3)))
-			.ClientCalls(r => r.OnPort(9209).FailAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(2)).MaxRetryTimeout(TimeSpan.FromSeconds(10)))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(3)))
+				.ClientCalls(r => r.OnPort(9209).FailAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(2)).MaxRetryTimeout(TimeSpan.FromSeconds(10)))
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadRequest, 9200 },
-				{ BadRequest, 9201 },
-				{ BadRequest, 9202 },
-				{ BadRequest, 9203 },
-				{ BadRequest, 9204 },
-				{ MaxTimeoutReached }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall
+		{
+			{ BadRequest, 9200 },
+			{ BadRequest, 9201 },
+			{ BadRequest, 9202 },
+			{ BadRequest, 9203 },
+			{ BadRequest, 9204 },
+			{ MaxTimeoutReached }
+		});
 
 	}
 
@@ -119,38 +122,33 @@ public class RespectsMaxRetry
 	[Test]
 	public async Task RetriesAreLimitedByNodesInPool()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(2)
-			.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(3)))
-			.ClientCalls(r => r.OnPort(9209).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(2)).MaxRetryTimeout(TimeSpan.FromSeconds(10)))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(2)
+				.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(3)))
+				.ClientCalls(r => r.OnPort(9209).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(2)).MaxRetryTimeout(TimeSpan.FromSeconds(10)))
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadRequest, 9200 },
-				{ BadRequest, 9201 },
-				{ MaxRetriesReached },
-				{ FailedOverAllNodes }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadRequest, 9200 }, { BadRequest, 9201 }, { MaxRetriesReached }, { FailedOverAllNodes } });
 	}
 
 	// thrown from the VirtualizedCluster ctor; VirtualCluster.SingleNodeConnection does not set DateTimeProvider on the pool.
 	[Test]
 	public async Task DoesNotRetryOnSingleNodeConnectionPool()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(3)))
-			.ClientCalls(r => r.OnPort(9209).SucceedAlways())
-			.SingleNodeConnection()
-			.Settings(s => s.DisablePing().MaximumRetries(10))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(3)))
+				.ClientCalls(r => r.OnPort(9209).SucceedAlways())
+				.SingleNodeConnection()
+				.Settings(s => s.DisablePing().MaximumRetries(10))
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadRequest, 9200 }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadRequest, 9200 } });
 	}
 }

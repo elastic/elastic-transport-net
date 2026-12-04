@@ -24,7 +24,8 @@ public class PathGrammarProperties
 		Gen.Int[-5, 5].Select(i => i.ToString()),
 		Gen.Bool.Select(b => b ? "true" : "false"),
 		Gen.Const("null"),
-		Gen.Char.AlphaNumeric.Array[0, 4].Select(c => "\"" + new string(c) + "\""));
+		Gen.Char.AlphaNumeric.Array[0, 4].Select(c => "\"" + new string(c) + "\"")
+	);
 
 	private static Gen<string> Node(int depth) =>
 		depth == 0
@@ -32,31 +33,61 @@ public class PathGrammarProperties
 			: Gen.Frequency(
 				(3, Scalar),
 				(3, Node(depth - 1).Array[0, 3].Select(v => "[" + string.Join(",", v) + "]")),
-				(4, Gen.Select(Gen.Int[0, Keys.Length - 1], Node(depth - 1)).Array[0, 4]
-					.Select(pairs => "{" + string.Join(",", pairs.GroupBy(p => p.Item1).Select(g => g.First()).Select(p => $"\"{Keys[p.Item1]}\":{p.Item2}")) + "}")));
+				(4, Gen
+					.Select(Gen.Int[0, Keys.Length - 1], Node(depth - 1))
+					.Array[0, 4]
+					.Select(
+						pairs => "{" + string.Join(",", pairs.GroupBy(p => p.Item1).Select(g => g.First()).Select(p => $"\"{Keys[p.Item1]}\":{p.Item2}")) + "}"
+					))
+			);
 
-	private static readonly string[] Segments = ["a", "b", "c", "n", "_first_", "_last_", "[0]", "[1]", "[9]", "[-1]", "0", "1", "7", "-1", "_arbitrary_key_", "[first()]", "[last()]", "zz"];
+	private static readonly string[] Segments =
+	[
+		"a",
+		"b",
+		"c",
+		"n",
+		"_first_",
+		"_last_",
+		"[0]",
+		"[1]",
+		"[9]",
+		"[-1]",
+		"0",
+		"1",
+		"7",
+		"-1",
+		"_arbitrary_key_",
+		"[first()]",
+		"[last()]",
+		"zz"
+	];
 
 	/// <summary>Any path of the grammar, whether or not it leads anywhere: both response types read the same value, or both read nothing.</summary>
-	private static readonly Gen<string> Path =
-		Gen.Int[0, Segments.Length - 1].Select(i => Segments[i]).Array[1, 4].Select(s => string.Join(".", s));
+	private static readonly Gen<string> Path = Gen.Int[0, Segments.Length - 1].Select(i => Segments[i]).Array[1, 4].Select(s => string.Join(".", s));
 
 	private static (DynamicResponse Dynamic, JsonResponse Json) Both(string body)
 	{
-		using var settings = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker(Encoding.UTF8.GetBytes(body)));
+		using var settings = new TransportConfiguration(
+			new SingleNodePool(new Uri("http://localhost:9200")),
+			new InMemoryRequestInvoker(Encoding.UTF8.GetBytes(body))
+		);
 		var transport = new DistributedTransport(settings);
 		return (transport.Get<DynamicResponse>("/"), transport.Get<JsonResponse>("/"));
 	}
 
 	[Test]
 	public void BothResponseTypesAgreeOnEveryPathOfTheGrammar() =>
-		Gen.Select(Node(3).Where(n => n.StartsWith('{')), Path).Sample((body, path) =>
-		{
-			var (dynamic, json) = Both(body);
-			var because = $"path '{path}' over {body}";
+		Gen.Select(Node(3).Where(n => n.StartsWith('{')), Path).Sample(
+			(body, path) =>
+			{
+				var (dynamic, json) = Both(body);
+				var because = $"path '{path}' over {body}";
 
-			_ = dynamic.Get<string>(path).Should().Be(json.Get<string>(path), because + " as string");
-			_ = dynamic.Get<int>(path).Should().Be(json.Get<int>(path), because + " as int");
-			_ = dynamic.Get<bool>(path).Should().Be(json.Get<bool>(path), because + " as bool");
-		}, iter: 5_000);
+				_ = dynamic.Get<string>(path).Should().Be(json.Get<string>(path), because + " as string");
+				_ = dynamic.Get<int>(path).Should().Be(json.Get<int>(path), because + " as int");
+				_ = dynamic.Get<bool>(path).Should().Be(json.Get<bool>(path), because + " as bool");
+			},
+			iter: 5_000
+		);
 }

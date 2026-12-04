@@ -8,11 +8,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -24,17 +24,16 @@ public class RespectsForceNode
 	[Test]
 	public async Task OnlyCallsForcedNode()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.SucceedAlways())
-			.ClientCalls(r => r.OnPort(9208).FailAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.SucceedAlways())
+				.ClientCalls(r => r.OnPort(9208).FailAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall(r => r.ForceNode(new Uri("http://localhost:9208"))) {
-				{ BadRequest, 9208 }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall(r => r.ForceNode(new Uri("http://localhost:9208"))) { { BadRequest, 9208 } });
 	}
 }

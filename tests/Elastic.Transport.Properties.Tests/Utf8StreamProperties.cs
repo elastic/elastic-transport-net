@@ -6,9 +6,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using AwesomeAssertions;
 using CsCheck;
 using Elastic.Transport.Extensions;
-using AwesomeAssertions;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -20,8 +20,7 @@ namespace Elastic.Transport.Properties.Tests;
 public class Utf8StreamProperties
 {
 	// Any UTF-16 code unit, so lone and mismatched surrogates are included.
-	private static readonly Gen<string> AnyText =
-		Gen.Int[0, 0xFFFF].Select(i => (char)i).Array[0, 400].Select(chars => new string(chars));
+	private static readonly Gen<string> AnyText = Gen.Int[0, 0xFFFF].Select(i => (char)i).Array[0, 400].Select(chars => new string(chars));
 
 	private static byte[] ReadWith(Stream stream, int bufferSize)
 	{
@@ -35,28 +34,37 @@ public class Utf8StreamProperties
 
 	[Test]
 	public void AStringReadInAnySizedPiecesIsItsUtf8Bytes() =>
-		Gen.Select(AnyText, Gen.Int[1, 64]).Sample((text, bufferSize) =>
-		{
-			using var stream = ReadOnlyStreams.OverUtf8(DefaultMemoryStreamFactory.Default, text);
+		Gen.Select(AnyText, Gen.Int[1, 64]).Sample(
+			(text, bufferSize) =>
+			{
+				using var stream = ReadOnlyStreams.OverUtf8(DefaultMemoryStreamFactory.Default, text);
 
-			_ = ReadWith(stream, bufferSize).Should().Equal(Encoding.UTF8.GetBytes(text), $"read in pieces of {bufferSize}");
-		}, iter: 1000);
+				_ = ReadWith(stream, bufferSize).Should().Equal(Encoding.UTF8.GetBytes(text), $"read in pieces of {bufferSize}");
+			},
+			iter: 1000
+		);
 
 	[Test]
 	public void ASpanOfCharactersIsItsUtf8Bytes() =>
-		Gen.Select(AnyText, Gen.Int[1, 64]).Sample((text, bufferSize) =>
-		{
-			using var stream = ReadOnlyStreams.OverUtf8(DefaultMemoryStreamFactory.Default, text.AsSpan());
+		Gen.Select(AnyText, Gen.Int[1, 64]).Sample(
+			(text, bufferSize) =>
+			{
+				using var stream = ReadOnlyStreams.OverUtf8(DefaultMemoryStreamFactory.Default, text.AsSpan());
 
-			_ = ReadWith(stream, bufferSize).Should().Equal(Encoding.UTF8.GetBytes(text));
-		}, iter: 500);
+				_ = ReadWith(stream, bufferSize).Should().Equal(Encoding.UTF8.GetBytes(text));
+			},
+			iter: 500
+		);
 
 	[Test]
 	public void BytesReadInAnySizedPiecesComeBackWhole() =>
-		Gen.Select(Gen.Byte.Array[0, 2000], Gen.Int[1, 97]).Sample((bytes, bufferSize) =>
-		{
-			using var stream = ReadOnlyStreams.Over(DefaultMemoryStreamFactory.Default, bytes);
+		Gen.Select(Gen.Byte.Array[0, 2000], Gen.Int[1, 97]).Sample(
+			(bytes, bufferSize) =>
+			{
+				using var stream = ReadOnlyStreams.Over(DefaultMemoryStreamFactory.Default, bytes);
 
-			_ = ReadWith(stream, bufferSize).Should().Equal(bytes);
-		}, iter: 500);
+				_ = ReadWith(stream, bufferSize).Should().Equal(bytes);
+			},
+			iter: 500
+		);
 }

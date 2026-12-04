@@ -10,12 +10,12 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.Products.Elasticsearch;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -28,160 +28,172 @@ public class OnStartupSniffing
 	public async Task ASniffOnStartupHappens()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.Fails(Always))
-			.Sniff(s => s.OnPort(9202).Succeeds(Always))
-			.Ping(c=>c.SucceedAlways())
-			.ClientCalls(r => r.SucceedAlways())
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.Fails(Always))
+				.Sniff(s => s.OnPort(9202).Succeeds(Always))
+				.Ping(c => c.SucceedAlways())
+				.ClientCalls(r => r.SucceedAlways())
+				.SniffingNodePool()
+				.AllDefaults()
 		);
 
-		 await audit.TraceCall(
-			 new ClientCall
-			 {
-				{ SniffOnStartup},
-				{ SniffFailure, 9200},
-				{ SniffFailure, 9201},
-				{ SniffSuccess, 9202},
-				{ PingSuccess , 9200},
-				{ HealthyResponse, 9200}
-			}
-		 );
+		await audit.TraceCall(new ClientCall
+		{
+			{ SniffOnStartup },
+			{ SniffFailure, 9200 },
+			{ SniffFailure, 9201 },
+			{ SniffSuccess, 9202 },
+			{ PingSuccess, 9200 },
+			{ HealthyResponse, 9200 }
+		});
 	}
 
 	[Test]
 	public async Task ASniffOnStartupHappensOnce()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.Fails(Always))
-			.Sniff(s => s.OnPort(9202).Succeeds(Always))
-			.ClientCalls(r => r.SucceedAlways())
-			.Ping(c=>c.SucceedAlways())
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.Fails(Always))
+				.Sniff(s => s.OnPort(9202).Succeeds(Always))
+				.ClientCalls(r => r.SucceedAlways())
+				.Ping(c => c.SucceedAlways())
+				.SniffingNodePool()
+				.AllDefaults()
 		);
 
-		 await audit.TraceCalls(
-			 new ClientCall
-			 {
-				{ SniffOnStartup},
-				{ SniffFailure, 9200},
-				{ SniffFailure, 9201},
-				{ SniffSuccess, 9202},
-				{ PingSuccess , 9200},
-				{ HealthyResponse, 9200}
-			},
+		await audit.TraceCalls(
 			new ClientCall
 			{
-				{ PingSuccess, 9201},
-				{ HealthyResponse, 9201}
-			}
+				{ SniffOnStartup },
+				{ SniffFailure, 9200 },
+				{ SniffFailure, 9201 },
+				{ SniffSuccess, 9202 },
+				{ PingSuccess, 9200 },
+				{ HealthyResponse, 9200 }
+			},
+			new ClientCall { { PingSuccess, 9201 }, { HealthyResponse, 9201 } }
 		);
 	}
 
 	[Test]
 	public async Task SniffOnStartUpTakesNewClusterState()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.Fails(Always))
-			.Sniff(s => s.OnPort(9202).Succeeds(Always,
-				Virtual.Elasticsearch.Bootstrap(8, startFrom: 9204)
-					.Ping(c=>c.SucceedAlways())
-					.ClientCalls(c=>c.SucceedAlways())
-
-				))
-			.ClientCalls(r => r.SucceedAlways())
-			.Ping(c=>c.SucceedAlways())
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.Fails(Always))
+				.Sniff(
+					s => s.OnPort(9202).Succeeds(
+						Always,
+						Virtual.Elasticsearch.Bootstrap(8, startFrom: 9204).Ping(c => c.SucceedAlways()).ClientCalls(c => c.SucceedAlways())
+					)
+				)
+				.ClientCalls(r => r.SucceedAlways())
+				.Ping(c => c.SucceedAlways())
+				.SniffingNodePool()
+				.AllDefaults()
 		);
 
-		await audit.TraceCall(new ClientCall {
-			{ SniffOnStartup},
-			{ SniffFailure, 9200},
-			{ SniffFailure, 9201},
-			{ SniffSuccess, 9202},
-			{ PingSuccess, 9204},
-			{ HealthyResponse, 9204}
+		await audit.TraceCall(new ClientCall
+		{
+			{ SniffOnStartup },
+			{ SniffFailure, 9200 },
+			{ SniffFailure, 9201 },
+			{ SniffSuccess, 9202 },
+			{ PingSuccess, 9204 },
+			{ HealthyResponse, 9204 }
 		});
 	}
 
 	[Test]
 	public async Task SniffTriesAllNodes()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.Fails(Always))
-			.Sniff(s => s.OnPort(9209).Succeeds(Always))
-			.Ping(c=>c.SucceedAlways())
-			.ClientCalls(r => r.SucceedAlways())
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.Fails(Always))
+				.Sniff(s => s.OnPort(9209).Succeeds(Always))
+				.Ping(c => c.SucceedAlways())
+				.ClientCalls(r => r.SucceedAlways())
+				.SniffingNodePool()
+				.AllDefaults()
 		);
 
-		await audit.TraceCall(new ClientCall {
-			{ SniffOnStartup},
-			{ SniffFailure, 9200},
-			{ SniffFailure, 9201},
-			{ SniffFailure, 9202},
-			{ SniffFailure, 9203},
-			{ SniffFailure, 9204},
-			{ SniffFailure, 9205},
-			{ SniffFailure, 9206},
-			{ SniffFailure, 9207},
-			{ SniffFailure, 9208},
-			{ SniffSuccess, 9209},
-			{ PingSuccess, 9200},
-			{ HealthyResponse, 9200}
+		await audit.TraceCall(new ClientCall
+		{
+			{ SniffOnStartup },
+			{ SniffFailure, 9200 },
+			{ SniffFailure, 9201 },
+			{ SniffFailure, 9202 },
+			{ SniffFailure, 9203 },
+			{ SniffFailure, 9204 },
+			{ SniffFailure, 9205 },
+			{ SniffFailure, 9206 },
+			{ SniffFailure, 9207 },
+			{ SniffFailure, 9208 },
+			{ SniffSuccess, 9209 },
+			{ PingSuccess, 9200 },
+			{ HealthyResponse, 9200 }
 		});
 	}
 
 	[Test]
 	public async Task SniffPrefersMasterNodes()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(new[] {
-				new Node(new Uri("http://localhost:9200"), ElasticsearchNodeFeatures.Default.Except([ElasticsearchNodeFeatures.MasterEligible])),
-				new Node(new Uri("http://localhost:9201"), ElasticsearchNodeFeatures.Default.Except([ElasticsearchNodeFeatures.MasterEligible])),
-				new Node(new Uri("http://localhost:9202"), ElasticsearchNodeFeatures.Default),
-			})
-			.Sniff(s => s.Succeeds(Always))
-			.Ping(s => s.Succeeds(Always))
-			.ClientCalls(r => r.SucceedAlways())
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(new[]
+				{
+					new Node(new Uri("http://localhost:9200"), ElasticsearchNodeFeatures.Default.Except([ElasticsearchNodeFeatures.MasterEligible])),
+					new Node(new Uri("http://localhost:9201"), ElasticsearchNodeFeatures.Default.Except([ElasticsearchNodeFeatures.MasterEligible])),
+					new Node(new Uri("http://localhost:9202"), ElasticsearchNodeFeatures.Default),
+				})
+				.Sniff(s => s.Succeeds(Always))
+				.Ping(s => s.Succeeds(Always))
+				.ClientCalls(r => r.SucceedAlways())
+				.SniffingNodePool()
+				.AllDefaults()
 		);
 
-		await audit.TraceCall(new ClientCall {
-			{ SniffOnStartup},
-			{ SniffSuccess, 9202},
-			{ PingSuccess, 9200},
-			{ HealthyResponse, 9200}
-		});
+		await audit.TraceCall(new ClientCall { { SniffOnStartup }, { SniffSuccess, 9202 }, { PingSuccess, 9200 }, { HealthyResponse, 9200 } });
 	}
 
 	[Test]
 	public async Task SniffPrefersMasterNodesButStillFailsOver()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(new[] {
-				new Node(new Uri("http://localhost:9200"), ElasticsearchNodeFeatures.Default),
-				new Node(new Uri("http://localhost:9201"), ElasticsearchNodeFeatures.Default),
-				new Node(new Uri("http://localhost:9202"), ElasticsearchNodeFeatures.Default.Except([ElasticsearchNodeFeatures.MasterEligible])),
-			})
-			.Sniff(s => s.Fails(Always))
-			.Sniff(s => s.OnPort(9202).Succeeds(Always))
-			.Ping(c=>c.SucceedAlways())
-			.ClientCalls(r => r.SucceedAlways())
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(new[]
+				{
+					new Node(new Uri("http://localhost:9200"), ElasticsearchNodeFeatures.Default),
+					new Node(new Uri("http://localhost:9201"), ElasticsearchNodeFeatures.Default),
+					new Node(new Uri("http://localhost:9202"), ElasticsearchNodeFeatures.Default.Except([ElasticsearchNodeFeatures.MasterEligible])),
+				})
+				.Sniff(s => s.Fails(Always))
+				.Sniff(s => s.OnPort(9202).Succeeds(Always))
+				.Ping(c => c.SucceedAlways())
+				.ClientCalls(r => r.SucceedAlways())
+				.SniffingNodePool()
+				.AllDefaults()
 		);
 
-		await audit.TraceCall(new ClientCall {
-			{ SniffOnStartup},
-			{ SniffFailure, 9200},
-			{ SniffFailure, 9201},
-			{ SniffSuccess, 9202},
-			{ PingSuccess, 9200},
-			{ HealthyResponse, 9200}
+		await audit.TraceCall(new ClientCall
+		{
+			{ SniffOnStartup },
+			{ SniffFailure, 9200 },
+			{ SniffFailure, 9201 },
+			{ SniffSuccess, 9202 },
+			{ PingSuccess, 9200 },
+			{ HealthyResponse, 9200 }
 		});
 	}
 }

@@ -5,8 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CsCheck;
 using AwesomeAssertions;
+using CsCheck;
 
 namespace Elastic.Transport.Properties.Tests;
 
@@ -20,7 +20,11 @@ public class PipelineStateIsolationProperties
 {
 	private const int Nodes = 4;
 
-	private enum Step { Next, Reseed }
+	private enum Step
+	{
+		Next,
+		Reseed
+	}
 
 	/// <summary>The walk of a request that runs alone, written as a small state machine from the documented behaviour.</summary>
 	private sealed class Reference
@@ -78,47 +82,50 @@ public class PipelineStateIsolationProperties
 
 	[Test]
 	public void EachRequestsWalkIsWhatItWouldBeAloneWhateverTheInterleaving() =>
-		Gen.Select(Gen.Int[2, 3], Gen.Select(Gen.Int[0, 2], Gen.Enum<Step>()).Array[0, 60]).Sample((requests, schedule) =>
-		{
-			var pool = new StaticNodePool(Enumerable.Range(0, Nodes).Select(i => new Node(new Uri($"http://n{i}:9200"))), randomize: false);
-			using var settings = new TransportConfiguration(pool, new InMemoryRequestInvoker());
-			var pipeline = DefaultRequestPipelineFactory.Default.Create(new BoundConfiguration(settings));
-			var started = DateTimeOffset.UtcNow;
-
-			var real = Enumerable.Range(0, requests).Select(_ => new RequestAttempt()).ToArray();
-			var reference = Enumerable.Range(0, requests).Select(_ => new Reference()).ToArray();
-			var lastReal = new bool[requests];
-			var trace = new List<string>();
-
-			foreach (var (who, step) in schedule)
+		Gen.Select(Gen.Int[2, 3], Gen.Select(Gen.Int[0, 2], Gen.Enum<Step>()).Array[0, 60]).Sample(
+			(requests, schedule) =>
 			{
-				var id = who % requests;
-				trace.Add($"{id}:{step}");
-				var because = string.Join(" ", trace);
+				var pool = new StaticNodePool(Enumerable.Range(0, Nodes).Select(i => new Node(new Uri($"http://n{i}:9200"))), randomize: false);
+				using var settings = new TransportConfiguration(pool, new InMemoryRequestInvoker());
+				var pipeline = DefaultRequestPipelineFactory.Default.Create(new BoundConfiguration(settings));
+				var started = DateTimeOffset.UtcNow;
 
-				if (step == Step.Next)
-				{
-					var expected = reference[id].Next();
-					if (expected is null)
-						continue;
+				var real = Enumerable.Range(0, requests).Select(_ => new RequestAttempt()).ToArray();
+				var reference = Enumerable.Range(0, requests).Select(_ => new Reference()).ToArray();
+				var lastReal = new bool[requests];
+				var trace = new List<string>();
 
-					var got = pipeline.MoveNext(real[id], started, null);
-					if (got)
-						real[id].AttemptedNodes++;
-					lastReal[id] = got;
-					_ = got.Should().Be(expected.Value, because);
-				}
-				else if (reference[id].Reseed())
+				foreach (var (who, step) in schedule)
 				{
-					// What a sniff during this request's own turn does: ask this request, and only this request, to restart its walk.
-					real[id].RefreshRequested = true;
-				}
+					var id = who % requests;
+					trace.Add($"{id}:{step}");
+					var because = string.Join(" ", trace);
 
-				for (var i = 0; i < requests; i++)
-				{
-					_ = real[i].Views.Should().Be(reference[i].Views, $"request {i} after: {because}");
-					_ = real[i].AttemptedNodes.Should().Be(reference[i].Attempted, $"request {i} after: {because}");
+					if (step == Step.Next)
+					{
+						var expected = reference[id].Next();
+						if (expected is null)
+							continue;
+
+						var got = pipeline.MoveNext(real[id], started, null);
+						if (got)
+							real[id].AttemptedNodes++;
+						lastReal[id] = got;
+						_ = got.Should().Be(expected.Value, because);
+					}
+					else if (reference[id].Reseed())
+					{
+						// What a sniff during this request's own turn does: ask this request, and only this request, to restart its walk.
+						real[id].RefreshRequested = true;
+					}
+
+					for (var i = 0; i < requests; i++)
+					{
+						_ = real[i].Views.Should().Be(reference[i].Views, $"request {i} after: {because}");
+						_ = real[i].AttemptedNodes.Should().Be(reference[i].Attempted, $"request {i} after: {because}");
+					}
 				}
-			}
-		}, iter: 1000);
+			},
+			iter: 1000
+		);
 }

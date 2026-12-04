@@ -7,13 +7,11 @@ using Elastic.Transport.IntegrationTests.Plumbing.Examples;
 
 namespace Elastic.Transport.IntegrationTests.Plumbing;
 
-public class AssemblyServerTestsBase<TServer>(TServer instance)
-	where TServer : class, IHttpTransportTestServer
+public class AssemblyServerTestsBase<TServer>(TServer instance) where TServer : class, IHttpTransportTestServer
 {
 	protected TServer Server { get; } = instance;
 
 	protected ITransport RequestHandler => Server.DefaultRequestHandler;
 }
 
-public class AssemblyServerTestsBase(TestServerFixture instance)
-	: AssemblyServerTestsBase<TestServerFixture>(instance);
+public class AssemblyServerTestsBase(TestServerFixture instance) : AssemblyServerTestsBase<TestServerFixture>(instance);

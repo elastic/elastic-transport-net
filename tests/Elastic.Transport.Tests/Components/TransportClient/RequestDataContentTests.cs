@@ -81,7 +81,10 @@ public class RequestDataContentTests
 	}
 
 	private static CompleteTaskOnCloseStream CreateWrappedStream(
-		out CancellationTokenSource source, out TaskCompletionSource<bool> serializeToStreamTask, out MemoryStream inner)
+		out CancellationTokenSource source,
+		out TaskCompletionSource<bool> serializeToStreamTask,
+		out MemoryStream inner
+	)
 	{
 		// Mirror the production path: a token source linked to a (long-lived) request token, which is exactly the
 		// object that leaks when it is not disposed.

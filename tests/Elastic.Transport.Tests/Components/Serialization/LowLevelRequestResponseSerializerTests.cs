@@ -56,16 +56,16 @@ public class LowLevelRequestResponseSerializerTests : SerializerTestBase
 		_ = source.GetString().Should().Be("Elastic.Transport.Tests");
 
 		var windowsPath = "Components\\Serialization\\LowLevelRequestResponseSerializerTests.cs";
-		var path = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-			? windowsPath
-			: windowsPath.Replace('\\', '/');
+		var path = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? windowsPath : windowsPath.Replace('\\', '/');
 
 		_ = exception.TryGetProperty("StackTraceString", out var stackTrace).Should().BeTrue();
 		_ = stackTrace.ValueKind.Should().Be(JsonValueKind.String);
 		var stackTraceString = stackTrace.GetString();
-		_ = stackTraceString.Should()
+		_ = stackTraceString
+			.Should()
 			.Contain("at Elastic.Transport.Tests.Components.Serialization.LowLevelRequestResponseSerializerTests")
-			.And.Contain(path, stackTraceString);
+			.And
+			.Contain(path, stackTraceString);
 
 		_ = exception.TryGetProperty("HResult", out var hResult).Should().BeTrue();
 		_ = hResult.ValueKind.Should().Be(JsonValueKind.Number);

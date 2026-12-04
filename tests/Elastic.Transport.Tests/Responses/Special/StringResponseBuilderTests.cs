@@ -5,8 +5,8 @@
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
-using Elastic.Transport.Tests.SharedComponents;
 using AwesomeAssertions;
+using Elastic.Transport.Tests.SharedComponents;
 
 namespace Elastic.Transport.Tests.Responses.Special;
 

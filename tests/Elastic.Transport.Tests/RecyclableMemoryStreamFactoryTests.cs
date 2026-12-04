@@ -21,12 +21,15 @@ public class RecyclableMemoryStreamFactoryTests
 	/// <summary>A burst: many streams alive at once, each holding about 200 KB, then all released.</summary>
 	private static void Burst(Func<MemoryStream> create, int streams = 120)
 	{
-		var open = Enumerable.Range(0, streams).Select(_ =>
-		{
-			var stream = create();
-			stream.Write(new byte[200 * 1024], 0, 200 * 1024);
-			return stream;
-		}).ToList();
+		var open = Enumerable
+			.Range(0, streams)
+			.Select(_ =>
+			{
+				var stream = create();
+				stream.Write(new byte[200 * 1024], 0, 200 * 1024);
+				return stream;
+			})
+			.ToList();
 
 		foreach (var stream in open)
 			stream.Dispose();

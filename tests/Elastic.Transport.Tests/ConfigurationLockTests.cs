@@ -45,8 +45,15 @@ public class ConfigurationLockTests
 
 		_ = FluentActions.Invoking(() => descriptor.ThrowExceptions()).Should().Throw<InvalidOperationException>();
 		_ = FluentActions.Invoking(() => descriptor.EnableHttpCompression(false)).Should().Throw<InvalidOperationException>();
-		_ = FluentActions.Invoking(() => descriptor.GlobalHeaders(new System.Collections.Specialized.NameValueCollection { { "x", "y" } })).Should().Throw<InvalidOperationException>();
-		_ = FluentActions.Invoking(() => descriptor.OnRequestCompleted(_ => { })).Should().Throw<InvalidOperationException>();
+		_ = FluentActions
+			.Invoking(() => descriptor.GlobalHeaders(new System.Collections.Specialized.NameValueCollection { { "x", "y" } }))
+			.Should()
+			.Throw<InvalidOperationException>();
+		_ = FluentActions
+			.Invoking(() => descriptor.OnRequestCompleted(_ =>
+			{ }))
+			.Should()
+			.Throw<InvalidOperationException>();
 	}
 
 	[Test]

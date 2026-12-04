@@ -34,7 +34,9 @@ public class IsExpectedResponseContentTypeTests
 	[Arguments("application/vnd.elasticsearch+json;compatible-with=8", "APPLICATION/JSON")]
 	public void Accepts(string accept, string responseContentType) =>
 		new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
-			.IsExpectedResponseContentType(accept, responseContentType).Should().BeTrue();
+			.IsExpectedResponseContentType(accept, responseContentType)
+			.Should()
+			.BeTrue();
 
 	[Test]
 	// Plain Accept — bare-form rule must NOT trigger; only exact / prefix matches.
@@ -52,5 +54,7 @@ public class IsExpectedResponseContentTypeTests
 	[Arguments("application/vnd.elasticsearch+json;compatible-with=8", "")]
 	public void Rejects(string accept, string? responseContentType) =>
 		new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
-			.IsExpectedResponseContentType(accept, responseContentType).Should().BeFalse();
+			.IsExpectedResponseContentType(accept, responseContentType)
+			.Should()
+			.BeFalse();
 }

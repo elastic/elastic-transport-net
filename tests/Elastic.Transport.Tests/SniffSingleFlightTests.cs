@@ -29,15 +29,23 @@ public class SniffSingleFlightTests
 
 		public ResponseFactory ResponseFactory => good.ResponseFactory;
 
-		public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new()
+		public TResponse Request<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData
+		) where TResponse : TransportResponse, new()
 		{
 			if (IsSniff(endpoint))
 				Thread.Sleep(sniffTime);
 			return Pick(endpoint).Request<TResponse>(endpoint, boundConfiguration, postData);
 		}
 
-		public async Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-			where TResponse : TransportResponse, new()
+		public async Task<TResponse> RequestAsync<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData,
+			CancellationToken cancellationToken
+		) where TResponse : TransportResponse, new()
 		{
 			if (IsSniff(endpoint))
 				await Task.Delay(sniffTime, cancellationToken).ConfigureAwait(false);
@@ -54,7 +62,8 @@ public class SniffSingleFlightTests
 
 		private IRequestInvoker Pick(Endpoint endpoint) => endpoint.Node.Uri.Port == badPort ? bad : good;
 
-		public void Dispose() { }
+		public void Dispose()
+		{ }
 	}
 
 	private static CountingInvoker Invoker() =>
@@ -66,13 +75,12 @@ public class SniffSingleFlightTests
 	public async Task ConcurrentRequestsOnAStalePoolSniffOnce()
 	{
 		var invoker = Invoker();
-		var config = new TransportConfiguration(new SniffingNodePool(Seeds, randomize: false), invoker, productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)))
-		{
-			SniffsOnStartup = false,
-			SniffsOnConnectionFault = false,
-			SniffInformationLifeSpan = TimeSpan.FromSeconds(2),
-			DisablePings = true,
-		};
+		var config = new TransportConfiguration(
+			new SniffingNodePool(Seeds, randomize: false),
+			invoker,
+			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
+		)
+		{ SniffsOnStartup = false, SniffsOnConnectionFault = false, SniffInformationLifeSpan = TimeSpan.FromSeconds(2), DisablePings = true, };
 		var transport = new DistributedTransport(config);
 
 		await Task.Delay(TimeSpan.FromMilliseconds(2200)); // the pool's seed nodes are now older than the sniff life span
@@ -87,12 +95,12 @@ public class SniffSingleFlightTests
 	public async Task ConcurrentRequestsFailingOnTheSameNodeSniffOnce()
 	{
 		var invoker = Invoker();
-		var config = new TransportConfiguration(new SniffingNodePool(Seeds, randomize: false), invoker, productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)))
-		{
-			SniffsOnStartup = false,
-			SniffsOnConnectionFault = true,
-			DisablePings = true,
-		};
+		var config = new TransportConfiguration(
+			new SniffingNodePool(Seeds, randomize: false),
+			invoker,
+			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
+		)
+		{ SniffsOnStartup = false, SniffsOnConnectionFault = true, DisablePings = true, };
 		var transport = new DistributedTransport(config);
 
 		var responses = await Task.WhenAll(Enumerable.Range(0, 100).Select(_ => Task.Run(() => transport.GetAsync<VoidResponse>("/"))));

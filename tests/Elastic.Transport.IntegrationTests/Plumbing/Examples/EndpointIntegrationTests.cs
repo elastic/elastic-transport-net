@@ -17,18 +17,21 @@ namespace Elastic.Transport.IntegrationTests.Plumbing.Examples;
 /// The server is also started and stopped after all the tests in this class run.
 /// </summary>
 [ClassDataSource<BufferedServerFixture>(Shared = SharedType.PerClass)]
-public class EndpointIntegrationTests(BufferedServerFixture instance)
-	: ClassServerTestsBase<BufferedServerFixture>(instance)
+public class EndpointIntegrationTests(BufferedServerFixture instance) : ClassServerTestsBase<BufferedServerFixture>(instance)
 {
 	[Test]
 	public async Task CanCallIntoEndpoint()
 	{
-		var response = await RequestHandler.GetAsync<StringResponse>(BufferedStartup.Endpoint, cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await RequestHandler.GetAsync<StringResponse>(
+			BufferedStartup.Endpoint,
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue("{0}", response.ApiCallDetails.DebugInformation);
 	}
 }
 
 public class BufferedServerFixture : TransportTestServer<BufferedStartup>;
+
 public class BufferedStartup(IConfiguration configuration) : DefaultStartup(configuration)
 {
 	public static string Endpoint { get; } = "buffered";

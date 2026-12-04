@@ -25,14 +25,12 @@ public sealed record Scenario(bool[] Healthy, int? MaxRetries)
 {
 	public int Nodes => Healthy.Length;
 
-	public override string ToString() =>
-		$"nodes=[{string.Join("", Healthy.Select(h => h ? 'H' : 'x'))}] maxRetries={MaxRetries?.ToString() ?? "default"}";
+	public override string ToString() => $"nodes=[{string.Join("", Healthy.Select(h => h ? 'H' : 'x'))}] maxRetries={MaxRetries?.ToString() ?? "default"}";
 
-	public static readonly Gen<Scenario> Generator =
-		from nodes in CsCheck.Gen.Int[2, 8]
-		from healthy in CsCheck.Gen.Bool.Array[nodes]
-		from maxRetries in CsCheck.Gen.Int[-1, 10]
-		select new Scenario(healthy, maxRetries < 0 ? null : maxRetries);
+	public static readonly Gen<Scenario> Generator = from nodes in CsCheck.Gen.Int[2, 8]
+													 from healthy in CsCheck.Gen.Bool.Array[nodes]
+													 from maxRetries in CsCheck.Gen.Int[-1, 10]
+													 select new Scenario(healthy, maxRetries < 0 ? null : maxRetries);
 }
 
 /// <summary>What a <see cref="Scenario"/> did: the response status and every node attempt, in order.</summary>

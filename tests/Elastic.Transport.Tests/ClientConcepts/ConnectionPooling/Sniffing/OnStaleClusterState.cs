@@ -10,12 +10,12 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.Products.Elasticsearch;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -28,24 +28,26 @@ public class OnStaleClusterState
 	[Test]
 	public async Task ASniffOnStartupHappens()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.MasterEligible(9202, 9203, 9204)
-			.ClientCalls(r => r.SucceedAlways())
-			.Sniff(s => s.SucceedAlways(Virtual.Elasticsearch.Bootstrap(100)
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
 				.MasterEligible(9202, 9203, 9204)
 				.ClientCalls(r => r.SucceedAlways())
-				.Sniff(ss => ss.SucceedAlways(Virtual.Elasticsearch.Bootstrap(10)
-					.MasterEligible(9202, 9203, 9204)
-					.ClientCalls(r => r.SucceedAlways())
-				))
-			))
-			.SniffingNodePool()
-			.Settings(s => s
-				.DisablePing()
-				.SniffOnConnectionFault(false)
-				.SniffOnStartup(false)
-				.SniffLifeSpan(TimeSpan.FromMinutes(30))
-			)
+				.Sniff(
+					s => s.SucceedAlways(
+						Virtual
+							.Elasticsearch
+							.Bootstrap(100)
+							.MasterEligible(9202, 9203, 9204)
+							.ClientCalls(r => r.SucceedAlways())
+							.Sniff(
+								ss => ss.SucceedAlways(Virtual.Elasticsearch.Bootstrap(10).MasterEligible(9202, 9203, 9204).ClientCalls(r => r.SucceedAlways()))
+							)
+					)
+				)
+				.SniffingNodePool()
+				.Settings(s => s.DisablePing().SniffOnConnectionFault(false).SniffOnStartup(false).SniffLifeSpan(TimeSpan.FromMinutes(30)))
 		);
 
 		audit = await audit.TraceCalls(
@@ -59,34 +61,28 @@ public class OnStaleClusterState
 			new ClientCall { { HealthyResponse, 9207 } },
 			new ClientCall { { HealthyResponse, 9208 } },
 			new ClientCall { { HealthyResponse, 9209 } },
-			new ClientCall {
-				{ HealthyResponse, 9200 },
-				{ pool => pool.Nodes.Count.Should().Be(10) }
-			}
+			new ClientCall { { HealthyResponse, 9200 }, { pool => pool.Nodes.Count.Should().Be(10) } }
 		);
 
 		audit.ChangeTime(d => d.AddMinutes(31));
 
-		audit = await audit.TraceCalls(
-			new ClientCall {
-				{ SniffOnStaleCluster },
-				{ SniffSuccess, 9202 },
-				{ HealthyResponse, 9201 },
-				{ pool => pool.Nodes.Count.Should().Be(100) }
-			}
-		);
+		audit = await audit.TraceCalls(new ClientCall
+		{
+			{ SniffOnStaleCluster },
+			{ SniffSuccess, 9202 },
+			{ HealthyResponse, 9201 },
+			{ pool => pool.Nodes.Count.Should().Be(100) }
+		});
 
 		audit.ChangeTime(d => d.AddMinutes(31));
 
-		audit = await audit.TraceCalls(
-			new ClientCall {
-
-				{ SniffOnStaleCluster },
-				{ SniffSuccess, 9202 },
-				{ HealthyResponse, 9200 },
-				{ pool => pool.Nodes.Count.Should().Be(10) }
-			}
-		);
+		audit = await audit.TraceCalls(new ClientCall
+		{
+			{ SniffOnStaleCluster },
+			{ SniffSuccess, 9202 },
+			{ HealthyResponse, 9200 },
+			{ pool => pool.Nodes.Count.Should().Be(10) }
+		});
 	}
 
 }

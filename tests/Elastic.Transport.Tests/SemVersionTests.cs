@@ -2,8 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Elastic.Transport.Extensions;
 using AwesomeAssertions;
+using Elastic.Transport.Extensions;
 
 namespace Elastic.Transport.Tests;
 
@@ -33,6 +33,5 @@ public class SemVersionTests
 	}
 
 	[Test]
-	public void APreReleaseComesBeforeItsRelease() =>
-		_ = new SemVersion(1, 0, 0, "rc.1").CompareByPrecedence(new SemVersion(1, 0, 0)).Should().BeLessThan(0);
+	public void APreReleaseComesBeforeItsRelease() => _ = new SemVersion(1, 0, 0, "rc.1").CompareByPrecedence(new SemVersion(1, 0, 0)).Should().BeLessThan(0);
 }
