@@ -111,7 +111,7 @@ public static class RequestModel
 	private static bool Run(RequestScenario s, State st)
 	{
 		// the first request on a pool that reseeds finds the cluster first
-		if (s.Reseeds && s.SniffOnStartup && !st.Sniffed)
+		if (s.SniffsAllowed && s.SniffOnStartup && !st.Sniffed)
 		{
 			if (Sniff(s, st))
 				st.Sniffed = true;
@@ -146,6 +146,8 @@ public static class RequestModel
 	private enum NodeResult
 	{
 		Success,
+		/// <summary>An answer that is an error, but not one another node would answer differently (a 400, a 500): the node is up and the request is over.</summary>
+		KnownError,
 		TryNext,
 		Stop
 	}
@@ -202,6 +204,7 @@ public static class RequestModel
 			{
 				case NodeResult.Success:
 					return true;
+				case NodeResult.KnownError:
 				case NodeResult.Stop:
 					return false;
 			}
@@ -252,7 +255,7 @@ public static class RequestModel
 		var generation = st.Generation;
 		// the node of this turn is the node object the view handed out: a sniff in the turn replaces the pool, not this node
 		var health = forced ? Health.Untested : st.Health.GetValueOrDefault(node, Health.Untested);
-		if (s.Reseeds && Stale(st))
+		if (s.SniffsAllowed && Stale(st))
 		{
 			if (Sniff(s, st))
 			{
@@ -263,7 +266,7 @@ public static class RequestModel
 				st.SniffRetryAfter = st.Clock + SniffBackOffSeconds; // housekeeping: the request goes on, and the next sniff waits
 		}
 
-		if (s.PingEnabled && health is Health.Untested or Health.Resurrected)
+		if (s.PingsAllowed && health is Health.Untested or Health.Resurrected)
 		{
 			Record(s, st, node, CallKind.Ping);
 			switch (s.Pings[node])
@@ -273,7 +276,7 @@ public static class RequestModel
 				case Probe.Fail:
 					// out of rotation first, as for a call that failed: the sniff after it does not ask the node that has just failed
 					Dead(st, node, generation);
-					if (s.SniffOnFault && s.Reseeds && Sniff(s, st))
+					if (s.SniffOnFault && s.SniffsAllowed && Sniff(s, st))
 						refresh = true;
 					return NodeResult.TryNext;
 			}
@@ -283,7 +286,7 @@ public static class RequestModel
 		if (result == NodeResult.TryNext)
 		{
 			Dead(st, node, generation);
-			if (s.SniffOnFault && s.Reseeds && Sniff(s, st))
+			if (s.SniffOnFault && s.SniffsAllowed && Sniff(s, st))
 				refresh = true;
 		}
 
@@ -306,6 +309,10 @@ public static class RequestModel
 			case Answer.ServerError when s.Allow503:
 				Alive(st, node, generation);
 				return (NodeResult.Success, false);
+			case Answer.InternalError:
+			case Answer.BadRequest:
+				Alive(st, node, generation);
+				return (NodeResult.KnownError, false);
 			case Answer.Unauthorized:
 				return (NodeResult.Stop, false); // wrong credentials: not the node's fault, so it stays in rotation
 			case Answer.StaleOnce:

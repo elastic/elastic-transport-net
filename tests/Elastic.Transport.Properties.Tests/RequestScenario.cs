@@ -37,7 +37,17 @@ public enum Answer
 	/// <summary>401: wrong credentials, which another node cannot fix.</summary>
 	Unauthorized,
 	/// <summary>The first call hits a pooled connection that was closed behind our back; the next call is fine.</summary>
-	StaleOnce
+	StaleOnce,
+	/// <summary>502: retried on the next node, like a 503.</summary>
+	BadGateway,
+	/// <summary>504: retried on the next node, like a 503.</summary>
+	GatewayTimeout,
+	/// <summary>500: a known error. The node answered, so it is up, and no other node is asked.</summary>
+	InternalError,
+	/// <summary>400: a known error, as a 500.</summary>
+	BadRequest,
+	/// <summary>200 that is not the content type that was asked for: not a usable answer, so the walk moves on.</summary>
+	WrongContentType
 }
 
 /// <summary>What a node answers to a ping or a sniff.</summary>
@@ -81,25 +91,39 @@ public sealed record RequestScenario(
 	bool Allow503,
 	int[] LatencySeconds,
 	int MaxRetryTimeoutSeconds,
-	int? CancelAtCall
+	int? CancelAtCall,
+	bool RequestDisablesPing = false,
+	bool RequestDisablesSniff = false
 )
 {
 	public const int BasePort = 9200;
 	public int Nodes => Answers.Length;
 	public bool Reseeds => Pool is PoolKind.Sniffing or PoolKind.StickySniffing;
+
+	/// <summary>Pings happen: the transport pings, and the request does not turn that off.</summary>
+	public bool PingsAllowed => PingEnabled && !RequestDisablesPing;
+
+	/// <summary>Sniffs happen: the pool reseeds, and the request does not turn sniffing off.</summary>
+	public bool SniffsAllowed => Reseeds && !RequestDisablesSniff;
 	public bool Sticky => Pool is PoolKind.Sticky or PoolKind.StickySniffing;
 
 	public override string ToString() =>
 		$"{Pool} nodes=[{string.Join(",", Answers.Select((a, i) => $"{a}/ping:{Pings[i]}/sniff:{Sniffs[i]}/{LatencySeconds[i]}s"))}] " +
 			$"ping={PingEnabled} sniffStartup={SniffOnStartup} sniffFault={SniffOnFault} stale={StaleBefore} sniffResult=[{string.Join(",", SniffResult)}] " +
-			$"maxRetries={MaxRetries?.ToString() ?? "default"} force={ForceNode?.ToString() ?? "-"} allow503={Allow503} timeout={MaxRetryTimeoutSeconds}s cancelAt={CancelAtCall?.ToString() ?? "-"}";
+			$"maxRetries={MaxRetries?.ToString() ?? "default"} force={ForceNode?.ToString() ?? "-"} allow503={Allow503} timeout={MaxRetryTimeoutSeconds}s cancelAt={CancelAtCall?.ToString() ?? "-"} " +
+			$"requestDisables=[{(RequestDisablesPing ? "ping" : "")}{(RequestDisablesSniff ? " sniff" : "")}]";
 
 	private static readonly Gen<Answer> AnAnswer = Gen.Frequency(
 		(6, Gen.Const(Answer.Ok)),
 		(3, Gen.Const(Answer.ServerError)),
 		(3, Gen.Const(Answer.Down)),
 		(1, Gen.Const(Answer.Unauthorized)),
-		(1, Gen.Const(Answer.StaleOnce))
+		(1, Gen.Const(Answer.StaleOnce)),
+		(1, Gen.Const(Answer.BadGateway)),
+		(1, Gen.Const(Answer.GatewayTimeout)),
+		(1, Gen.Const(Answer.InternalError)),
+		(1, Gen.Const(Answer.BadRequest)),
+		(1, Gen.Const(Answer.WrongContentType))
 	);
 	private static readonly Gen<Probe> AProbe = Gen.Frequency((6, Gen.Const(Probe.Ok)), (3, Gen.Const(Probe.Fail)), (1, Gen.Const(Probe.Unauthorized)));
 
@@ -137,6 +161,8 @@ public sealed record RequestScenario(
 		? Gen.Int[0, 4].Array[nodes]
 		: Gen.Const(0).Array[nodes]
 															   from timeout in axes.HasFlag(Axes.Timing) ? Gen.Int[3, 12] : Gen.Const(60)
+															   from disablesPing in axes.HasFlag(Axes.Overrides) && axes.HasFlag(Axes.Ping) ? Gen.Frequency((3, Gen.Const(false)), (1, Gen.Const(true))) : Gen.Const(false)
+															   from disablesSniff in axes.HasFlag(Axes.Overrides) && axes.HasFlag(Axes.Sniff) ? Gen.Frequency((3, Gen.Const(false)), (1, Gen.Const(true))) : Gen.Const(false)
 															   from cancel in axes.HasFlag(Axes.Cancel)
 		? Gen.Frequency((3, Gen.Const(-1)), (1, Gen.Int[1, 6]))
 		: Gen.Const(-1)
@@ -155,7 +181,9 @@ public sealed record RequestScenario(
 		allow503,
 		latency,
 		timeout,
-		cancel < 0 ? null : cancel
+		cancel < 0 ? null : cancel,
+		disablesPing,
+		disablesSniff
 	);
 }
 
@@ -166,7 +194,13 @@ public sealed record Outcome(
 	string? Thrown,
 	IReadOnlyList<int> DeadPorts,
 	IReadOnlyList<int> PoolPorts,
-	string? Debug = null
+	string? Debug = null,
+	/// <summary>How the request ended, when it is run to throw: the reason of the exception the transport made for it (see <see cref="PipelineFailure"/>).</summary>
+	string? Failure = null,
+	/// <summary>What the audit trail says of each call (ping, call, sniff), in order, when the request has one.</summary>
+	IReadOnlyList<(int Port, Elastic.Transport.Diagnostics.Auditing.AuditEvent Event)>? Audited = null,
+	/// <summary>What the audit trail should say of each call: what the cluster answered to it.</summary>
+	IReadOnlyList<(int Port, Elastic.Transport.Diagnostics.Auditing.AuditEvent Event)>? ExpectedAudit = null
 )
 {
 	public override string ToString() =>
@@ -185,10 +219,14 @@ internal sealed class ScriptedInvoker(RequestScenario first, TestableDateTimePro
 
 	public List<Call> Calls { get; } = [];
 
+	/// <summary>What the audit trail should say of each call, from what this cluster answered to it.</summary>
+	public List<(int Port, Elastic.Transport.Diagnostics.Auditing.AuditEvent Event)> Expected { get; } = [];
+
 	/// <summary>A new request: its calls are counted from the start.</summary>
 	public void Begin()
 	{
 		Calls.Clear();
+		Expected.Clear();
 		_calls = 0;
 	}
 
@@ -251,12 +289,29 @@ internal sealed class ScriptedInvoker(RequestScenario first, TestableDateTimePro
 			{
 				Answer.Ok => Of(200),
 				Answer.ServerError => Of(503),
+				Answer.BadGateway => Of(502),
+				Answer.GatewayTimeout => Of(504),
+				Answer.InternalError => Of(500),
+				Answer.BadRequest => Of(400),
+				Answer.WrongContentType => Of(200),
 				Answer.Unauthorized => Of(401),
 				Answer.Down => Of(-1),
 				_ when !_staleSpent[node] => StaleFirst(node),
 				_ => Of(200)
 			}
 		};
+
+		var ok = status is { } code && (code is >= 200 and < 300 || (kind == CallKind.Call && Current.Allow503 && code == 503));
+		var rightType = !(kind == CallKind.Call && Current.Answers[node] == Answer.WrongContentType);
+		var judged = kind switch
+		{
+			CallKind.Ping => ok ? Elastic.Transport.Diagnostics.Auditing.AuditEvent.PingSuccess : Elastic.Transport.Diagnostics.Auditing.AuditEvent.PingFailure,
+			CallKind.Sniff => ok ? Elastic.Transport.Diagnostics.Auditing.AuditEvent.SniffSuccess : Elastic.Transport.Diagnostics.Auditing.AuditEvent.SniffFailure,
+			_ when status is null => Elastic.Transport.Diagnostics.Auditing.AuditEvent.BadRequest,
+			_ when ok && rightType => Elastic.Transport.Diagnostics.Auditing.AuditEvent.HealthyResponse,
+			_ => Elastic.Transport.Diagnostics.Auditing.AuditEvent.BadResponse
+		};
+		Expected.Add((port, judged));
 
 		using var stream = new System.IO.MemoryStream(body);
 		return Plain.ResponseFactory.Create<TResponse>(
@@ -267,7 +322,7 @@ internal sealed class ScriptedInvoker(RequestScenario first, TestableDateTimePro
 			status,
 			new Dictionary<string, IEnumerable<string>> { ["X-Elastic-Product"] = ["Elasticsearch"] },
 			stream,
-			"application/json",
+			kind == CallKind.Call && Current.Answers[node] == Answer.WrongContentType ? "text/plain" : "application/json",
 			body.Length,
 			null,
 			null
@@ -300,7 +355,13 @@ internal sealed class ScriptedInvoker(RequestScenario first, TestableDateTimePro
 
 public static class ScenarioRunner
 {
-	public static Outcome Run(RequestScenario s, bool isAsync)
+	private static IReadOnlyList<(int, Elastic.Transport.Diagnostics.Auditing.AuditEvent)> CallsOf(IEnumerable<Elastic.Transport.Diagnostics.Auditing.Audit>? trail) =>
+		(trail ?? []).Where(a => a.Event is Elastic.Transport.Diagnostics.Auditing.AuditEvent.PingSuccess or Elastic.Transport.Diagnostics.Auditing.AuditEvent.PingFailure
+			or Elastic.Transport.Diagnostics.Auditing.AuditEvent.SniffSuccess or Elastic.Transport.Diagnostics.Auditing.AuditEvent.SniffFailure
+			or Elastic.Transport.Diagnostics.Auditing.AuditEvent.HealthyResponse or Elastic.Transport.Diagnostics.Auditing.AuditEvent.BadResponse or Elastic.Transport.Diagnostics.Auditing.AuditEvent.BadRequest)
+			.Select(a => (a.Node?.Uri.Port ?? -1, a.Event)).ToList();
+
+	public static Outcome Run(RequestScenario s, bool isAsync, bool throwExceptions = false)
 	{
 		var clock = new TestableDateTimeProvider();
 		using var cancel = new CancellationTokenSource();
@@ -327,7 +388,7 @@ public static class ScenarioRunner
 			SniffsOnStartup = s.SniffOnStartup,
 			SniffsOnConnectionFault = s.SniffOnFault,
 			SniffInformationLifeSpan = TimeSpan.FromHours(1),
-			ThrowExceptions = false,
+			ThrowExceptions = throwExceptions,
 			MaxRetryTimeout = TimeSpan.FromSeconds(s.MaxRetryTimeoutSeconds),
 			RequestTimeout = TimeSpan.FromSeconds(s.MaxRetryTimeoutSeconds),
 		};
@@ -335,31 +396,43 @@ public static class ScenarioRunner
 		if (s.StaleBefore)
 			clock.ChangeTime(t => t.AddHours(2));
 
-		var local = s.MaxRetries is null && s.ForceNode is null && !s.Allow503
+		var local = s.MaxRetries is null && s.ForceNode is null && !s.Allow503 && !s.RequestDisablesPing && !s.RequestDisablesSniff
 			? null
 			: new RequestConfiguration
 			{
 				MaxRetries = s.MaxRetries,
 				ForceNode = s.ForceNode is { } f ? uris[f] : null,
-				AllowedStatusCodes = s.Allow503 ? [503] : null
+				AllowedStatusCodes = s.Allow503 ? [503] : null,
+				DisablePings = s.RequestDisablesPing ? true : null,
+				DisableSniff = s.RequestDisablesSniff ? true : null
 			};
 
 		bool success = false;
 		string? thrown = null;
 		string? debug = null;
+		string? failure = null;
+		IReadOnlyList<(int, Elastic.Transport.Diagnostics.Auditing.AuditEvent)>? audited = null;
 		try
 		{
 			var path = new EndpointPath(HttpMethod.GET, "/");
 			var response = isAsync
 				? transport.RequestAsync<VoidResponse>(path, null, null, local, cancel.Token).GetAwaiter().GetResult()
 				: transport.Request<VoidResponse>(path, null, null, local);
-			success = response.ApiCallDetails.HasSuccessfulStatusCode;
+			success = response.ApiCallDetails.HasSuccessfulStatusCode && response.ApiCallDetails.HasExpectedContentType;
 			debug = response.ApiCallDetails.DebugInformation;
+			audited = CallsOf(response.ApiCallDetails.AuditTrail);
 		}
 		catch (Exception e)
 		{
 			thrown = e.GetType().Name;
 			debug = e.ToString();
+			audited = e is TransportException { AuditTrail: { } trail } ? CallsOf(trail) : null;
+			failure = e switch
+			{
+				TransportException { FailureReason: { } reason } => reason.ToString(),
+				PipelineException pe => pe.FailureReason.ToString(),
+				_ => e.GetType().Name
+			};
 		}
 
 		var nodes = pool.Nodes;
@@ -369,7 +442,10 @@ public static class ScenarioRunner
 			thrown,
 			nodes.Where(n => !n.IsAlive).Select(n => n.Uri.Port).OrderBy(p => p).ToList(),
 			nodes.Select(n => n.Uri.Port).ToList(),
-			debug
+			debug,
+			failure,
+			audited,
+			invoker.Expected.ToList()
 		);
 	}
 
@@ -435,7 +511,7 @@ public static class ScenarioRunner
 				var response = isAsync
 					? transport.RequestAsync<VoidResponse>(path, null, null, local, CancellationToken.None).GetAwaiter().GetResult()
 					: transport.Request<VoidResponse>(path, null, null, local);
-				success = response.ApiCallDetails.HasSuccessfulStatusCode;
+				success = response.ApiCallDetails.HasSuccessfulStatusCode && response.ApiCallDetails.HasExpectedContentType;
 			}
 			catch (Exception e)
 			{

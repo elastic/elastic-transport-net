@@ -35,7 +35,12 @@ public class RequestSequenceProperties
 		(4, Gen.Const(Answer.ServerError)),
 		(3, Gen.Const(Answer.Down)),
 		(1, Gen.Const(Answer.Unauthorized)),
-		(1, Gen.Const(Answer.StaleOnce))
+		(1, Gen.Const(Answer.StaleOnce)),
+		(1, Gen.Const(Answer.BadGateway)),
+		(1, Gen.Const(Answer.GatewayTimeout)),
+		(1, Gen.Const(Answer.InternalError)),
+		(1, Gen.Const(Answer.BadRequest)),
+		(1, Gen.Const(Answer.WrongContentType))
 	);
 
 	private static readonly Gen<Probe> AProbe = Gen.Frequency((6, Gen.Const(Probe.Ok)), (3, Gen.Const(Probe.Fail)), (1, Gen.Const(Probe.Unauthorized)));
