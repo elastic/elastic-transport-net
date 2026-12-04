@@ -27,11 +27,18 @@ internal sealed class ActiveHandlerTrackingEntry
 	private Timer? _timer;
 	private TimerCallback? _callback;
 
-	public ActiveHandlerTrackingEntry(HandlerKey key, LifetimeTrackingHttpMessageHandler handler, TimeSpan lifetime)
+	// When the handler recycles its own connections it is not rotated while it is in use; the timer then only lets an entry go that nothing has
+	// asked for during the lifetime. Without it every key that is ever used, and a key can differ per request (a client certificate collection
+	// made for the call, say), would stay in the cache, with its connection pool, for the life of the process.
+	private readonly bool _expiresWhenIdle;
+	private long _lastUsed = Stopwatch.GetTimestamp();
+
+	public ActiveHandlerTrackingEntry(HandlerKey key, LifetimeTrackingHttpMessageHandler handler, TimeSpan lifetime, bool expiresWhenIdle = false)
 	{
 		Key = key;
 		Handler = handler;
 		Lifetime = lifetime;
+		_expiresWhenIdle = expiresWhenIdle;
 
 		_lock = new object();
 	}
@@ -53,6 +60,9 @@ internal sealed class ActiveHandlerTrackingEntry
 	/// </summary>
 	public HttpClient GetClient(TimeSpan timeout)
 	{
+		if (_expiresWhenIdle)
+			Volatile.Write(ref _lastUsed, Stopwatch.GetTimestamp());
+
 		var slot = Volatile.Read(ref _client);
 		if (slot is not null && slot.Timeout == timeout)
 			return slot.Client;
@@ -114,6 +124,17 @@ internal sealed class ActiveHandlerTrackingEntry
 		{
 			if (_timer == null)
 				return;
+
+			if (_expiresWhenIdle)
+			{
+				var idle = TimeSpan.FromSeconds((Stopwatch.GetTimestamp() - Volatile.Read(ref _lastUsed)) / (double)Stopwatch.Frequency);
+				if (idle < Lifetime)
+				{
+					// used since it was last armed: look again when it could have been idle for the whole lifetime
+					_ = _timer.Change(Lifetime - idle, Timeout.InfiniteTimeSpan);
+					return;
+				}
+			}
 
 			_timer.Dispose();
 			_timer = null;

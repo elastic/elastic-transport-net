@@ -140,7 +140,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 		// Otherwise it would be possible that we start the timer here, immediately expire it (very short
 		// timer) and then dispose it without ever creating a client. That would be bad. It's unlikely
 		// this would happen, but we want to be sure.
-		return new ActiveHandlerTrackingEntry(key, handler, _handlerRecyclesItsConnections ? Timeout.InfiniteTimeSpan : boundConfiguration.DnsRefreshTimeout);
+		return new ActiveHandlerTrackingEntry(key, handler, boundConfiguration.DnsRefreshTimeout, expiresWhenIdle: _handlerRecyclesItsConnections);
 	}
 
 	private void ExpiryTimer_Tick(object? state)
