@@ -135,7 +135,8 @@ public class StaticNodePool : NodePool
 	{
 		var nodes = AliveNodes;
 
-		var globalCursor = Interlocked.Increment(ref GlobalCursor);
+		// masked: the counter wraps to int.MinValue after 2^31 calls, and a negative cursor is an invalid index
+		var globalCursor = Interlocked.Increment(ref GlobalCursor) & int.MaxValue;
 
 		if (nodes.Count == 0)
 		{

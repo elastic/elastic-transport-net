@@ -40,7 +40,8 @@ public sealed class StickySniffingNodePool : SniffingNodePool
 
 		if (nodes.Count == 0)
 		{
-			var globalCursor = Interlocked.Increment(ref GlobalCursor);
+			// masked: the counter wraps to int.MinValue after 2^31 calls, and a negative cursor is an invalid index
+			var globalCursor = Interlocked.Increment(ref GlobalCursor) & int.MaxValue;
 
 			//could not find a suitable node retrying on first node off globalCursor
 			yield return RetryInternalNodes(globalCursor, auditor);
