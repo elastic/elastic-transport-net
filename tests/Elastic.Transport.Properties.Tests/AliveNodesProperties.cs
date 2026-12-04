@@ -20,35 +20,45 @@ public class AliveNodesProperties
 	}
 
 	/// <summary>What a node has been through: alive, dead until some seconds from now (before or after), or handed out again after a death.</summary>
-	private enum State { Alive, DeadFor, Resurrected }
+	private enum State
+	{
+		Alive,
+		DeadFor,
+		Resurrected
+	}
 
-	private static readonly Gen<(State State, int Seconds)> NodeState =
-		Gen.Select(Gen.Int[0, 2].Select(i => (State)i), Gen.Int[-100, 100]);
+	private static readonly Gen<(State State, int Seconds)> NodeState = Gen.Select(Gen.Int[0, 2].Select(i => (State)i), Gen.Int[-100, 100]);
 
 	[Test]
 	public void ThePoolsAliveNodesAreExactlyThoseInRotationOrDueBack() =>
-		NodeState.Array[1, 8].Sample(states =>
-		{
-			var clock = new TestableDateTimeProvider();
-			var nodes = states.Select((_, i) => new Node(new Uri($"http://node{i}:9200"))).ToList();
-			var pool = new ExposedPool(nodes) { DateTimeProvider = clock };
-			var now = clock.Now();
-			for (var i = 0; i < states.Length; i++)
+		NodeState.Array[1, 8].Sample(
+			states =>
 			{
-				var (state, seconds) = states[i];
-				if (state == State.DeadFor)
-					nodes[i].MarkDead(now.AddSeconds(seconds));
-				else if (state == State.Resurrected)
+				var clock = new TestableDateTimeProvider();
+				var nodes = states.Select((_, i) => new Node(new Uri($"http://node{i}:9200"))).ToList();
+				var pool = new ExposedPool(nodes) { DateTimeProvider = clock };
+				var now = clock.Now();
+				for (var i = 0; i < states.Length; i++)
 				{
-					nodes[i].MarkDead(now.AddSeconds(seconds));
-					nodes[i].Resurrect();
+					var (state, seconds) = states[i];
+					if (state == State.DeadFor)
+						nodes[i].MarkDead(now.AddSeconds(seconds));
+					else if (state == State.Resurrected)
+					{
+						nodes[i].MarkDead(now.AddSeconds(seconds));
+						nodes[i].Resurrect();
+					}
 				}
-			}
 
-			var expected = pool.Nodes.Where(n => n.IsAlive || n.DeadUntil <= now).ToList();
+				var expected = pool.Nodes.Where(n => n.IsAlive || n.DeadUntil <= now).ToList();
 
-			_ = pool.Alive.Should().Equal(expected, "the alive nodes, in pool order, for " + string.Join(" ", states.Select(s => $"{s.State}:{s.Seconds}")));
-		}, iter: 5_000);
+				_ = pool
+					.Alive
+					.Should()
+					.Equal(expected, "the alive nodes, in pool order, for " + string.Join(" ", states.Select(s => $"{s.State}:{s.Seconds}")));
+			},
+			iter: 5_000
+		);
 
 	[Test]
 	public void AnAliveListIsNotChangedByWhatHappensToTheNodesAfterwards()
