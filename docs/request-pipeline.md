@@ -1,9 +1,8 @@
 # The request pipeline
 
-This page replaces the old `request-pipeline.png`. Every box below is a type, an enum value or a method in the code, so
-the diagrams and the code can be checked against each other. The behaviour is pinned by the specs in
-`tests/Elastic.Transport.Tests/ClientConcepts/ConnectionPooling` and by the model-based properties in
-`tests/Elastic.Transport.Properties.Tests`.
+How a request travels through the transport: which nodes it asks, when it pings and sniffs, and how it ends. Every box below is a type, an enum
+value or a method in the code. The behaviour is pinned by the specs in `tests/Elastic.Transport.Tests/ClientConcepts/ConnectionPooling` and by
+the model-based properties in `tests/Elastic.Transport.Properties.Tests`.
 
 ## One request
 
@@ -72,7 +71,7 @@ to the node it was about to use.
 ## One node's health
 
 A node's health is the `NodeHealth` union (`Components/NodePool/NodeHealth.cs`). The four states are the four meaningful
-combinations of what used to be four separately written fields.
+combinations of alive, resurrected and failed attempts.
 
 ```mermaid
 stateDiagram-v2
@@ -106,11 +105,11 @@ A sniff asks nodes for the cluster topology and reseeds the pool. It tries every
 them have failed, except that bad credentials end it at once. A successful sniff during a request asks that request
 (and only that request) to restart its walk from the new view.
 
-## The old diagram, redrawn
+## The whole flow
 
-The old `pipeline.png` drew a request as one flow with three sub-flows (Ping, Sniff Cluster, Bad Response) and six exits. The flows below keep its shape and its words, so the two can be compared, and say what the transport does today. The exits are the red boxes of the old picture: **Success**, **Bad Auth**, **Bad Response**, **Max Retry**, **Retry Timeout** and **Bad Sniff**.
+A request ends in one of six ways: **Success**, **Bad Auth**, **Bad Response**, **Max Retry**, **Retry Timeout** or **Bad Sniff**. The red boxes below are those exits. Ping, Sniff Cluster and Bad Response are the steps that are used on the way, and have flows of their own.
 
-The old picture is also a specification: `DiagramSpec` (in `tests/Elastic.Transport.Properties.Tests`) is the picture as a small program, and `DiagramProperties` generates requests (pool kinds, node answers, pings, sniffs, retry and time budgets) and checks that the transport makes the same calls and ends the same way. The places where the transport differs from the picture are switches of its `Dialect`, listed in [what changed since the old diagram](#what-changed-since-the-old-diagram).
+`DiagramSpec` (in `tests/Elastic.Transport.Properties.Tests`) is these flows written as a small program, and `DiagramProperties` generates requests (pool kinds, node answers, pings, sniffs, retry and time budgets) and checks that the transport makes the same calls and ends the same way, for the sync and the async path.
 
 ### A request
 
@@ -156,7 +155,7 @@ flowchart TD
 
 *Select node* is `NextNode`: the pool view hands out alive nodes, and dead ones that are due for another try. The budget is `MaxRetries + 1` attempts, where `MaxRetries` is the configured value, or every node of the pool when none is configured, and never less than the pool allowed when the request started. The elapsed time is read against `MaxRetryTimeout` with a 2% margin.
 
-*Retriable* is what the old picture called "retriable?": an answer another node might not give. A `400` or a `500` is not: the response is returned as the answer of the node that gave it. With `ThrowExceptions` on, it is the exception of the same name.
+*Retriable* means an answer another node might not give. A `400` or a `500` is not: the response is returned as the answer of the node that gave it. With `ThrowExceptions` on, it is the exception of the same name.
 
 ### Ping
 
@@ -209,28 +208,17 @@ flowchart TD
 
 The back-off grows with the failed attempts, from `DeadTimeout` up to `MaxDeadTimeout`, and a node that comes back is pinged first (`Resurrected`, see [one node's health](#one-nodes-health)).
 
-### What changed since the old diagram
+### Things to know
 
-Each row is a switch of `Dialect` in `DiagramSpec`, so each is a decision that is pinned: `DiagramProperties` checks the transport follows the shipped reading, and checks that for each switch there are requests on which the old reading ends differently.
-
-| The old picture | The transport |
-|---|---|
-| `MaxRetries = max(0, min(3, seeds - 1))` when none is configured | A request may try every node of the pool, however many it has. A configured `MaxRetries` is the budget, as before |
-| Looks at stale cluster information only when the pool has been used | Looks before every node, the first included |
-| A sniff after a failed node, or of a stale cluster, that fails ends the request as Bad Sniff | It is housekeeping: the audit trail has `SniffFailure` and the request goes on |
-| A sniff that lists no nodes asks the next node | An empty answer is an answer: it says how the cluster is, and the pool keeps the nodes it has |
-| A sniff asks every known node | It asks the nodes in rotation. A node that is dead is not asked, unless all of them are |
-| A sniff that meets bad credentials ends the request as Bad Auth | Bad Sniff, with the bad credentials as its cause |
-
-Three more differ without being a switch of the dialect, and are pinned by their own tests:
-
-| The old picture | The transport |
-|---|---|
-| Bad Auth marks the node bad | A node that answers 401 is up, and stays in rotation (`BadCredentialsNodeHealthTests`) |
-| A failed ping goes straight to the next node | It takes the node out of rotation, and a sniff that follows does not ask that node again (#297) |
-| The exit is the last thing that went wrong | The exit says what ended the request: a `400`, a `500` or bad credentials end it as the answer of that node, however many nodes were tried and however long it took, and the retries or the time running out are only reported when they did (#296) |
-
-One more that is on purpose and is not obvious: a request that runs out of nodes after `MaxRetries` attempts, one fewer than its budget of `MaxRetries + 1`, is still reported as **Max Retry**. A pool of dead nodes, where one is tried again as a probe, is the case.
+- **The retry budget.** With no `MaxRetries` configured, a request may try every node of the pool, however many it has. A configured `MaxRetries` is the budget.
+- **Stale cluster information** is checked before every node, the first one included.
+- **A sniff in the middle of a request is housekeeping.** When it fails, the audit trail has `SniffFailure` and the request goes on with the nodes it has. Only a sniff on startup that fails ends the request, as Bad Sniff.
+- **A sniff that lists no nodes** is an answer: the pool keeps the nodes it has.
+- **A sniff asks the nodes in rotation.** A dead node is not asked, unless all of them are. Bad credentials in a sniff end it as Bad Sniff, with the bad credentials as the cause.
+- **A node that answers 401 is up.** It stays in rotation, and the request ends as Bad Auth (`BadCredentialsNodeHealthTests`).
+- **A failed ping takes the node out of rotation**, and the sniff that may follow does not ask that node again.
+- **The exit says what ended the request.** A `400`, a `500` or bad credentials end it as the answer of the node that gave it, however many nodes were tried and however long it took. Max Retry and Retry Timeout are reported only when the retries or the time did run out.
+- **Max Retry** is also the exit of a request that runs out of nodes after `MaxRetries` attempts, one fewer than its budget of `MaxRetries + 1`. A pool of dead nodes, where one is tried again as a probe, is the case.
 
 ## The audit trail
 
