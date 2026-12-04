@@ -101,7 +101,22 @@ public class StaticNodePool : NodePool
 		get
 		{
 			var now = DateTimeProvider.Now();
-			return InternalNodes.Where(n => n.IsAlive || n.DeadUntil <= now).ToList();
+			var all = InternalNodes;
+
+			// The usual case is that every node is alive, and then the pool's own list is the answer: it is replaced as a whole on a reseed and
+			// never changed in place, so it is as good a snapshot as a copy. A copy (and the closure and iterators of a LINQ query to make it)
+			// is made only from the first node that is out of rotation.
+			List<Node>? alive = null;
+			for (var i = 0; i < all.Count; i++)
+			{
+				var node = all[i];
+				if (node.IsAlive || node.DeadUntil <= now)
+					alive?.Add(node);
+				else
+					alive ??= all.GetRange(0, i);
+			}
+
+			return alive ?? (IReadOnlyList<Node>)all;
 		}
 	}
 
