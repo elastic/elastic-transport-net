@@ -66,6 +66,17 @@ public abstract class NodePool : IDisposable
 	/// <summary>Gives the right to sniff back, whether the sniff succeeded or not.</summary>
 	internal void EndSniff() => Volatile.Write(ref _sniffInFlight, 0);
 
+	private long _staleSniffRetryAfterTicks;
+
+	/// <summary>
+	/// A failed sniff of a stale cluster does not make the cluster information any fresher, so without a pause the very next request
+	/// sniffs again, and again: every request pays for a sniff that is failing, during the outage that is making it fail.
+	/// </summary>
+	internal bool StaleSniffBackedOff(DateTimeOffset now) => now.UtcTicks < Volatile.Read(ref _staleSniffRetryAfterTicks);
+
+	/// <summary>Do not sniff a stale cluster again before <paramref name="until"/>.</summary>
+	internal void BackOffStaleSniff(DateTimeOffset until) => Volatile.Write(ref _staleSniffRetryAfterTicks, until.UtcTicks);
+
 	/// <summary>
 	/// Whether pinging is supported.
 	/// </summary>
