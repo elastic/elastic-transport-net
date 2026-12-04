@@ -289,10 +289,16 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 
 										if (_productRegistration.SupportsSniff)
 										{
-											if (isAsync)
-												await pipeline.SniffOnConnectionFailureAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
-											else
-												pipeline.SniffOnConnectionFailure(auditor, attempt);
+											// Housekeeping, as for a stale cluster: the node that failed is out of rotation either way, and when the
+											// sniff fails too (the audit trail has it) the request goes on to the next node.
+											try
+											{
+												if (isAsync)
+													await pipeline.SniffOnConnectionFailureAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+												else
+													pipeline.SniffOnConnectionFailure(auditor, attempt);
+											}
+											catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure) { }
 										}
 										step = NodeStep.Settle;
 										break;
@@ -618,7 +624,13 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		catch (PipelineException e) when (e.Recoverable)
 		{
 			if (_productRegistration.SupportsSniff)
-				pipeline.SniffOnConnectionFailure(auditor, attempt);
+			{
+				try
+				{
+					pipeline.SniffOnConnectionFailure(auditor, attempt);
+				}
+				catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure) { } // the ping failure is what the request reports
+			}
 			throw;
 		}
 	}
@@ -632,7 +644,13 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		catch (PipelineException e) when (e.Recoverable)
 		{
 			if (_productRegistration.SupportsSniff)
-				await pipeline.SniffOnConnectionFailureAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+			{
+				try
+				{
+					await pipeline.SniffOnConnectionFailureAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+				}
+				catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure) { } // the ping failure is what the request reports
+			}
 			throw;
 		}
 	}
