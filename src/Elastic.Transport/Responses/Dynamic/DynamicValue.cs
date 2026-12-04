@@ -342,6 +342,9 @@ public sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, ICon
 	{
 		if (_value is IDictionary<string, object?> dict)
 			return DynamicDictionary.Create(dict);
+		// the root of a response: a dictionary of values that are already dynamic (IDictionary is not covariant, so the case above misses it)
+		else if (_value is IDictionary<string, DynamicValue> values)
+			return values;
 		else if (_value is JsonElement e && e.ValueKind == JsonValueKind.Object)
 		{
 			var d = e.EnumerateObject().Aggregate(new Dictionary<string, object?>(), (dictionary, je) =>
