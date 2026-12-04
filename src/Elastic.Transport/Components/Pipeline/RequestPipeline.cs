@@ -468,7 +468,9 @@ internal sealed class RequestPipeline
 
 			TransportMetrics.RecordClusterOperation("ping", TransportMetrics.Success);
 		}
-		catch (Exception e)
+		// A caller who cancels wants the request to stop, not a node that failed its ping: the cancellation goes out as it is, as it does
+		// from the call itself.
+		catch (Exception e) when (!(e is OperationCanceledException && cancellationToken.IsCancellationRequested))
 		{
 			var pipelineException = e as PipelineException;
 			response = pipelineException?.Response;
@@ -541,7 +543,8 @@ internal sealed class RequestPipeline
 				TransportMetrics.RecordClusterOperation("sniff", TransportMetrics.Success);
 				return;
 			}
-			catch (Exception e)
+			// as for a ping: cancelling the request is not a node that failed its sniff
+			catch (Exception e) when (!(e is OperationCanceledException && cancellationToken.IsCancellationRequested))
 			{
 				if (audit is not null)
 				{
