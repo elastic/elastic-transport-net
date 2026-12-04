@@ -42,12 +42,8 @@ public class HttpRequestInvoker : IRequestInvoker
 	internal HttpRequestInvoker(ResponseFactory responseFactory)
 	{
 		ResponseFactory = responseFactory;
-#if NET
-		// the handler is the SocketsHttpHandler made here, which recycles its own connections (PooledConnectionLifetime)
-		HttpClientFactory = new BoundConfigurationHttpClientFactory(CreateHttpClientHandler, handlerRecyclesItsConnections: true);
-#else
+		// on .NET the handler is the SocketsHttpHandler made here, and the factory sees that it recycles its own connections (PooledConnectionLifetime)
 		HttpClientFactory = new BoundConfigurationHttpClientFactory(CreateHttpClientHandler);
-#endif
 	}
 
 	/// <summary>
