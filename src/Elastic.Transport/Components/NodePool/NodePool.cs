@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Elastic.Transport.Diagnostics.Auditing;
 
 namespace Elastic.Transport;
@@ -52,6 +53,18 @@ public abstract class NodePool : IDisposable
 	/// responsible for setting this in a thread safe fashion.
 	/// </summary>
 	public void MarkAsSniffed() => SniffedOnStartup = true;
+
+	private int _sniffInFlight;
+
+	/// <summary>
+	/// Claims the right to sniff. Only one sniff per pool is in flight at a time: a pool that went stale, or a node that failed
+	/// under many concurrent requests, would otherwise make every one of those requests sniff the cluster at once.
+	/// A caller that gets <c>false</c> carries on with the nodes it has; the sniff that is running refreshes them for everyone.
+	/// </summary>
+	internal bool TryBeginSniff() => Interlocked.CompareExchange(ref _sniffInFlight, 1, 0) == 0;
+
+	/// <summary>Gives the right to sniff back, whether the sniff succeeded or not.</summary>
+	internal void EndSniff() => Volatile.Write(ref _sniffInFlight, 0);
 
 	/// <summary>
 	/// Whether pinging is supported.

@@ -64,6 +64,8 @@ shorter loop on purpose: it never pings, sniffs, marks a node dead or alive, and
 `Stop` is for failures another node cannot fix: bad credentials (on the ping or on the call), an unrecoverable
 pipeline failure, and cancellation.
 
+Only one sniff per pool is in flight at a time; a request that finds one running carries on with the nodes it has.
+
 ## One node's health
 
 A node's health is the `NodeHealth` union (`Components/NodePool/NodeHealth.cs`). The four states are the four meaningful
