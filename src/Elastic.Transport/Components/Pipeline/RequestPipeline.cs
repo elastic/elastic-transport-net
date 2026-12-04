@@ -361,7 +361,11 @@ internal sealed class RequestPipeline
 	/// Fast path for <see cref="MoveNext"/> if only a single node could ever be yielded this save an IEnumerator allocation
 	public bool TryGetSingleNode(out Node? node)
 	{
-		if (_nodePool.Nodes.Count <= 1 && _nodePool.MaxRetries <= _nodePool.Nodes.Count && !_nodePool.SupportsPinging && !_nodePool.SupportsReseeding)
+		// A request that forces a node is walked by MoveNext, which offers that node and no other
+		if (
+			_boundConfiguration.ForceNode == null && _nodePool.Nodes.Count <= 1 && _nodePool.MaxRetries <= _nodePool.Nodes.Count &&
+			!_nodePool.SupportsPinging && !_nodePool.SupportsReseeding
+		)
 		{
 			node = _nodePool.Nodes.FirstOrDefault();
 
@@ -565,8 +569,18 @@ internal sealed class RequestPipeline
 		if (!SniffsOnConnectionFailure)
 			return;
 
-		using (auditor?.Add(SniffOnFail, _dateTimeProvider))
-			Sniff(auditor, attempt);
+		if (!_nodePool.TryBeginSniff())
+			return;
+
+		try
+		{
+			using (auditor?.Add(SniffOnFail, _dateTimeProvider))
+				Sniff(auditor, attempt);
+		}
+		finally
+		{
+			_nodePool.EndSniff();
+		}
 	}
 
 	/// sniff the topology when a connection failure happens
@@ -575,33 +589,57 @@ internal sealed class RequestPipeline
 		if (!SniffsOnConnectionFailure)
 			return;
 
-		using (auditor?.Add(SniffOnFail, _dateTimeProvider))
-			await SniffAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+		if (!_nodePool.TryBeginSniff())
+			return;
+
+		try
+		{
+			using (auditor?.Add(SniffOnFail, _dateTimeProvider))
+				await SniffAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			_nodePool.EndSniff();
+		}
 	}
 
 	/// sniff the topology after a set period to ensure it's up to date
 	public void SniffOnStaleCluster(Auditor? auditor, RequestAttempt? attempt = null)
 	{
-		if (!StaleClusterState)
+		if (!StaleClusterState || !_nodePool.TryBeginSniff())
 			return;
 
-		using (auditor?.Add(AuditEvent.SniffOnStaleCluster, _dateTimeProvider))
+		try
 		{
-			Sniff(auditor, attempt);
-			_nodePool.MarkAsSniffed();
+			using (auditor?.Add(AuditEvent.SniffOnStaleCluster, _dateTimeProvider))
+			{
+				Sniff(auditor, attempt);
+				_nodePool.MarkAsSniffed();
+			}
+		}
+		finally
+		{
+			_nodePool.EndSniff();
 		}
 	}
 
 	/// sniff the topology after a set period to ensure its up to date
 	public async Task SniffOnStaleClusterAsync(Auditor? auditor, RequestAttempt? attempt, CancellationToken cancellationToken)
 	{
-		if (!StaleClusterState)
+		if (!StaleClusterState || !_nodePool.TryBeginSniff())
 			return;
 
-		using (auditor?.Add(AuditEvent.SniffOnStaleCluster, _dateTimeProvider))
+		try
 		{
-			await SniffAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
-			_nodePool.MarkAsSniffed();
+			using (auditor?.Add(AuditEvent.SniffOnStaleCluster, _dateTimeProvider))
+			{
+				await SniffAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+				_nodePool.MarkAsSniffed();
+			}
+		}
+		finally
+		{
+			_nodePool.EndSniff();
 		}
 	}
 
