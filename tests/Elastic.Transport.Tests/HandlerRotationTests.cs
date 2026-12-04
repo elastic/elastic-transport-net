@@ -7,6 +7,7 @@
 using System;
 using System.Net.Http;
 using System.Threading;
+using System.Threading.Tasks;
 using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
@@ -19,37 +20,103 @@ public class HandlerRotationTests
 {
 	private static readonly Uri Node = new("http://localhost:9200");
 
-	private static int Rotations(bool handlerRecyclesItsConnections)
+	// a handler is asked for every `everyMs` for `forMs`, with the refresh interval at 500 ms (a loaded machine can stretch a sleep a long way); the count is how many entries were removed
+	private static int Removed(bool handlerRecyclesItsConnections, int everyMs, int forMs)
 	{
-		var settings = new TransportConfiguration(Node) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(50) };
+		var settings = new TransportConfiguration(Node) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(500) };
 		using var factory = new BoundConfigurationHttpClientFactory(_ => new HttpClientHandler(), handlerRecyclesItsConnections);
 		var bound = new BoundConfiguration(settings);
-		_ = factory.CreateClient(bound);
 
-		Thread.Sleep(400);
-		_ = factory.CreateClient(bound);
+		var until = DateTime.UtcNow.AddMilliseconds(forMs);
+		while (DateTime.UtcNow < until)
+		{
+			_ = factory.CreateClient(bound);
+			Thread.Sleep(everyMs);
+		}
+
 		return factory.RemovedHandlers;
 	}
 
 	[Test]
-	public void AHandlerThatRecyclesItsOwnConnectionsIsKept() => _ = Rotations(handlerRecyclesItsConnections: true).Should().Be(0);
+	public void AHandlerThatRecyclesItsOwnConnectionsIsKeptWhileItIsInUse() =>
+		_ = Removed(handlerRecyclesItsConnections: true, everyMs: 20, forMs: 2000).Should().Be(0);
 
 	[Test]
-	public void AHandlerThatDoesNotIsRotatedSoDnsChangesComeThrough() => _ = Rotations(handlerRecyclesItsConnections: false).Should().BeGreaterThan(0);
+	public void AHandlerThatDoesNotIsRotatedSoDnsChangesComeThroughEvenWhileItIsInUse() =>
+		_ = Removed(handlerRecyclesItsConnections: false, everyMs: 20, forMs: 2000).Should().BeGreaterThan(0);
+
+	[Test]
+	public void AHandlerNobodyAsksForAnyMoreIsLetGoEvenIfItRecyclesItsOwnConnections()
+	{
+		var settings = new TransportConfiguration(Node) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(100) };
+		using var factory = new BoundConfigurationHttpClientFactory(_ => new HttpClientHandler(), handlerRecyclesItsConnections: true);
+		_ = factory.CreateClient(new BoundConfiguration(settings));
+
+		var until = DateTime.UtcNow.AddSeconds(10);
+		while (factory.InUseHandlers > 0 && DateTime.UtcNow < until)
+			Thread.Sleep(25);
+
+		_ = factory.InUseHandlers.Should().Be(0, "an entry that was not used for the refresh interval goes, with its connection pool");
+		_ = factory.RemovedHandlers.Should().Be(1);
+	}
+
+	[Test]
+	public void KeysThatDifferPerRequestDoNotAccumulate()
+	{
+		// a client certificate collection made for each call is a key of its own, by reference, so every call gets a handler of its own
+		var settings = new TransportConfiguration(Node) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(100) };
+		using var factory = new BoundConfigurationHttpClientFactory(_ => new HttpClientHandler(), handlerRecyclesItsConnections: true);
+		for (var i = 0; i < 100; i++)
+			_ = factory.CreateClient(new BoundConfiguration(
+				settings,
+				new RequestConfiguration { ClientCertificates = new System.Security.Cryptography.X509Certificates.X509CertificateCollection() }
+			));
+		_ = factory.InUseHandlers.Should().Be(100);
+
+		var until = DateTime.UtcNow.AddSeconds(10);
+		while (factory.InUseHandlers > 0 && DateTime.UtcNow < until)
+			Thread.Sleep(25);
+
+		_ = factory.InUseHandlers.Should().Be(0);
+	}
 
 #if NET
 	[Test]
-	public void TheDefaultInvokerKeepsItsSocketsHandler()
+	public async Task TheDefaultInvokerKeepsItsSocketsHandlerWhileItIsInUse()
 	{
-		using var invoker = new HttpRequestInvoker();
-		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://127.0.0.1:1")), invoker) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(50) });
-
-		for (var i = 0; i < 3; i++)
+		// a server that answers at once: a refused port is not fast on every platform, and a request that takes longer than the refresh interval
+		// is, to the cache, a handler nobody asked for in that time
+		using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+		listener.Start();
+		using var stop = new CancellationTokenSource();
+		_ = Task.Run(async () =>
 		{
-			_ = transport.Get<VoidResponse>("/");
-			Thread.Sleep(150);
+			while (!stop.IsCancellationRequested)
+			{
+				var client = await listener.AcceptTcpClientAsync(stop.Token);
+				_ = Task.Run(async () =>
+				{
+					using var connection = client;
+					var stream = connection.GetStream();
+					var buffer = new byte[4096];
+					while (await stream.ReadAsync(buffer) > 0)
+						await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}"));
+				});
+			}
+		});
+
+		using var invoker = new HttpRequestInvoker();
+		var node = new Uri($"http://127.0.0.1:{((System.Net.IPEndPoint)listener.LocalEndpoint).Port}");
+		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(node), invoker) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(500) });
+
+		// in use: asked for far more often than the refresh interval, for several of them
+		for (var i = 0; i < 40; i++)
+		{
+			_ = await transport.GetAsync<VoidResponse>("/");
+			await Task.Delay(30);
 		}
 
+		stop.Cancel();
 		_ = invoker.RemovedHandlers.Should().Be(0);
 	}
 #endif
