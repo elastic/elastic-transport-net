@@ -1,0 +1,15 @@
+# Release notes configuration (https://codex.elastic.dev/r/docs-release-notes/set-up).
+# Pull requests are mapped to release note types by the labels that release-drafter already uses.
+pivot:
+  types:
+    feature: "feature, enhancement, performance"
+    bug-fix: "bug"
+    breaking-change: "breaking"
+
+rules:
+  create:
+    # No release note needed
+    exclude: "changelog:skip, chore, dependencies, ci, documentation, Infra"
+
+# The product is inferred from the repository name: it must be registered in
+# https://github.com/elastic/docs-builder/blob/main/config/products.yml with `repository: 'elastic-transport-net'`.

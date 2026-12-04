@@ -1,0 +1,23 @@
+name: release-notes
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review, converted_to_draft]
+  push:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  release-notes:
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+      packages: read
+    uses: elastic/docs-actions/.github/workflows/release-notes.yml@8e70d386a35ce7c1bd2f86660782354da7a5c353 # v1
+    with:
+      bundle-on-release: true
+      skip-drafts: true
