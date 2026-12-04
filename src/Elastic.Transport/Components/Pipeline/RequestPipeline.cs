@@ -361,10 +361,11 @@ internal sealed class RequestPipeline
 	/// Fast path for <see cref="MoveNext"/> if only a single node could ever be yielded this save an IEnumerator allocation
 	public bool TryGetSingleNode(out Node? node)
 	{
-		// A request that forces a node is walked by MoveNext, which offers that node and no other
+		// A request that forces a node is walked by MoveNext, which offers that node and no other.
+		// The questions that cost nothing come first: reading Nodes on a pool that reseeds clones every node.
 		if (
-			_boundConfiguration.ForceNode == null && _nodePool.Nodes.Count <= 1 && _nodePool.MaxRetries <= _nodePool.Nodes.Count &&
-			!_nodePool.SupportsPinging && !_nodePool.SupportsReseeding
+			_boundConfiguration.ForceNode == null && !_nodePool.SupportsPinging && !_nodePool.SupportsReseeding && _nodePool.Nodes.Count <=
+				1 && _nodePool.MaxRetries <= _nodePool.Nodes.Count
 		)
 		{
 			node = _nodePool.Nodes.FirstOrDefault();
