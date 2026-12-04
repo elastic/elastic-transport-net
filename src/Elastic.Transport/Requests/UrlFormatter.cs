@@ -80,7 +80,8 @@ public sealed class UrlFormatter(ITransportConfiguration settings) : IFormatProv
 
 		for (var i = value.GetLowerBound(0); i <= value.GetUpperBound(0); ++i)
 		{
-			if (sb.Length != 0)
+			// by position, not by length: a first element that formats as "" must still be followed by its comma
+			if (i != value.GetLowerBound(0))
 				_ = sb.Append(',');
 
 			_ = sb.Append(CreateString(value.GetValue(i), settings));
@@ -104,7 +105,7 @@ public sealed class UrlFormatter(ITransportConfiguration settings) : IFormatProv
 
 		for (var i = 0; i < value.Count; ++i)
 		{
-			if (sb.Length != 0)
+			if (i != 0)
 				_ = sb.Append(',');
 
 			_ = sb.Append(CreateString(value[i], settings));
@@ -116,11 +117,14 @@ public sealed class UrlFormatter(ITransportConfiguration settings) : IFormatProv
 	private static string CreateStringFromIEnumerable(IEnumerable value, ITransportConfiguration settings)
 	{
 		var sb = new StringBuilder();
+		var first = true;
 
 		foreach (var v in value)
 		{
-			if (sb.Length != 0)
+			if (!first)
 				_ = sb.Append(',');
+
+			first = false;
 
 			_ = sb.Append(CreateString(v, settings));
 		}
