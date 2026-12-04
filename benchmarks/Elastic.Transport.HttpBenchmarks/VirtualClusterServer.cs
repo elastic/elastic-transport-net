@@ -19,8 +19,8 @@ namespace Elastic.Transport.HttpBenchmarks;
 /// </summary>
 internal static class VirtualClusterServer
 {
-	/// <summary>The first port the server listens on: node i is on <c>BasePort + i</c>.</summary>
-	public const int BasePort = 19200;
+	/// <summary>The first port the server listens on (BASEPORT, 19200 by default): node i is on <c>BasePort + i</c>.</summary>
+	public static readonly int BasePort = int.Parse(Environment.GetEnvironmentVariable("BASEPORT") ?? "19200");
 
 	// the virtual cluster's nodes are 9200 and up; each listener port stands for one of them
 	private const int VirtualBase = 9200;
@@ -52,8 +52,32 @@ internal static class VirtualClusterServer
 		});
 
 		var app = builder.Build();
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		long served = 0;
 		app.Run(async ctx =>
 		{
+			var nodeIndex = ctx.Connection.LocalPort - BasePort;
+			if (scenario == "chaos" && nodeIndex > 0)
+			{
+				// node 0 never fails. Each other node is down for 25 s of every 150 s, in turn answering 503 and cutting the connection
+				var t = (int)clock.Elapsed.TotalSeconds + nodeIndex * 37;
+				if (t % 150 < 25)
+				{
+					if ((t / 150 + nodeIndex) % 2 == 0)
+					{
+						ctx.Abort();
+						return;
+					}
+
+					ctx.Response.StatusCode = 503;
+					return;
+				}
+			}
+
+			// a connection now and then is closed by the server, as a load balancer or a restart would
+			if (scenario == "chaos" && Interlocked.Increment(ref served) % 1500 == 0)
+				ctx.Response.Headers.Connection = "close";
+
 			// drain the body so the connection can be reused
 			if (ctx.Request.ContentLength is > 0 || ctx.Request.Headers.ContainsKey("Transfer-Encoding"))
 				await ctx.Request.Body.CopyToAsync(Stream.Null);
