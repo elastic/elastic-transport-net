@@ -27,7 +27,7 @@ Publishing is irreversible (it pushes to nuget.org), so only do it when the user
    ```
 
 That creates the tag on `main` (the bare version, never `v1.2.0`) and starts `ci.yml` (`release: published`): it builds
-and tests the tag, pushes the packages to nuget.org, and adds the public API changes to the release body. Watch it with
+and tests the tag, pushes the packages to nuget.org (short-lived key from trusted publishing), and adds the public API changes to the release body. Watch it with
 `gh run list -R elastic/elastic-transport-net --workflow ci.yml --limit 1`.
 
 ## If the draft is wrong
