@@ -70,9 +70,18 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 	private readonly ConcurrentQueue<ExpiredHandlerTrackingEntry> _expiredHandlers;
 	private readonly TimerCallback _expiryCallback;
 
-	public BoundConfigurationHttpClientFactory(Func<BoundConfiguration, HttpMessageHandler> createHttpClientHandler)
+	private readonly bool _handlerRecyclesItsConnections;
+
+	/// <param name="createHttpClientHandler">Creates the handler of a connection pool.</param>
+	/// <param name="handlerRecyclesItsConnections">
+	/// True when the handler it creates replaces its own connections after <c>DnsRefreshTimeout</c> (<c>SocketsHttpHandler</c> does, through
+	/// <c>PooledConnectionLifetime</c>, one connection at a time as each is next idle). The factory then keeps the handler: rotating it as well
+	/// threw away the whole pool at once, so every request after a rotation waited for a new connection, and a TLS handshake, at the same moment.
+	/// </param>
+	public BoundConfigurationHttpClientFactory(Func<BoundConfiguration, HttpMessageHandler> createHttpClientHandler, bool handlerRecyclesItsConnections = false)
 	{
 		_createHttpClientHandler = createHttpClientHandler;
+		_handlerRecyclesItsConnections = handlerRecyclesItsConnections;
 		// case-sensitive because named options is.
 		_activeHandlers = new ConcurrentDictionary<HandlerKey, Lazy<ActiveHandlerTrackingEntry>>();
 		_entryFactory = (key, boundConfiguration) =>
@@ -131,7 +140,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 		// Otherwise it would be possible that we start the timer here, immediately expire it (very short
 		// timer) and then dispose it without ever creating a client. That would be bad. It's unlikely
 		// this would happen, but we want to be sure.
-		return new ActiveHandlerTrackingEntry(key, handler, boundConfiguration.DnsRefreshTimeout);
+		return new ActiveHandlerTrackingEntry(key, handler, _handlerRecyclesItsConnections ? Timeout.InfiniteTimeSpan : boundConfiguration.DnsRefreshTimeout);
 	}
 
 	private void ExpiryTimer_Tick(object? state)
