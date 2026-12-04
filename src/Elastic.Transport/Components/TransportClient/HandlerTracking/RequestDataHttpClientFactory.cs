@@ -12,6 +12,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Elastic.Transport;
 
@@ -71,6 +72,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 	private readonly TimerCallback _expiryCallback;
 
 	private readonly bool _handlerRecyclesItsConnections;
+	private readonly TimeSpan _evictedDisposalDelay;
 
 	/// <param name="createHttpClientHandler">Creates the handler of a connection pool.</param>
 	/// <param name="handlerRecyclesItsConnections">
@@ -78,10 +80,20 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 	/// <c>PooledConnectionLifetime</c>, one connection at a time as each is next idle). The factory then keeps the handler: rotating it as well
 	/// threw away the whole pool at once, so every request after a rotation waited for a new connection, and a TLS handshake, at the same moment.
 	/// </param>
-	public BoundConfigurationHttpClientFactory(Func<BoundConfiguration, HttpMessageHandler> createHttpClientHandler, bool handlerRecyclesItsConnections = false)
+	/// <param name="evictedDisposalDelay">
+	/// How long a handler that recycles its own connections is kept after it left the cache, before it is disposed: long enough for a request that
+	/// took its client just before the entry expired to send. Requests already sent finish, whenever the handler is disposed (SocketsHttpHandler
+	/// lets them). Defaults to 30 seconds.
+	/// </param>
+	public BoundConfigurationHttpClientFactory(
+		Func<BoundConfiguration, HttpMessageHandler> createHttpClientHandler,
+		bool handlerRecyclesItsConnections = false,
+		TimeSpan? evictedDisposalDelay = null
+	)
 	{
 		_createHttpClientHandler = createHttpClientHandler;
 		_handlerRecyclesItsConnections = handlerRecyclesItsConnections;
+		_evictedDisposalDelay = evictedDisposalDelay ?? TimeSpan.FromSeconds(30);
 		// case-sensitive because named options is.
 		_activeHandlers = new ConcurrentDictionary<HandlerKey, Lazy<ActiveHandlerTrackingEntry>>();
 		_entryFactory = (key, boundConfiguration) =>
@@ -159,6 +171,32 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 		Debug.Assert(removed, "Entry not found. We should always be able to remove the entry");
 		// ReSharper disable once RedundantNameQualifier
 		Debug.Assert(found is not null && object.ReferenceEquals(active, found.Value), "Different entry found. The entry should not have been replaced");
+
+		// A handler that recycles its own connections needs none of what follows: nobody has asked for it for the whole refresh interval, so it
+		// is disposed after a short grace period, which closes its idle connections now instead of whenever the garbage collector gets to it.
+		if (_handlerRecyclesItsConnections)
+		{
+			if (active.Handler.InnerHandler is { } inner)
+			{
+				_ = Task.Delay(_evictedDisposalDelay).ContinueWith(
+					static (_, handler) =>
+					{
+						try
+						{
+							((HttpMessageHandler)handler!).Dispose();
+						}
+						catch (Exception)
+						{
+							// ignored (ignored in HttpClientFactory too)
+						}
+					},
+					inner,
+					TaskScheduler.Default
+				);
+			}
+
+			return;
+		}
 
 		// At this point the handler is no longer 'active' and will not be handed out to any new clients.
 		// However we haven't dropped our strong reference to the handler, so we can't yet determine if
