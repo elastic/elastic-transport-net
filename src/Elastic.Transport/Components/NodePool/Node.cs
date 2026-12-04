@@ -148,6 +148,14 @@ public sealed class Node : IEquatable<Node>
 			return last.Uri;
 
 		var uri = new Uri(Uri, pathAndQuery);
+
+		// A Uri parses and fills its internals lazily on first use, which is not safe for two threads at once: one can see a half-filled Uri
+		// (a wrong AbsolutePath, or a NullReferenceException in the getter). This one is handed to every request to this path, so it is
+		// filled here, before it is published, and what is published (Volatile.Write) is whole.
+		_ = uri.AbsoluteUri;
+		_ = uri.PathAndQuery;
+		_ = uri.IdnHost;
+
 		Volatile.Write(ref _lastPathUri, new PathUri(pathAndQuery, uri));
 		return uri;
 	}
