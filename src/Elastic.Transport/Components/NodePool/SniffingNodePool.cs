@@ -62,7 +62,21 @@ public class SniffingNodePool : StaticNodePool
 	public override void Reseed(IEnumerable<Node> nodes)
 	{
 		if (!nodes.HasAny(out var nodesArray))
+		{
+			// A sniff that lists no nodes still found out how the cluster is: the nodes we have stay, and what we know is as fresh as the
+			// sniff. Without this the pool stays stale, and every later request sniffs again, forever.
+			try
+			{
+				_readerWriter.EnterWriteLock();
+				LastUpdate = DateTimeProvider.Now();
+			}
+			finally
+			{
+				_readerWriter.ExitWriteLock();
+			}
+
 			return;
+		}
 
 		try
 		{
