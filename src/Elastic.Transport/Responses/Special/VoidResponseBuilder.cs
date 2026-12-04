@@ -10,13 +10,17 @@ namespace Elastic.Transport;
 
 internal class VoidResponseBuilder : TypedResponseBuilder<VoidResponse>
 {
+	// A response carries the details of its own call, which the factory assigns after the builder returns: it cannot be one instance
+	// shared by every request. Only the empty body is shared.
+	private static VoidResponse Create() => new() { Body = VoidResponse.Default.Body };
+
 	protected override VoidResponse Build(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
 		string contentType,
 		long contentLength
-	) => VoidResponse.Default;
+	) => Create();
 
 	protected override Task<VoidResponse> BuildAsync(
 		ApiCallDetails apiCallDetails,
@@ -25,5 +29,5 @@ internal class VoidResponseBuilder : TypedResponseBuilder<VoidResponse>
 		string contentType,
 		long contentLength,
 		CancellationToken cancellationToken = default
-	) => Task.FromResult<VoidResponse>(VoidResponse.Default);
+	) => Task.FromResult(Create());
 }

@@ -13,7 +13,9 @@ public sealed class VoidResponse : TransportResponse<VoidResponse.VoidBody>
 	public VoidResponse() => Body = new VoidBody();
 
 	/// <summary>
-	/// A static <see cref="VoidResponse"/> instance that can be reused.
+	/// A static <see cref="VoidResponse"/> whose <see cref="VoidBody"/> is the one every void response shares. Do not hand the instance itself
+	/// out as the response of a call: a response holds the <see cref="TransportResponse.ApiCallDetails"/> of its own call, and one instance
+	/// shared by concurrent calls would show each of them another's.
 	/// </summary>
 	public static VoidResponse Default { get; } = new VoidResponse();
 
