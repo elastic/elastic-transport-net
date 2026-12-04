@@ -18,14 +18,14 @@ internal class BytesResponseBuilder : TypedResponseBuilder<BytesResponse>
 		long contentLength
 	) => BuildCoreAsync(false, apiCallDetails, boundConfiguration, responseStream).EnsureCompleted();
 
-	protected override Task<BytesResponse> BuildAsync(
+	protected override ValueTask<BytesResponse> BuildAsync(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
 		string contentType,
 		long contentLength,
 		CancellationToken cancellationToken = default
-	) => BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken).AsTask();
+	) => BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken);
 
 	private static async ValueTask<BytesResponse> BuildCoreAsync(
 		bool isAsync,

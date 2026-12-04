@@ -58,7 +58,7 @@ public class RequestInvokerTests
 			IReadOnlyDictionary<TcpState, int> tcpStats
 		) => CreateResponse<TResponse>();
 
-		public override Task<TResponse> CreateAsync<TResponse>(
+		public override ValueTask<TResponse> CreateAsync<TResponse>(
 			Endpoint endpoint,
 			BoundConfiguration boundConfiguration,
 			PostData postData,
@@ -74,7 +74,7 @@ public class RequestInvokerTests
 		)
 		{
 			var response = CreateResponse<TResponse>();
-			return Task.FromResult(response);
+			return new ValueTask<TResponse>(response);
 		}
 
 		private static TResponse CreateResponse<TResponse>() where TResponse : TransportResponse, new() =>

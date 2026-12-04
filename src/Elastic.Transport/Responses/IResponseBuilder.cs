@@ -49,7 +49,7 @@ public interface IResponseBuilder
 	/// <param name="contentLength">The length of the content, if available in the response headers.</param>
 	/// <param name="cancellationToken">An optional <see cref="CancellationToken"/> that can trigger cancellation.</param>
 	/// <returns>A potentiall null response of type <typeparamref name="TResponse"/>.</returns>
-	Task<TResponse?> BuildAsync<TResponse>(
+	ValueTask<TResponse?> BuildAsync<TResponse>(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,

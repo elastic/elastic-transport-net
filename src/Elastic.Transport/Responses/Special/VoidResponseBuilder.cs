@@ -22,12 +22,12 @@ internal class VoidResponseBuilder : TypedResponseBuilder<VoidResponse>
 		long contentLength
 	) => Create();
 
-	protected override Task<VoidResponse> BuildAsync(
+	protected override ValueTask<VoidResponse> BuildAsync(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
 		string contentType,
 		long contentLength,
 		CancellationToken cancellationToken = default
-	) => Task.FromResult(Create());
+	) => new ValueTask<VoidResponse>(Create());
 }

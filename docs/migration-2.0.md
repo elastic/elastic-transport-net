@@ -101,3 +101,7 @@ A `TransportConfigurationDescriptor` (or a subclass built on `TransportConfigura
 - `Get<int>` over a string that holds an integer parses it.
 
 `_arbitrary_key_` as the first segment now works on a `DynamicResponse` too.
+
+## Response builders return a ValueTask
+
+`ResponseFactory.CreateAsync`, `IResponseBuilder.BuildAsync` and the `BuildAsync` of `TypedResponseBuilder<TResponse>` return a `ValueTask<TResponse>` instead of a `Task<TResponse>`. Most response types are built without waiting for anything, and a `Task` for each of them was an allocation per request (about 220 B on a call through `HttpClient`). `await` works as before. A custom response builder or response factory changes its return type: `Task.FromResult(x)` becomes `new ValueTask<T>(x)`, and an `async Task<T>` method becomes `async ValueTask<T>`. A caller that needs a `Task` calls `.AsTask()`.

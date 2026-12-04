@@ -14,8 +14,8 @@ internal class PipeResponseBuilder : TypedResponseBuilder<PipeResponse>
 	protected override PipeResponse Build(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength) =>
 		new(responseStream, contentType);
 
-	protected override Task<PipeResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType,
+	protected override ValueTask<PipeResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType,
 		long contentLength, CancellationToken cancellationToken = default) =>
-			Task.FromResult(new PipeResponse(responseStream, contentType));
+			new ValueTask<PipeResponse>(new PipeResponse(responseStream, contentType));
 }
 #endif

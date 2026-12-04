@@ -1009,7 +1009,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 			return new TestResponse { Value = value };
 		}
 
-		protected override async Task<TestResponse> BuildAsync(
+		protected override async ValueTask<TestResponse> BuildAsync(
 			ApiCallDetails apiCallDetails,
 			BoundConfiguration boundConfiguration,
 			Stream responseStream,

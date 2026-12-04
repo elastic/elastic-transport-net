@@ -66,7 +66,7 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 		).EnsureCompleted();
 
 	/// <inheritdoc/>
-	public override Task<TResponse> CreateAsync<TResponse>(
+	public override ValueTask<TResponse> CreateAsync<TResponse>(
 		Endpoint endpoint,
 		BoundConfiguration boundConfiguration,
 		PostData? postData,
@@ -94,7 +94,7 @@ internal sealed class DefaultResponseFactory : ResponseFactory
 			threadPoolStats,
 			tcpStats,
 			cancellationToken
-		).AsTask();
+		);
 
 	private async ValueTask<TResponse> CreateCoreAsync<TResponse>(
 		bool isAsync,
