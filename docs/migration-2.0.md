@@ -90,3 +90,14 @@ Connections send TCP keep-alive probes after 5 minutes of silence, then every se
 ## A configuration is locked once a transport uses it
 
 A `TransportConfigurationDescriptor` (or a subclass built on `TransportConfigurationDescriptorBase<T>`) can no longer be changed after a transport is created from it. The descriptor methods throw an `InvalidOperationException`. Before, such a change was half applied: the transport had copied its own settings, while a request with its own configuration read the live values. Finish configuring before you create the transport, or create a copy with `new TransportConfigurationDescriptor(configuration)` and change that. Two transports can still share one configuration, and the `TransportConfiguration` record is unaffected: it was already immutable and copies with `with`.
+
+## A DynamicResponse reads a path as a JsonResponse does
+
+`DynamicResponse.Get<T>(path)` and `JsonResponse.Get<T>(path)` read the same path syntax over the same body, and now read the same value. A `DynamicResponse` used to differ in four places:
+
+- `_first_`, `_last_`, `[N]`, `[first()]` and `[last()]` are positions in an array. On an object they read nothing; they used to read that object's first, last or Nth value. A numeric segment on an object is a key of that name, so `Get<int>("0")` over `{"0": 1}` is `1`, and over `{"a": 1}` it is `0` (it used to be `1`).
+- A key on an array reads nothing. It used to project the key over the elements. Member access on a dynamic value (`response.Body.items.name`) still projects.
+- `Get<string>` over a number or a bool returns its JSON text (`"false"`, `"1.5"`). It used to return `null`.
+- `Get<int>` over a string that holds an integer parses it.
+
+`_arbitrary_key_` as the first segment now works on a `DynamicResponse` too.
