@@ -46,6 +46,8 @@ The generic type parameter on `Get<TResponse>`, `Post<TResponse>`, etc. controls
 | `JsonResponse`    | `JsonNode`          | System.Text.Json DOM with safe `Get<T>()` path traversal        |
 | `PipeResponse`    | `PipeReader`        | .NET 10+ only. Zero-copy streaming via `System.IO.Pipelines`    |
 
+Every response type, and the full path syntax of `JsonResponse`, is in the [response types docs](https://github.com/elastic/elastic-transport-net/blob/main/docs/response-types.md).
+
 ## JsonResponse
 
 `JsonResponse` deserializes JSON into a `System.Text.Json.Nodes.JsonNode` and exposes a `Get<T>()` method for safe, typed path traversal using dot-separated keys:
@@ -129,7 +131,7 @@ var transport = new DistributedTransport(settings);
 
 The transport models a request pipeline that handles node failover, sniffing, and pinging:
 
-The state diagrams for a request, a node and a node's health are in the [repository docs](https://github.com/elastic/elastic-transport-net/blob/main/docs/request-pipeline.md).
+The flows of a request (Ping, Sniff Cluster, Bad Response and the ways it ends) and the state diagram of a node's health are in the [repository docs](https://github.com/elastic/elastic-transport-net/blob/main/docs/request-pipeline.md).
 
 The pipeline introduces two special API calls:
 

@@ -60,9 +60,21 @@ The generic type parameter on `Get<TResponse>`, `Post<TResponse>`, etc. controls
 | `VoidResponse` | _(skipped)_ | Body is not read. Used for `HEAD` and fire-and-forget calls |
 | `PipeResponse` | `PipeReader` | .NET 10+ only. Zero-copy streaming via `System.IO.Pipelines` |
 
+`JsonResponse` is the quick way into a JSON response when there is no class to deserialize into: `Get<T>(path)` reads a value by a dot-separated path and returns the default of `T` when the path leads nowhere.
+
+```csharp
+var response = transport.Get<JsonResponse>("/my-index/_search?q=title:hello");
+
+int total = response.Get<int>("hits.total.value");
+string firstId = response.Get<string>("hits.hits.[0]._id");
+string lastTitle = response.Get<string>("hits.hits.[last()]._source.title");
+```
+
+It uses `System.Text.Json`'s own DOM and works with native AOT and trimming. `ElasticsearchJsonResponse` adds Elasticsearch error handling.
+
 Products and custom clients can register additional response types by implementing `TypedResponseBuilder<TResponse>`.
 
-See [docs/pipe-streaming.md](docs/pipe-streaming.md) for detailed `PipeResponse` and `PostData.Pipe*` documentation.
+See [docs/response-types.md](docs/response-types.md) for every response type and the full path syntax, and [docs/pipe-streaming.md](docs/pipe-streaming.md) for `PipeResponse` and `PostData.Pipe*`.
 
 
 ### Components
@@ -71,7 +83,7 @@ See [docs/pipe-streaming.md](docs/pipe-streaming.md) for detailed `PipeResponse`
 
 The `HttpTransport` implementation that this library ships models a request pipeline that can deal with a large variety of topologies:
 
-See [docs/request-pipeline.md](docs/request-pipeline.md) for the request, node and node-health state diagrams.
+See [docs/request-pipeline.md](docs/request-pipeline.md) for how a request flows (Ping, Sniff Cluster, Bad Response and the ways it ends) and the node-health state diagram.
 
 Whilst complex, every effort is made to only walk paths if we are certain they provide value.
 
