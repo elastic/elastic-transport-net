@@ -66,7 +66,9 @@ public sealed class Node : IEquatable<Node>
 	/// <summary> The base endpoint where the node can be reached </summary>
 	public Uri Uri { get; }
 
-	internal NodeHealth Health => Volatile.Read(ref _health) switch
+	internal NodeHealth Health => HealthOf(Volatile.Read(ref _health));
+
+	private static NodeHealth HealthOf(object? state) => state switch
 	{
 		NodeUntested s => s,
 		NodeAlive s => s,
@@ -113,7 +115,9 @@ public sealed class Node : IEquatable<Node>
 		while (true)
 		{
 			var seen = Volatile.Read(ref _health);
-			var updated = next(Health, arg).Value!;
+			// computed from the state the compare-exchange checks against: the cases are shared instances, so computing from a second read
+			// could apply a transition to a state that was swapped and swapped back in between
+			var updated = next(HealthOf(seen), arg).Value!;
 			if (ReferenceEquals(Interlocked.CompareExchange(ref _health, updated, seen), seen))
 				return;
 		}
