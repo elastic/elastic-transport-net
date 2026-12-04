@@ -30,14 +30,21 @@ public class FailedStaleSniffTests
 			return failing;
 		}
 
-		public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new() =>
-			Pick(endpoint).Request<TResponse>(endpoint, boundConfiguration, postData);
+		public TResponse Request<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData
+		) where TResponse : TransportResponse, new() => Pick(endpoint).Request<TResponse>(endpoint, boundConfiguration, postData);
 
-		public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-			where TResponse : TransportResponse, new() =>
-			Pick(endpoint).RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
+		public Task<TResponse> RequestAsync<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData,
+			CancellationToken cancellationToken
+		) where TResponse : TransportResponse, new() => Pick(endpoint).RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
 
-		public void Dispose() { }
+		public void Dispose()
+		{ }
 	}
 
 	private static DistributedTransport Transport() => Transport(out _);
@@ -46,14 +53,12 @@ public class FailedStaleSniffTests
 	{
 		var pool = new SniffingNodePool([new Uri("http://127.0.0.1:9200"), new Uri("http://127.0.0.1:9201")], randomize: false);
 		invoker = new SniffsFail(new InMemoryRequestInvoker(), new InMemoryRequestInvoker(null, statusCode: 503));
-		var config = new TransportConfiguration(pool, invoker,
-			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)))
-		{
-			SniffsOnStartup = false,
-			SniffsOnConnectionFault = false,
-			SniffInformationLifeSpan = TimeSpan.FromMilliseconds(1),
-			DisablePings = true,
-		};
+		var config = new TransportConfiguration(
+			pool,
+			invoker,
+			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
+		)
+		{ SniffsOnStartup = false, SniffsOnConnectionFault = false, SniffInformationLifeSpan = TimeSpan.FromMilliseconds(1), DisablePings = true, };
 		return new DistributedTransport(config);
 	}
 

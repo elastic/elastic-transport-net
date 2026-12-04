@@ -32,11 +32,13 @@ public class HandlerKeyTests
 	public void DifferentRequestTimeoutsShareOneConnectionPool()
 	{
 		var settings = new TransportConfiguration(Node);
-		var created = HandlersCreatedFor(settings,
+		var created = HandlersCreatedFor(
+			settings,
 			new RequestConfiguration { RequestTimeout = TimeSpan.FromSeconds(1) },
 			new RequestConfiguration { RequestTimeout = TimeSpan.FromSeconds(2) },
 			new RequestConfiguration { RequestTimeout = TimeSpan.FromSeconds(3) },
-			null);
+			null
+		);
 
 		_ = created.Should().Be(1, "the handler never reads the request timeout; it is set on the HttpClient");
 	}

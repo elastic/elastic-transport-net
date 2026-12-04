@@ -10,11 +10,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -28,53 +28,38 @@ public class DisableSniffPingPerRequest
 	public async Task DisableSniff()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.SucceedAlways())
-			.Sniff(c=>c.SucceedAlways())
-			.Ping(c=>c.SucceedAlways())
-			.SniffingNodePool()
-			.Settings(s => s.SniffOnStartup())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.SucceedAlways())
+				.Sniff(c => c.SucceedAlways())
+				.Ping(c => c.SucceedAlways())
+				.SniffingNodePool()
+				.Settings(s => s.SniffOnStartup())
 		);
 
 		audit = await audit.TraceCalls(
-			new ClientCall(r => r.DisableSniffing())
-			{
-				{ PingSuccess, 9200 },
-				{ HealthyResponse, 9200 }
-			},
-			new ClientCall()
-			{
-				{ SniffOnStartup },
-				{ SniffSuccess, 9200 },
-				{ PingSuccess, 9200 },
-				{ HealthyResponse, 9200 }
-			},
-			new ClientCall()
-			{
-				{ PingSuccess, 9201 },
-				{ HealthyResponse, 9201 }
-			}
+			new ClientCall(r => r.DisableSniffing()) { { PingSuccess, 9200 }, { HealthyResponse, 9200 } },
+			new ClientCall() { { SniffOnStartup }, { SniffSuccess, 9200 }, { PingSuccess, 9200 }, { HealthyResponse, 9200 } },
+			new ClientCall() { { PingSuccess, 9201 }, { HealthyResponse, 9201 } }
 		);
 	}
 
 	[Test]
 	public async Task DisablePing()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.SucceedAlways())
-			.Sniff(c=>c.SucceedAlways())
-			.SniffingNodePool()
-			.Settings(s => s.SniffOnStartup())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.SucceedAlways())
+				.Sniff(c => c.SucceedAlways())
+				.SniffingNodePool()
+				.Settings(s => s.SniffOnStartup())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall(r => r.DisablePing())
-			{
-				{ SniffOnStartup },
-				{ SniffSuccess, 9200 },
-				{ HealthyResponse, 9200 }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall(r => r.DisablePing()) { { SniffOnStartup }, { SniffSuccess, 9200 }, { HealthyResponse, 9200 } });
 	}
 
 	// Request override DisablePing() ignored: audit trail shows PingFailure on 9200, 9201, 9202, ...
@@ -82,17 +67,10 @@ public class DisableSniffPingPerRequest
 	[Test]
 	public async Task DisableSniffAndPing()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.SucceedAlways())
-			.SniffingNodePool()
-			.Settings(s => s.SniffOnStartup())
+		var audit = new Auditor(
+			() => Virtual.Elasticsearch.Bootstrap(10).ClientCalls(r => r.SucceedAlways()).SniffingNodePool().Settings(s => s.SniffOnStartup())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall(r=>r.DisableSniffing().DisablePing())
-			{
-				{ HealthyResponse, 9200 }
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall(r => r.DisableSniffing().DisablePing()) { { HealthyResponse, 9200 } });
 	}
 }

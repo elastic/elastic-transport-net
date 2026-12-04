@@ -26,8 +26,7 @@ public class ArgumentCheckTests
 	private static readonly ITransportConfiguration Configuration = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")));
 #pragma warning restore TUnit0023
 
-	private static void Rejects(Action action, string parameter) =>
-		action.Should().Throw<ArgumentNullException>().WithParameterName(parameter);
+	private static void Rejects(Action action, string parameter) => action.Should().Throw<ArgumentNullException>().WithParameterName(parameter);
 
 	[Test]
 	public void RequestConfigurationRejectsANullConfig() => Rejects(() => _ = new RequestConfiguration(null!), "config");
@@ -36,8 +35,7 @@ public class ArgumentCheckTests
 	public void RequestConfigurationDescriptorRejectsANullConfig() => Rejects(() => _ = new RequestConfigurationDescriptor(null!), "config");
 
 	[Test]
-	public void TransportConfigurationRejectsANullConfig() =>
-		Rejects(() => _ = new TransportConfiguration((ITransportConfiguration)null!), "config");
+	public void TransportConfigurationRejectsANullConfig() => Rejects(() => _ = new TransportConfiguration((ITransportConfiguration)null!), "config");
 
 	[Test]
 	public void TransportConfigurationDescriptorRejectsANullConfig() =>
@@ -55,19 +53,33 @@ public class ArgumentCheckTests
 	[Test]
 	public void UrlFormatterRejectsAnEmptyValueForAFormat() =>
 		new Action(() => new UrlFormatter(Configuration).Format("x", string.Empty, null))
-			.Should().Throw<ArgumentException>().Which.Message.Should().Contain("is null or empty");
+			.Should()
+			.Throw<ArgumentException>()
+			.Which
+			.Message
+			.Should()
+			.Contain("is null or empty");
 
 	[Test]
 	public void StreamHandlerRejectsANullSyncWriterWithItsMessage() =>
 		new Action(() => PostData.StreamHandler(0, null!, (_, _, _) => Task.CompletedTask))
-			.Should().Throw<ArgumentNullException>()
+			.Should()
+			.Throw<ArgumentNullException>()
 			.WithParameterName("syncWriter")
 			.Where(e => e.Message.Contains("PostData.StreamHandler needs to handle both synchronous and async paths"));
 
 	[Test]
 	public void StreamHandlerRejectsANullAsyncWriterWithItsMessage() =>
-		new Action(() => PostData.StreamHandler(0, (_, _) => { }, null!))
-			.Should().Throw<ArgumentNullException>()
+		new Action(
+			() => PostData.StreamHandler(
+				0,
+				(_, _) =>
+				{ },
+				null!
+			)
+		)
+			.Should()
+			.Throw<ArgumentNullException>()
 			.WithParameterName("asyncWriter")
 			.Where(e => e.Message.Contains("PostData.StreamHandler needs to handle both synchronous and async paths"));
 
@@ -106,25 +118,38 @@ public class ArgumentCheckTests
 	[Test]
 	public void ADoubleActionObserverRejectsANullStartOrEndAction()
 	{
-		Rejects(() => _ = new DoubleObserver(null!, _ => { }), "onNextStart");
-		Rejects(() => _ = new DoubleObserver(_ => { }, null!), "onNextEnd");
+		Rejects(
+			() => _ = new DoubleObserver(null!, _ =>
+			{ }),
+			"onNextStart"
+		);
+		Rejects(
+			() => _ = new DoubleObserver(
+				_ =>
+				{ },
+				null!
+			),
+			"onNextEnd"
+		);
 	}
 
 	[Test]
 	public void AStaticNodePoolRejectsAnEmptyListOfNodes() =>
 		new Action(() => _ = new StaticNodePool(new List<Node>()))
-			.Should().Throw<ArgumentException>()
+			.Should()
+			.Throw<ArgumentException>()
 			.WithParameterName("nodes")
 			.Where(e => e.Message.Contains("Argument can not be an empty collection"));
 
 	// Not the parameter's own name: ToList() throws before the check that names it, with the name LINQ gives it.
 	// It is kept as it is; saying "nodes" would be a change to what is reported, not a refactor.
 	[Test]
-	public void AStaticNodePoolReportsANullListOfNodesAsSource() =>
-		Rejects(() => _ = new StaticNodePool((IEnumerable<Node>)null!), "source");
+	public void AStaticNodePoolReportsANullListOfNodesAsSource() => Rejects(() => _ = new StaticNodePool((IEnumerable<Node>)null!), "source");
 
 	private sealed class SingleObserver(Action<KeyValuePair<string, int>> onNext) : TypedDiagnosticObserver<int>(onNext);
 
-	private sealed class DoubleObserver(Action<KeyValuePair<string, int>> start, Action<KeyValuePair<string, int>> end)
-		: TypedDiagnosticObserver<int, int>(start, end);
+	private sealed class DoubleObserver(Action<KeyValuePair<string, int>> start, Action<KeyValuePair<string, int>> end) : TypedDiagnosticObserver<int, int>(
+		start,
+		end
+	);
 }

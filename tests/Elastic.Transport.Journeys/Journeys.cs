@@ -37,12 +37,15 @@ public class InMemoryJourneys
 	public Task RealFilesRunInMemory(SnapshotFile file)
 	{
 		using var client = new HttpClient(new TransportHttpHandler(Scenarios.For("real-files")), disposeHandler: true) { BaseAddress = BaseAddress };
-		return HttpFileTest.RunAsync(file, new HttpFileSnapshotOptions
-		{
-			Client = client,
-			Transcript = TranscriptMode.Off,
-			Variables = new Dictionary<string, string> { ["index"] = RealJourneys.NewIndexName() }
-		});
+		return HttpFileTest.RunAsync(
+			file,
+			new HttpFileSnapshotOptions
+			{
+				Client = client,
+				Transcript = TranscriptMode.Off,
+				Variables = new Dictionary<string, string> { ["index"] = RealJourneys.NewIndexName() }
+			}
+		);
 	}
 }
 
@@ -73,17 +76,22 @@ public class RealJourneys
 			Skip.Test($"Set the user secrets ServerlessUrl and ApiKey for the id {SecretsId} (mise run journeys:secrets)");
 
 		var endpoint = new Uri(url!);
-		var transport = new DistributedTransport(new TransportConfiguration(endpoint, new ApiKey(key!), Products.Elasticsearch.ElasticsearchProductRegistration.Default));
+		var transport = new DistributedTransport(
+			new TransportConfiguration(endpoint, new ApiKey(key!), Products.Elasticsearch.ElasticsearchProductRegistration.Default)
+		);
 		var index = NewIndexName();
 		using var client = new HttpClient(new TransportHttpHandler(transport), disposeHandler: true) { BaseAddress = endpoint };
 		try
 		{
-			await HttpFileTest.RunAsync(file, new HttpFileSnapshotOptions
-			{
-				Client = client,
-				Transcript = TranscriptMode.Off,
-				Variables = new Dictionary<string, string> { ["index"] = index }
-			});
+			await HttpFileTest.RunAsync(
+				file,
+				new HttpFileSnapshotOptions
+				{
+					Client = client,
+					Transcript = TranscriptMode.Off,
+					Variables = new Dictionary<string, string> { ["index"] = index }
+				}
+			);
 		}
 		finally
 		{

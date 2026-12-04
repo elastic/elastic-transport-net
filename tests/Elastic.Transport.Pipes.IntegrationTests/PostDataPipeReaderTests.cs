@@ -41,10 +41,7 @@ public class PostDataPipeReaderTests
 
 		// Act - Use PostData.PipeReader to forward the data
 		var postData = PostData.PipeReader(pipe.Reader);
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -74,10 +71,7 @@ public class PostDataPipeReaderTests
 
 		// Act
 		var postData = PostData.PipeReader(pipe.Reader);
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -98,10 +92,7 @@ public class PostDataPipeReaderTests
 
 		// Act
 		var postData = PostData.PipeReader(pipe.Reader);
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/test-index/_doc",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/test-index/_doc", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -117,13 +108,7 @@ public class PostDataPipeReaderTests
 	{
 		// Arrange - Write data in chunks (simulating streaming request)
 		var pipe = new Pipe();
-		var parts = new[]
-		{
-			"{\"title\":\"Chunked",
-			" Document\",",
-			"\"content\":\"Assembled",
-			" from chunks\"}"
-		};
+		var parts = new[] { "{\"title\":\"Chunked", " Document\",", "\"content\":\"Assembled", " from chunks\"}" };
 
 		// Write in chunks
 		foreach (var part in parts)
@@ -135,10 +120,7 @@ public class PostDataPipeReaderTests
 
 		// Act
 		var postData = PostData.PipeReader(pipe.Reader);
-		var response = await _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -158,18 +140,12 @@ public class PostDataPipeReaderTests
 		await pipe.Writer.WriteAsync(jsonBytes);
 		await pipe.Writer.CompleteAsync();
 
-		var config = new TransportConfiguration(_server.Uri)
-		{
-			DisableDirectStreaming = true
-		};
+		var config = new TransportConfiguration(_server.Uri) { DisableDirectStreaming = true };
 		var transport = new DistributedTransport(config);
 
 		// Act
 		var postData = PostData.PipeReader(pipe.Reader);
-		var response = await transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var response = await transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -199,10 +175,7 @@ public class PostDataPipeReaderTests
 		var postData = PostData.PipeReader(pipe.Reader);
 
 		// Start the transport request - it will begin reading from the pipe
-		var transportTask = _transport.RequestAsync<StringResponse>(
-			HttpMethod.POST,
-			"/echo",
-			postData);
+		var transportTask = _transport.RequestAsync<StringResponse>(HttpMethod.POST, "/echo", postData);
 
 		// Write data in chunks concurrently with the transport reading
 		// This simulates data arriving from a client over time

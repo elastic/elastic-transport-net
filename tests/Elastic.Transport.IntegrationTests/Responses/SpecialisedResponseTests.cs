@@ -8,9 +8,9 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.Tests.SharedComponents;
-using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Elastic.Transport.IntegrationTests.Responses;
@@ -23,7 +23,8 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	private static readonly byte[] EmptyJsonBytes = [(byte)'{', (byte)'}'];
 
 	// language=json
-	private const string LargeJson = """
+	private const string LargeJson =
+		"""
 		[
 		  {
 		    "_id": "672b13c7666cae7721b7f5c8",
@@ -123,16 +124,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<VoidResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<VoidResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -154,17 +155,17 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 		var transport = new DistributedTransport(config);
 
 		var json = /*lang=json,strict*/ "{\"propertyOne\":\"value1\",\"propertyTwo\":100}";
 		var payload = new Payload { ResponseString = json, StatusCode = 200 };
 
-		var response = await transport.PostAsync<DynamicResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<DynamicResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -190,18 +191,20 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 		var transport = new DistributedTransport(config);
 
 		var stringValue = "this is a string";
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain", IsChunked = true };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.RequestAsync<DynamicResponse>(
+			new EndpointPath(HttpMethod.POST, Path),
+			PostData.Serializable(payload),
+			default,
+			requestConfig,
+			TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response, stringValue);
 
@@ -237,7 +240,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var json = /*lang=json,strict*/ "{\"propertyOne\":\"value1\",\"propertyTwo\":100}";
 		var payload = new Payload { ResponseString = json, StatusCode = 200 };
 
-		var response = await transport.PostAsync<DynamicResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<DynamicResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -263,18 +270,20 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 		var transport = new DistributedTransport(config);
 
 		var stringValue = "this is a string";
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain" };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.RequestAsync<DynamicResponse>(
+			new EndpointPath(HttpMethod.POST, Path),
+			PostData.Serializable(payload),
+			default,
+			requestConfig,
+			TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response, stringValue);
 
@@ -311,7 +320,13 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain" };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.RequestAsync<DynamicResponse>(
+			new EndpointPath(HttpMethod.POST, Path),
+			PostData.Serializable(payload),
+			default,
+			requestConfig,
+			TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -336,16 +351,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<BytesResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<BytesResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -380,7 +395,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<BytesResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<BytesResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -404,16 +423,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
 
-		var response = await transport.PostAsync<StreamResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<StreamResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		await ValidateAsync(memoryStreamFactory, response);
 
@@ -448,7 +467,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
-		var response = await transport.PostAsync<StreamResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<StreamResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		await ValidateAsync(memoryStreamFactory, response);
 
@@ -480,16 +503,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = EmptyJson, StatusCode = 200 };
-		var response = await transport.PostAsync<StringResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<StringResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -518,16 +541,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = LargeJson, StatusCode = 200 };
-		var response = await transport.PostAsync<StringResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<StringResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -566,7 +589,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = " " };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -594,16 +621,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory };
 
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = " " };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -631,16 +658,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
-		var config = new TransportConfiguration(nodePool)
-		{
-			EnableHttpCompression = false,
-			MemoryStreamFactory = memoryStreamFactory,
-		};
+		var config = new TransportConfiguration(nodePool) { EnableHttpCompression = false, MemoryStreamFactory = memoryStreamFactory, };
 
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = "", StatusCode = 204 };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -678,7 +705,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = "", StatusCode = 204 };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -721,7 +752,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -762,7 +797,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -802,15 +841,19 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
 
-		_ = await transport.Invoking(async t => await t.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig))
+		_ = await transport
+			.Invoking(
+				async t => await t.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig)
+			)
 			.Should()
-				.ThrowAsync<UnexpectedTransportException>("when there is no custom builder, it falls through to the default builder using STJ.")
-				.WithInnerException<UnexpectedTransportException, JsonException>();
+			.ThrowAsync<UnexpectedTransportException>("when there is no custom builder, it falls through to the default builder using STJ.")
+			.WithInnerException<UnexpectedTransportException, JsonException>();
 
-		_ = transport.Invoking(t => t.Request<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig))
+		_ = transport
+			.Invoking(t => t.Request<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig))
 			.Should()
-				.Throw<UnexpectedTransportException>("when there is no custom builder, it falls through to the default builder using STJ.")
-				.WithInnerException<JsonException>();
+			.Throw<UnexpectedTransportException>("when there is no custom builder, it falls through to the default builder using STJ.")
+			.WithInnerException<JsonException>();
 	}
 
 	[Test]
@@ -830,7 +873,11 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var transport = new DistributedTransport(config);
 
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain", IsChunked = true };
-		var response = await transport.PostAsync<TestResponse>(Path, PostData.Serializable(payload), cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.PostAsync<TestResponse>(
+			Path,
+			PostData.Serializable(payload),
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 		Validate(memoryStreamFactory, response);
 
@@ -871,7 +918,13 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.RequestAsync<TestResponse>(
+			new EndpointPath(HttpMethod.POST, Path),
+			PostData.Serializable(payload),
+			default,
+			requestConfig,
+			TestContext.Current!.Execution.CancellationToken
+		);
 
 		_ = memoryStreamFactory.Created.Count.Should().Be(3);
 		foreach (var memoryStream in memoryStreamFactory.Created)
@@ -915,7 +968,13 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
 		var payload = new Payload { ResponseString = expectedString, ContentType = "text/plain" };
-		var response = await transport.RequestAsync<TestResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig, TestContext.Current!.Execution.CancellationToken);
+		var response = await transport.RequestAsync<TestResponse>(
+			new EndpointPath(HttpMethod.POST, Path),
+			PostData.Serializable(payload),
+			default,
+			requestConfig,
+			TestContext.Current!.Execution.CancellationToken
+		);
 
 		_ = memoryStreamFactory.Created.Count.Should().Be(1);
 		_ = response.ApiCallDetails.ResponseBodyInBytes.Should().BeNull();
@@ -937,15 +996,27 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 
 	private sealed class TestResponseBuilder : TypedResponseBuilder<TestResponse>
 	{
-		protected override TestResponse Build(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength)
+		protected override TestResponse Build(
+			ApiCallDetails apiCallDetails,
+			BoundConfiguration boundConfiguration,
+			Stream responseStream,
+			string contentType,
+			long contentLength
+		)
 		{
 			var sr = new StreamReader(responseStream);
 			var value = sr.ReadToEnd();
 			return new TestResponse { Value = value };
 		}
 
-		protected override async Task<TestResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream,
-			string contentType, long contentLength, CancellationToken cancellationToken = default)
+		protected override async Task<TestResponse> BuildAsync(
+			ApiCallDetails apiCallDetails,
+			BoundConfiguration boundConfiguration,
+			Stream responseStream,
+			string contentType,
+			long contentLength,
+			CancellationToken cancellationToken = default
+		)
 		{
 			var sr = new StreamReader(responseStream);
 			var value = await sr.ReadToEndAsync(cancellationToken);

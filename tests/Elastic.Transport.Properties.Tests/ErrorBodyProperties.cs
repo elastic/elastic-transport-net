@@ -18,7 +18,20 @@ namespace Elastic.Transport.Properties.Tests;
 /// </summary>
 public class ErrorBodyProperties
 {
-	private static readonly string[] Keys = ["error", "status", "type", "reason", "caused_by", "root_cause", "stack_trace", "header", "suppressed", "x", "additional"];
+	private static readonly string[] Keys =
+	[
+		"error",
+		"status",
+		"type",
+		"reason",
+		"caused_by",
+		"root_cause",
+		"stack_trace",
+		"header",
+		"suppressed",
+		"x",
+		"additional"
+	];
 
 	private static readonly Gen<string> Scalar = Gen.OneOf(
 		Gen.Const("null"),
@@ -31,34 +44,39 @@ public class ErrorBodyProperties
 
 	// JSON text, not a node tree: a tree cannot hold the same key twice, and a server can send it.
 	private static Gen<string> Value(int depth) =>
-		depth == 0
-			? Scalar
-			: Gen.Frequency(
-				(4, Scalar),
-				(2, Value(depth - 1).Array[0, 3].Select(v => "[" + string.Join(",", v) + "]")),
-				(4, Object(depth - 1)));
+		depth == 0 ? Scalar : Gen.Frequency((4, Scalar), (2, Value(depth - 1).Array[0, 3].Select(v => "[" + string.Join(",", v) + "]")), (4, Object(depth - 1)));
 
 	private static Gen<string> Object(int depth) =>
-		Gen.Select(Gen.Int[0, Keys.Length - 1].Select(i => Keys[i]), Value(depth)).Array[0, 5].Select(pairs => "{" + string.Join(",", pairs.Select(p => $"\"{p.Item1}\":{p.Item2}")) + "}");
+		Gen
+			.Select(Gen.Int[0, Keys.Length - 1].Select(i => Keys[i]), Value(depth))
+			.Array[0, 5]
+			.Select(pairs => "{" + string.Join(",", pairs.Select(p => $"\"{p.Item1}\":{p.Item2}")) + "}");
 
 	private static readonly Gen<string> Body = Gen.Frequency(
 		(6, Object(3)),
 		(1, Value(2)),
 		(1, Gen.Char.AlphaNumeric.Array[0, 20].Select(c => new string(c))), // not JSON at all
-		(1, Gen.Const("")));
+		(1, Gen.Const(""))
+	);
 
 	[Test]
 	public void ReadingAnErrorBodyNeverThrowsWhateverItHolds()
 	{
-		using var config = new TransportConfiguration(new Uri("http://localhost:9200"), new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)));
+		using var config = new TransportConfiguration(
+			new Uri("http://localhost:9200"),
+			new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
+		);
 		var bound = new BoundConfiguration(config);
 		var registration = new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration));
 
-		Body.Sample(body =>
-		{
-			using var stream = new MemoryStream(Encoding.UTF8.GetBytes(body));
-			var read = () => registration.TryExtractError(bound, stream);
-			_ = read.Should().NotThrow($"the body was: {body}");
-		}, iter: 20_000);
+		Body.Sample(
+			body =>
+			{
+				using var stream = new MemoryStream(Encoding.UTF8.GetBytes(body));
+				var read = () => registration.TryExtractError(bound, stream);
+				_ = read.Should().NotThrow($"the body was: {body}");
+			},
+			iter: 20_000
+		);
 	}
 }

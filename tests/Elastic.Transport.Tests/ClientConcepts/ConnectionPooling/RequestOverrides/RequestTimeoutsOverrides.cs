@@ -8,11 +8,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -25,20 +25,18 @@ public class RequestTimeoutsOverrides
 	public async Task RespectsRequestTimeoutOverride()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(10)))
-			.ClientCalls(r => r.OnPort(9209).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(20)))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways().Takes(TimeSpan.FromSeconds(10)))
+				.ClientCalls(r => r.OnPort(9209).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing().RequestTimeout(TimeSpan.FromSeconds(20)))
 		);
 
 		audit = await audit.TraceCalls(
-			new ClientCall {
-				{ BadRequest, 9200 },
-				{ BadRequest, 9201 },
-				{ MaxTimeoutReached }
-			},
-
+			new ClientCall { { BadRequest, 9200 }, { BadRequest, 9201 }, { MaxTimeoutReached } },
 			new ClientCall(r => r.RequestTimeout(TimeSpan.FromSeconds(80)))
 			{
 				{ BadRequest, 9203 },
@@ -57,20 +55,18 @@ public class RequestTimeoutsOverrides
 	public async Task RespectsConnectTimeoutOverride()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(p => p.SucceedAlways().Takes(TimeSpan.FromSeconds(20)))
-			.ClientCalls(r => r.SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.RequestTimeout(TimeSpan.FromSeconds(10)).PingTimeout(TimeSpan.FromSeconds(10)))
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Ping(p => p.SucceedAlways().Takes(TimeSpan.FromSeconds(20)))
+				.ClientCalls(r => r.SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.RequestTimeout(TimeSpan.FromSeconds(10)).PingTimeout(TimeSpan.FromSeconds(10)))
 		);
 
 		audit = await audit.TraceCalls(
-
-			new ClientCall {
-				{ PingFailure, 9200 },
-				{ MaxTimeoutReached }
-			},
-
+			new ClientCall { { PingFailure, 9200 }, { MaxTimeoutReached } },
 			new ClientCall(r => r.PingTimeout(TimeSpan.FromSeconds(2)))
 			{
 				{ PingFailure, 9202 },

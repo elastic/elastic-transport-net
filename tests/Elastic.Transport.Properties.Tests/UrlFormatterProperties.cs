@@ -34,26 +34,40 @@ public class UrlFormatterProperties
 	/// <summary>The time written is the time given: parsing the string back gives the same number of milliseconds.</summary>
 	[Test]
 	public void ATimeSpanRoundTripsThroughItsTimeUnit() =>
-		Gen.Long[0, 40L * 86_400_000].Sample(ms =>
-		{
-			var written = UrlFormatter.CreateString(TimeSpan.FromMilliseconds(ms), Config);
-			_ = ParseMilliseconds(written).Should().Be(ms, $"'{written}' is how {ms} ms was written");
-		}, iter: 20_000);
+		Gen.Long[0, 40L * 86_400_000].Sample(
+			ms =>
+			{
+				var written = UrlFormatter.CreateString(TimeSpan.FromMilliseconds(ms), Config);
+				_ = ParseMilliseconds(written).Should().Be(ms, $"'{written}' is how {ms} ms was written");
+			},
+			iter: 20_000
+		);
 
 	/// <summary>Every unit it picks is one Elasticsearch has: there is no week.</summary>
 	[Test]
 	public void OnlyElasticsearchTimeUnitsAreWritten() =>
-		Gen.Long[0, 400L * 86_400_000].Sample(ms =>
-			_ = UrlFormatter.CreateString(TimeSpan.FromMilliseconds(ms), Config).Should().MatchRegex("^[0-9]+(ms|s|m|h|d)$"), iter: 20_000);
+		Gen.Long[0, 400L * 86_400_000].Sample(
+			ms => _ = UrlFormatter.CreateString(TimeSpan.FromMilliseconds(ms), Config).Should().MatchRegex("^[0-9]+(ms|s|m|h|d)$"),
+			iter: 20_000
+		);
 
 	/// <summary>A collection is its elements joined with commas, whatever the elements are, including empty ones.</summary>
 	[Test]
 	public void ACollectionIsItsElementsJoinedWithCommas() =>
-		Gen.Char.AlphaNumeric.Array[0, 4].Select(c => new string(c)).List[0, 6].Sample(items =>
-		{
-			var expected = string.Join(",", items);
-						_ = UrlFormatter.CreateString(items.ToArray(), Config).Should().Be(expected, "an array");
-			_ = UrlFormatter.CreateString(items, Config).Should().Be(expected, "a list");
-			_ = UrlFormatter.CreateString(items.Select(x => x), Config).Should().Be(expected, "an enumerable");
-		}, iter: 5_000);
+		Gen
+			.Char
+			.AlphaNumeric
+			.Array[0, 4]
+			.Select(c => new string(c))
+			.List[0, 6]
+			.Sample(
+				items =>
+				{
+					var expected = string.Join(",", items);
+					_ = UrlFormatter.CreateString(items.ToArray(), Config).Should().Be(expected, "an array");
+					_ = UrlFormatter.CreateString(items, Config).Should().Be(expected, "a list");
+					_ = UrlFormatter.CreateString(items.Select(x => x), Config).Should().Be(expected, "an enumerable");
+				},
+				iter: 5_000
+			);
 }

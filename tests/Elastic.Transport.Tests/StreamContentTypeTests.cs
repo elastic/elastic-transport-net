@@ -20,8 +20,12 @@ public class StreamContentTypeTests
 	private static readonly byte[] Body = Encoding.UTF8.GetBytes("data: hello\n\n");
 
 	private static DistributedTransport TransportReturning(string contentType, int statusCode = 200) =>
-		new(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")),
-			new InMemoryRequestInvoker(Body, statusCode, contentType: contentType)));
+		new(
+			new TransportConfiguration(
+				new SingleNodePool(new Uri("http://localhost:9200")),
+				new InMemoryRequestInvoker(Body, statusCode, contentType: contentType)
+			)
+		);
 
 	private static readonly EndpointPath Path = new(HttpMethod.POST, "/converse/async");
 
@@ -31,7 +35,10 @@ public class StreamContentTypeTests
 		var transport = TransportReturning("application/octet-stream");
 		var accept = new RequestConfiguration { Accept = "text/event-stream" };
 
-		var thrown = (await FluentActions.Awaiting(() => transport.RequestAsync<StreamResponse>(Path, null, null, accept)).Should().ThrowAsync<TransportException>()).Which;
+		var thrown = (await FluentActions
+			.Awaiting(() => transport.RequestAsync<StreamResponse>(Path, null, null, accept))
+			.Should()
+			.ThrowAsync<TransportException>()).Which;
 
 		var message = thrown.ToString();
 		_ = message.Should().Contain("text/event-stream").And.Contain("application/octet-stream");

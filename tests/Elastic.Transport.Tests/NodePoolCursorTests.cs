@@ -20,7 +20,10 @@ public class NodePoolCursorTests
 	private static StickyNodePool StickyNearTheEnd(Uri[] uris)
 	{
 		var pool = new StickyNodePool(uris);
-		typeof(StaticNodePool).GetField("_globalCursor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(pool, int.MaxValue - 2);
+		typeof(StaticNodePool).GetField("_globalCursor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(
+			pool,
+			int.MaxValue - 2
+		);
 		return pool;
 	}
 

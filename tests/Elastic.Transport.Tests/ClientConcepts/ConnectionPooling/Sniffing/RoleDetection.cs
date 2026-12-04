@@ -10,12 +10,12 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.Products.Elasticsearch;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -27,13 +27,14 @@ public class RoleDetection
 	[Test]
 	public async Task DetectsMasterNodes()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.Fails(Always))
-			.Sniff(s => s.OnPort(9202)
-				.Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8).MasterEligible(9200, 9201, 9202))
-			)
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.Fails(Always))
+				.Sniff(s => s.OnPort(9202).Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8).MasterEligible(9200, 9201, 9202)))
+				.SniffingNodePool()
+				.AllDefaults()
 		)
 		{
 			AssertPoolBeforeStartup = (pool) =>
@@ -56,13 +57,14 @@ public class RoleDetection
 	[Test]
 	public async Task DetectsDataNodes()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.Fails(Always))
-			.Sniff(s => s.OnPort(9202)
-				.Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8).StoresNoData(9200, 9201, 9202))
-			)
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.Fails(Always))
+				.Sniff(s => s.OnPort(9202).Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8).StoresNoData(9200, 9201, 9202)))
+				.SniffingNodePool()
+				.AllDefaults()
 		)
 		{
 			AssertPoolBeforeStartup = (pool) =>
@@ -71,7 +73,6 @@ public class RoleDetection
 				pool.Nodes.Should().HaveCount(10);
 				pool.Nodes.Where(n => n.HasFeature(ElasticsearchNodeFeatures.HoldsData)).Should().HaveCount(10);
 			},
-
 			AssertPoolAfterStartup = (pool) =>
 			{
 				pool.Should().NotBeNull();
@@ -85,12 +86,13 @@ public class RoleDetection
 	[Test]
 	public async Task SkipsNodesThatDisableHttp()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.SucceedAlways()
-				.Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8).StoresNoData(9200, 9201, 9202).HttpDisabled(9201))
-			)
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.SucceedAlways().Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8).StoresNoData(9200, 9201, 9202).HttpDisabled(9201)))
+				.SniffingNodePool()
+				.AllDefaults()
 		)
 		{
 			AssertPoolBeforeStartup = (pool) =>
@@ -101,12 +103,11 @@ public class RoleDetection
 				pool.Nodes.Where(n => n.HasFeature(ElasticsearchNodeFeatures.HttpEnabled)).Should().HaveCount(10);
 				pool.Nodes.Should().OnlyContain(n => n.Uri.Host == "localhost");
 			},
-
 			AssertPoolAfterStartup = (pool) =>
 			{
 				pool.Should().NotBeNull();
 				pool.Nodes.Should().HaveCount(7, "we filtered the node that has no http enabled");
-				pool.Nodes.Should().NotContain(n=>n.Uri.Port == 9201);
+				pool.Nodes.Should().NotContain(n => n.Uri.Port == 9201);
 				pool.Nodes.Where(n => n.HasFeature(ElasticsearchNodeFeatures.HoldsData)).Should().HaveCount(5);
 			}
 		};
@@ -117,20 +118,27 @@ public class RoleDetection
 	public async Task SkipMasterOnlyNodes()
 	{
 
-		var masterNodes = new[] {9200, 9201, 9202};
+		var masterNodes = new[] { 9200, 9201, 9202 };
 		var totalNodesInTheCluster = 20;
 		//
-		var audit = new Auditor(() => Virtual.Elasticsearch.BootstrapAllMasterEligableOnly(masterNodes.Length)
-			.ClientCalls(r => r.SucceedAlways())
-			.Sniff(s => s.SucceedAlways()
-				.Succeeds(Always, Virtual.Elasticsearch.Bootstrap(totalNodesInTheCluster)
-					.StoresNoData(masterNodes)
-					.MasterEligible(masterNodes)
-					.ClientCalls(r => r.SucceedAlways())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.BootstrapAllMasterEligableOnly(masterNodes.Length)
+				.ClientCalls(r => r.SucceedAlways())
+				.Sniff(
+					s => s.SucceedAlways().Succeeds(
+						Always,
+						Virtual
+							.Elasticsearch
+							.Bootstrap(totalNodesInTheCluster)
+							.StoresNoData(masterNodes)
+							.MasterEligible(masterNodes)
+							.ClientCalls(r => r.SucceedAlways())
+					)
 				)
-			)
-			.SniffingNodePool()
-			.Settings(s=>s.DisablePing())
+				.SniffingNodePool()
+				.Settings(s => s.DisablePing())
 		)
 		{
 			AssertPoolBeforeStartup = pool =>
@@ -147,23 +155,23 @@ public class RoleDetection
 			}
 		};
 
-		audit = await audit.TraceStartup(new ClientCall
-		{
-			{ SniffSuccess, 9200},
-			{ HealthyResponse, 9203}
-		});
+		audit = await audit.TraceStartup(new ClientCall { { SniffSuccess, 9200 }, { HealthyResponse, 9203 } });
 
 		var seenNodes = new HashSet<int>();
 		foreach (var _ in Enumerable.Range(0, 1000))
 		{
-			audit = await audit.TraceCalls(
-				new ClientCall {{HealthyResponse, (a) =>
+			audit = await audit.TraceCalls(new ClientCall
+			{
 				{
-					var port = a.Node.Uri.Port;
-					masterNodes.Should().NotContain(port);
-					seenNodes.Add(port);
-				}}}
-			);
+					HealthyResponse,
+					(a) =>
+					{
+						var port = a.Node.Uri.Port;
+						masterNodes.Should().NotContain(port);
+						seenNodes.Add(port);
+					}
+				}
+			});
 		}
 
 		seenNodes.Should().HaveCount(totalNodesInTheCluster - masterNodes.Length);
@@ -175,24 +183,21 @@ public class RoleDetection
 		var totalNodesInTheCluster = 20;
 		var setting = "node.attr.rack_id";
 		var value = "rack_one";
-		var nodesInRackOne = new[] {9204, 9210, 9213};
+		var nodesInRackOne = new[] { 9204, 9210, 9213 };
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(totalNodesInTheCluster)
-			.ClientCalls(r => r.SucceedAlways())
-			.Sniff(s => s.SucceedAlways()
-				.Succeeds(Always, Virtual.Elasticsearch.Bootstrap(totalNodesInTheCluster)
-					.HasSetting(setting, value, nodesInRackOne)
-					.ClientCalls(r => r.SucceedAlways())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(totalNodesInTheCluster)
+				.ClientCalls(r => r.SucceedAlways())
+				.Sniff(
+					s => s.SucceedAlways().Succeeds(
+						Always,
+						Virtual.Elasticsearch.Bootstrap(totalNodesInTheCluster).HasSetting(setting, value, nodesInRackOne).ClientCalls(r => r.SucceedAlways())
+					)
 				)
-			)
-			.SniffingNodePool()
-			.Settings(s=>s
-				.DisablePing()
-				.NodePredicate(node =>
-					node.Settings.ContainsKey(setting) &&
-					node.Settings[setting].ToString() == value
-				)
-			)
+				.SniffingNodePool()
+				.Settings(s => s.DisablePing().NodePredicate(node => node.Settings.ContainsKey(setting) && node.Settings[setting].ToString() == value))
 		)
 		{
 			AssertPoolAfterStartup = pool =>
@@ -203,23 +208,23 @@ public class RoleDetection
 			}
 		};
 
-		audit = await audit.TraceStartup(new ClientCall
-		{
-			{ SniffSuccess, 9200},
-			{ HealthyResponse, 9204}
-		});
+		audit = await audit.TraceStartup(new ClientCall { { SniffSuccess, 9200 }, { HealthyResponse, 9204 } });
 
 		var seenNodes = new HashSet<int>();
 		foreach (var _ in Enumerable.Range(0, 1000))
 		{
-			audit = await audit.TraceCalls(
-				new ClientCall {{HealthyResponse, (a) =>
+			audit = await audit.TraceCalls(new ClientCall
+			{
 				{
-					var port = a.Node.Uri.Port;
-					nodesInRackOne.Should().Contain(port);
-					seenNodes.Add(port);
-				}}}
-			);
+					HealthyResponse,
+					(a) =>
+					{
+						var port = a.Node.Uri.Port;
+						nodesInRackOne.Should().Contain(port);
+						seenNodes.Add(port);
+					}
+				}
+			});
 		}
 
 		seenNodes.Should().HaveCount(nodesInRackOne.Length);
@@ -230,23 +235,16 @@ public class RoleDetection
 	{
 		var totalNodesInTheCluster = 20;
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(totalNodesInTheCluster)
-			.Sniff(s => s.SucceedAlways()
-				.Succeeds(Always, Virtual.Elasticsearch.Bootstrap(totalNodesInTheCluster))
-			)
-			.SniffingNodePool()
-			.Settings(s => s
-				.DisablePing()
-				.NodePredicate(node => false)
-			)
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(totalNodesInTheCluster)
+				.Sniff(s => s.SucceedAlways().Succeeds(Always, Virtual.Elasticsearch.Bootstrap(totalNodesInTheCluster)))
+				.SniffingNodePool()
+				.Settings(s => s.DisablePing().NodePredicate(node => false))
 		);
 
-		await audit.TraceUnexpectedTransportException(new ClientCall
-		{
-			{ SniffOnStartup },
-			{ SniffSuccess },
-			{ NoNodesAttempted }
-		}, e =>
+		await audit.TraceUnexpectedTransportException(new ClientCall { { SniffOnStartup }, { SniffSuccess }, { NoNodesAttempted } }, e =>
 		{
 			e.FailureReason.Should().Be(PipelineFailure.Unexpected);
 
@@ -259,14 +257,13 @@ public class RoleDetection
 	[Test]
 	public async Task DetectsFqdn()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Sniff(s => s.SucceedAlways()
-				.Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8)
-					.StoresNoData(9200, 9201, 9202)
-					.SniffShouldReturnFqdn())
-			)
-			.SniffingNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Sniff(s => s.SucceedAlways().Succeeds(Always, Virtual.Elasticsearch.Bootstrap(8).StoresNoData(9200, 9201, 9202).SniffShouldReturnFqdn()))
+				.SniffingNodePool()
+				.AllDefaults()
 		)
 		{
 			AssertPoolBeforeStartup = pool =>
@@ -276,7 +273,6 @@ public class RoleDetection
 				pool.Nodes.Where(n => n.HasFeature(ElasticsearchNodeFeatures.HoldsData)).Should().HaveCount(10);
 				pool.Nodes.Should().OnlyContain(n => n.Uri.Host == "localhost");
 			},
-
 			AssertPoolAfterStartup = pool =>
 			{
 				pool.Should().NotBeNull();
@@ -289,4 +285,3 @@ public class RoleDetection
 		await audit.TraceStartup();
 	}
 }
-

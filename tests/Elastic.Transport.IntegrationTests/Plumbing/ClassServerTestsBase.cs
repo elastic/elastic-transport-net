@@ -2,11 +2,9 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-
 namespace Elastic.Transport.IntegrationTests.Plumbing;
 
-public class ClassServerTestsBase<TServer>(TServer instance)
-	where TServer : class, IHttpTransportTestServer
+public class ClassServerTestsBase<TServer>(TServer instance) where TServer : class, IHttpTransportTestServer
 {
 	protected TServer Server { get; } = instance;
 

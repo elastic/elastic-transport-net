@@ -11,8 +11,7 @@ namespace Elastic.Transport.Tests.ClientConcepts.ConnectionPooling.BuildingBlock
 
 public class NodePools
 {
-	private static IEnumerable<Uri> Uris(int count = 5) =>
-		Enumerable.Range(9200, count).Select(port => new Uri($"http://localhost:{port}"));
+	private static IEnumerable<Uri> Uris(int count = 5) => Enumerable.Range(9200, count).Select(port => new Uri($"http://localhost:{port}"));
 
 	[Test]
 	public void SingleNode()
@@ -48,18 +47,12 @@ public class NodePools
 	public void RandomizedInitialNodes()
 	{
 		const int nodeCount = 100;
-		var nodes = Enumerable.Range(1, nodeCount)
-			.Select(i => new Node(new Uri($"https://10.0.0.{i}:9200/")))
-			.ToList();
+		var nodes = Enumerable.Range(1, nodeCount).Select(i => new Node(new Uri($"https://10.0.0.{i}:9200/"))).ToList();
 
 		var pools = Enumerable.Range(0, nodeCount).Select(i => new SeededRandomNodePool(nodes, 42 + i)).ToList();
 
 		pools.Should().HaveCount(nodeCount);
-		pools
-			.Select(p => p.CreateView(null).First().Uri.ToString())
-			.All(uri => uri == "https://10.0.0.1:9200/")
-			.Should()
-			.BeFalse();
+		pools.Select(p => p.CreateView(null).First().Uri.ToString()).All(uri => uri == "https://10.0.0.1:9200/").Should().BeFalse();
 	}
 
 	[Test]

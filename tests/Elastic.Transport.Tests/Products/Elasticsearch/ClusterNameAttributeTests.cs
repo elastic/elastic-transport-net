@@ -23,8 +23,7 @@ public class ClusterNameAttributeTests
 	private const string CloudCluster = "e9106fc68e3044f0b1475b04bf4ffd5f";
 	private const string OnPremCluster = "my-onprem-cluster";
 
-	private static ElasticsearchProductRegistration NewRegistration() =>
-		new(typeof(ElasticsearchProductRegistration));
+	private static ElasticsearchProductRegistration NewRegistration() => new(typeof(ElasticsearchProductRegistration));
 
 	private static ApiCallDetails Details(params (string Name, string Value)[] headers)
 	{
@@ -38,34 +37,28 @@ public class ClusterNameAttributeTests
 	[Test]
 	public void ElasticClusterNameHeaderIsRecordedAsClusterName()
 	{
-		var attributes = NewRegistration()
-			.ParseOpenTelemetryAttributesFromApiCallDetails(Details((ServerClusterHeader, OnPremCluster)));
+		var attributes = NewRegistration().ParseOpenTelemetryAttributesFromApiCallDetails(Details((ServerClusterHeader, OnPremCluster)));
 
-		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName)
-			.WhoseValue.Should().Be(OnPremCluster);
+		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName).WhoseValue.Should().Be(OnPremCluster);
 	}
 
 	[Test]
 	public void XFoundHandlingClusterTakesPrecedenceOverElasticClusterName()
 	{
-		var attributes = NewRegistration()
-			.ParseOpenTelemetryAttributesFromApiCallDetails(Details(
-				(ServerClusterHeader, OnPremCluster),
-				(CloudClusterHeader, CloudCluster)));
+		var attributes = NewRegistration().ParseOpenTelemetryAttributesFromApiCallDetails(
+			Details((ServerClusterHeader, OnPremCluster), (CloudClusterHeader, CloudCluster))
+		);
 
-		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName)
-			.WhoseValue.Should().Be(CloudCluster);
+		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName).WhoseValue.Should().Be(CloudCluster);
 	}
 
 	[Test]
 	public void MissingClusterHeadersYieldNoClusterNameAttribute()
 	{
-		var attributes = NewRegistration()
-			.ParseOpenTelemetryAttributesFromApiCallDetails(Details((CloudInstanceHeader, "instance-0000000001")));
+		var attributes = NewRegistration().ParseOpenTelemetryAttributesFromApiCallDetails(Details((CloudInstanceHeader, "instance-0000000001")));
 
 		attributes.Should().NotContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName);
-		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchNodeName)
-			.WhoseValue.Should().Be("instance-0000000001");
+		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchNodeName).WhoseValue.Should().Be("instance-0000000001");
 	}
 
 	[Test]
@@ -77,8 +70,7 @@ public class ClusterNameAttributeTests
 		_ = first.ParseOpenTelemetryAttributesFromApiCallDetails(Details((ServerClusterHeader, "cluster-a")));
 		var attributes = second.ParseOpenTelemetryAttributesFromApiCallDetails(Details((ServerClusterHeader, "cluster-b")));
 
-		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName)
-			.WhoseValue.Should().Be("cluster-b");
+		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName).WhoseValue.Should().Be("cluster-b");
 	}
 
 	[Test]
@@ -89,8 +81,7 @@ public class ClusterNameAttributeTests
 		_ = registration.ParseOpenTelemetryAttributesFromApiCallDetails(Details((ServerClusterHeader, OnPremCluster)));
 		var attributes = registration.ParseOpenTelemetryAttributesFromApiCallDetails(Details());
 
-		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName)
-			.WhoseValue.Should().Be(OnPremCluster);
+		attributes.Should().ContainKey(OpenTelemetryAttributes.DbElasticsearchClusterName).WhoseValue.Should().Be(OnPremCluster);
 	}
 
 	[Test]
@@ -98,8 +89,10 @@ public class ClusterNameAttributeTests
 	{
 		using var listener = new ActivityListener
 		{
-			ActivityStarted = _ => { },
-			ActivityStopped = _ => { },
+			ActivityStarted = _ =>
+			{ },
+			ActivityStopped = _ =>
+			{ },
 			ShouldListenTo = source => source.Name == OpenTelemetry.ElasticTransportActivitySourceName,
 			Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData
 		};
@@ -109,8 +102,7 @@ public class ClusterNameAttributeTests
 
 		var registration = NewRegistration();
 
-		registration.DefaultHeadersToParse().Should()
-			.BeEquivalentTo([CloudClusterHeader, ServerClusterHeader, CloudInstanceHeader]);
+		registration.DefaultHeadersToParse().Should().BeEquivalentTo([CloudClusterHeader, ServerClusterHeader, CloudInstanceHeader]);
 
 		_ = registration.ParseOpenTelemetryAttributesFromApiCallDetails(Details((ServerClusterHeader, OnPremCluster)));
 

@@ -2,8 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Elastic.Transport.Products.Elasticsearch;
 using AwesomeAssertions;
+using Elastic.Transport.Products.Elasticsearch;
 
 namespace Elastic.Transport.Tests;
 
@@ -12,7 +12,9 @@ public class TestableResponseFactoryTests
 	/// <summary>
 	/// Class used for testing purposes only
 	/// </summary>
-	private sealed class TestableResponse : ElasticsearchResponse { }
+	private sealed class TestableResponse : ElasticsearchResponse
+	{
+	}
 
 	[Test]
 	public void CreateSuccessfulResponseShouldBeValid()

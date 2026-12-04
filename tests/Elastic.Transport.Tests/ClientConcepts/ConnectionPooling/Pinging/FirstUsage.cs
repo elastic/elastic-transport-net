@@ -8,11 +8,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -25,60 +25,57 @@ public class FirstUsage
 	public async Task PingFailsFallsOverToHealthyNodeWithoutPing()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(2)
-			.Ping(p => p.Succeeds(Always))
-			.Ping(p => p.OnPort(9201).FailAlways())
-			.ClientCalls(c=>c.SucceedAlways())
-			.StaticNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(2)
+				.Ping(p => p.Succeeds(Always))
+				.Ping(p => p.OnPort(9201).FailAlways())
+				.ClientCalls(c => c.SucceedAlways())
+				.StaticNodePool()
+				.AllDefaults()
 		);
 
 		await audit.TraceCalls(
-
-			new ClientCall {
-				{ PingSuccess, 9200},
-				{ HealthyResponse, 9200},
-				{ pool =>
+			new ClientCall
+			{
+				{ PingSuccess, 9200 },
+				{ HealthyResponse, 9200 },
 				{
-					pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(0);
-				} }
+					pool =>
+					{
+						pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(0);
+					}
+				}
 			},
-			new ClientCall {
-				{ PingFailure, 9201},
-				{ HealthyResponse, 9200},
-				{ pool =>  pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(1) }
-			}
+			new ClientCall { { PingFailure, 9201 }, { HealthyResponse, 9200 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(1) } }
 		);
 	}
 	[Test]
 	public async Task PingFailsFallsOverMultipleTimesToHealthyNode()
 	{
 
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(4)
-			.Ping(p => p.SucceedAlways())
-			.Ping(p => p.OnPort(9201).FailAlways())
-			.Ping(p => p.OnPort(9202).FailAlways())
-			.ClientCalls(c=>c.SucceedAlways())
-			.StaticNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(4)
+				.Ping(p => p.SucceedAlways())
+				.Ping(p => p.OnPort(9201).FailAlways())
+				.Ping(p => p.OnPort(9202).FailAlways())
+				.ClientCalls(c => c.SucceedAlways())
+				.StaticNodePool()
+				.AllDefaults()
 		);
 
 		await audit.TraceCalls(
-			new ClientCall {
-				{ PingSuccess, 9200},
-				{ HealthyResponse, 9200},
-				{ pool =>
-					pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(0)
-				}
-			},
-			new ClientCall {
-				{ PingFailure, 9201},
-				{ PingFailure, 9202},
-				{ PingSuccess, 9203},
-				{ HealthyResponse, 9203},
-				{ pool =>
-					pool.Nodes.Where(n=>!n.IsAlive).Should().HaveCount(2)
-				}
+			new ClientCall { { PingSuccess, 9200 }, { HealthyResponse, 9200 }, { pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(0) } },
+			new ClientCall
+			{
+				{ PingFailure, 9201 },
+				{ PingFailure, 9202 },
+				{ PingSuccess, 9203 },
+				{ HealthyResponse, 9203 },
+				{ pool => pool.Nodes.Where(n => !n.IsAlive).Should().HaveCount(2) }
 			}
 		);
 	}
@@ -86,23 +83,20 @@ public class FirstUsage
 	[Test]
 	public async Task AllNodesArePingedOnlyOnFirstUseProvidedTheyAreHealthy()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(4)
-			.Ping(p => p.SucceedAlways())
-			.ClientCalls(c=>c.SucceedAlways())
-			.StaticNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual.Elasticsearch.Bootstrap(4).Ping(p => p.SucceedAlways()).ClientCalls(c => c.SucceedAlways()).StaticNodePool().AllDefaults()
 		);
 
 		await audit.TraceCalls(
-			new ClientCall { { PingSuccess, 9200}, { HealthyResponse, 9200} },
-			new ClientCall { { PingSuccess, 9201}, { HealthyResponse, 9201} },
-			new ClientCall { { PingSuccess, 9202}, { HealthyResponse, 9202} },
-			new ClientCall { { PingSuccess, 9203}, { HealthyResponse, 9203} },
-			new ClientCall { { HealthyResponse, 9200} },
-			new ClientCall { { HealthyResponse, 9201} },
-			new ClientCall { { HealthyResponse, 9202} },
-			new ClientCall { { HealthyResponse, 9203} },
-			new ClientCall { { HealthyResponse, 9200} }
+			new ClientCall { { PingSuccess, 9200 }, { HealthyResponse, 9200 } },
+			new ClientCall { { PingSuccess, 9201 }, { HealthyResponse, 9201 } },
+			new ClientCall { { PingSuccess, 9202 }, { HealthyResponse, 9202 } },
+			new ClientCall { { PingSuccess, 9203 }, { HealthyResponse, 9203 } },
+			new ClientCall { { HealthyResponse, 9200 } },
+			new ClientCall { { HealthyResponse, 9201 } },
+			new ClientCall { { HealthyResponse, 9202 } },
+			new ClientCall { { HealthyResponse, 9203 } },
+			new ClientCall { { HealthyResponse, 9200 } }
 		);
 	}
 }

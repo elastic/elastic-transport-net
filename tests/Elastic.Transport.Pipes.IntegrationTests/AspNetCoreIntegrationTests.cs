@@ -66,10 +66,7 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 	{
 		// Arrange
 		var document = new { title = "Test Document", author = "Test Author" };
-		var content = new StringContent(
-			JsonSerializer.Serialize(document),
-			Encoding.UTF8,
-			"application/json");
+		var content = new StringContent(JsonSerializer.Serialize(document), Encoding.UTF8, "application/json");
 
 		// Act
 		var response = await _client!.PostAsync("/forward-document/test-index", content);
@@ -147,10 +144,7 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 	{
 		// Arrange
 		var document = new { title = "Typed Document", value = 42 };
-		var content = new StringContent(
-			JsonSerializer.Serialize(document),
-			Encoding.UTF8,
-			"application/json");
+		var content = new StringContent(JsonSerializer.Serialize(document), Encoding.UTF8, "application/json");
 
 		// Act
 		var response = await _client!.PostAsync("/index-typed/typed-index", content);
@@ -167,7 +161,8 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 
 	private static async Task<IHost> StartMockElasticsearchAsync()
 	{
-		var host = Host.CreateDefaultBuilder()
+		var host = Host
+			.CreateDefaultBuilder()
 			.ConfigureWebHostDefaults(webBuilder =>
 			{
 				webBuilder.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
@@ -181,7 +176,8 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 
 	private static async Task<IHost> StartAspNetCoreAppAsync(Uri elasticsearchUri)
 	{
-		var host = Host.CreateDefaultBuilder()
+		var host = Host
+			.CreateDefaultBuilder()
 			.ConfigureWebHostDefaults(webBuilder =>
 			{
 				webBuilder.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
@@ -189,10 +185,7 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 				{
 					// Register transport pointing to mock Elasticsearch
 					// Disable compression for clearer test results
-					var settings = new TransportConfiguration(elasticsearchUri)
-					{
-						EnableHttpCompression = false
-					};
+					var settings = new TransportConfiguration(elasticsearchUri) { EnableHttpCompression = false };
 					var transport = new DistributedTransport(settings);
 					services.AddSingleton<ITransport>(transport);
 				});
@@ -220,7 +213,8 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 					HttpMethod.POST,
 					$"/{index}/_doc",
 					postData,
-					cancellationToken: context.RequestAborted);
+					cancellationToken: context.RequestAborted
+				);
 
 				if (!response.ApiCallDetails.HasSuccessfulStatusCode)
 					context.Response.StatusCode = response.ApiCallDetails.HttpStatusCode ?? 500;
@@ -235,14 +229,9 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 				var index = context.Request.RouteValues["index"]?.ToString();
 				var q = context.Request.Query["q"].FirstOrDefault();
 
-				var path = string.IsNullOrEmpty(q)
-					? $"/{index}/_search"
-					: $"/{index}/_search?q={Uri.EscapeDataString(q)}";
+				var path = string.IsNullOrEmpty(q) ? $"/{index}/_search" : $"/{index}/_search?q={Uri.EscapeDataString(q)}";
 
-				await using var response = await transport.RequestAsync<PipeResponse>(
-					HttpMethod.GET,
-					path,
-					cancellationToken: context.RequestAborted);
+				await using var response = await transport.RequestAsync<PipeResponse>(HttpMethod.GET, path, cancellationToken: context.RequestAborted);
 
 				context.Response.ContentType = response.ContentType;
 				if (!response.ApiCallDetails.HasSuccessfulStatusCode)
@@ -263,7 +252,8 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 					HttpMethod.POST,
 					$"/{index}/_bulk",
 					postData,
-					cancellationToken: context.RequestAborted);
+					cancellationToken: context.RequestAborted
+				);
 
 				context.Response.ContentType = response.ContentType;
 				if (!response.ApiCallDetails.HasSuccessfulStatusCode)
@@ -282,7 +272,8 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 				await using var response = await transport.RequestAsync<PipeResponse>(
 					HttpMethod.GET,
 					$"/{index}/_doc/{id}",
-					cancellationToken: context.RequestAborted);
+					cancellationToken: context.RequestAborted
+				);
 
 				if (!response.ApiCallDetails.HasSuccessfulStatusCode)
 				{
@@ -300,9 +291,7 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 				var transport = context.RequestServices.GetRequiredService<ITransport>();
 				var index = context.Request.RouteValues["index"]?.ToString();
 
-				var document = await JsonSerializer.DeserializeAsync<JsonDocument>(
-					context.Request.Body,
-					cancellationToken: context.RequestAborted);
+				var document = await JsonSerializer.DeserializeAsync<JsonDocument>(context.Request.Body, cancellationToken: context.RequestAborted);
 
 				if (document is null)
 				{
@@ -320,7 +309,8 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 					HttpMethod.POST,
 					$"/{index}/_doc",
 					postData,
-					cancellationToken: context.RequestAborted);
+					cancellationToken: context.RequestAborted
+				);
 
 				if (!response.ApiCallDetails.HasSuccessfulStatusCode)
 					context.Response.StatusCode = response.ApiCallDetails.HttpStatusCode ?? 500;
@@ -334,8 +324,7 @@ public class AspNetCoreIntegrationTests : IAsyncDisposable
 	{
 		var server = host.Services.GetRequiredService<IServer>();
 		var addresses = server.Features.Get<IServerAddressesFeature>();
-		var address = addresses?.Addresses.FirstOrDefault()
-			?? throw new InvalidOperationException("No server address found");
+		var address = addresses?.Addresses.FirstOrDefault() ?? throw new InvalidOperationException("No server address found");
 		return new Uri(address);
 	}
 }

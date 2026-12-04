@@ -19,15 +19,18 @@ public sealed class WaitingInMemoryRequestInvoker(TimeSpan waitTime, byte[] resp
 
 	public ResponseFactory ResponseFactory => _inner.ResponseFactory;
 
-	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData postData)
-		where TResponse : TransportResponse, new()
+	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData postData) where TResponse : TransportResponse, new()
 	{
 		Thread.Sleep(waitTime);
 		return _inner.Request<TResponse>(endpoint, boundConfiguration, postData);
 	}
 
-	public async Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData postData, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new()
+	public async Task<TResponse> RequestAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData postData,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new()
 	{
 		await Task.Delay(waitTime, cancellationToken).ConfigureAwait(false);
 		return await _inner.RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken).ConfigureAwait(false);
@@ -74,8 +77,7 @@ public class RequestPipelines
 	{
 		var uris = new[] { new Uri("http://localhost:9200"), new Uri("http://localhost:9201") };
 		var invoker = new WaitingInMemoryRequestInvoker(TimeSpan.FromSeconds(1), SniffResponse);
-		var config = new TransportConfigurationDescriptor(new SniffingNodePool(uris), invoker)
-			.RequestTimeout(TimeSpan.FromSeconds(2));
+		var config = new TransportConfigurationDescriptor(new SniffingNodePool(uris), invoker).RequestTimeout(TimeSpan.FromSeconds(2));
 		var pipeline = DefaultRequestPipelineFactory.Default.Create(new BoundConfiguration(config));
 
 		var semaphore = new SemaphoreSlim(1, 1);

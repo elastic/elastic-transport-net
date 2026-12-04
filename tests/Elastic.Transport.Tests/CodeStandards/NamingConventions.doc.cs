@@ -25,7 +25,9 @@ public class NamingConventions
 	{
 		var exceptions = Array.Empty<Type>();
 
-		var baseClassesNotAbstract = typeof(ITransport<>).Assembly.GetTypes()
+		var baseClassesNotAbstract = typeof(ITransport<>)
+			.Assembly
+			.GetTypes()
 			.Where(t => t.IsClass && !exceptions.Contains(t))
 			.Where(t => t.Name.Split('`')[0].EndsWith("Base", Ordinal))
 			.Where(t => !t.IsAbstract)
@@ -49,11 +51,7 @@ public class NamingConventions
 		};
 
 		var types = assembly.GetTypes();
-		var typesNotInTransportNamespace = types
-			.Where(t => t != null)
-			.Where(t => t.Namespace != null)
-			.Where(t => !exceptions.Contains(t))
-			.ToList();
+		var typesNotInTransportNamespace = types.Where(t => t != null).Where(t => t.Namespace != null).Where(t => !exceptions.Contains(t)).ToList();
 
 		return typesNotInTransportNamespace;
 	}
@@ -154,5 +152,3 @@ public class NamingConventions
 		return false;
 	}
 }
-
-

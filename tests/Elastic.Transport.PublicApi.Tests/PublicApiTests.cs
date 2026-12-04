@@ -20,6 +20,5 @@ public class PublicApiTests
 	public void TransportPublicApiIsUnchanged() => typeof(ITransport).Assembly.Should().MatchApiSnapshot();
 
 	[Test]
-	public void VirtualizedClusterPublicApiIsUnchanged() =>
-		typeof(VirtualCluster).Assembly.Should().MatchApiSnapshot();
+	public void VirtualizedClusterPublicApiIsUnchanged() => typeof(VirtualCluster).Assembly.Should().MatchApiSnapshot();
 }

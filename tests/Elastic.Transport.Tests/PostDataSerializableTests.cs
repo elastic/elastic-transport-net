@@ -104,11 +104,7 @@ public class PostDataSerializableTests
 	[Test]
 	public void MultiJsonTypeInfoOverloadSerializesCorrectly()
 	{
-		var documents = new[]
-		{
-			new TestDocument { Name = "first", Value = 1 },
-			new TestDocument { Name = "second", Value = 2 }
-		};
+		var documents = new[] { new TestDocument { Name = "first", Value = 1 }, new TestDocument { Name = "second", Value = 2 } };
 		var postData = PostData.MultiJson(documents, TestSerializerContext.Default.TestDocument);
 
 		using var stream = new MemoryStream();
@@ -131,11 +127,7 @@ public class PostDataSerializableTests
 	[Test]
 	public async Task MultiJsonTypeInfoOverloadSerializesCorrectlyAsync()
 	{
-		var documents = new[]
-		{
-			new TestDocument { Name = "async-first", Value = 10 },
-			new TestDocument { Name = "async-second", Value = 20 }
-		};
+		var documents = new[] { new TestDocument { Name = "async-first", Value = 10 }, new TestDocument { Name = "async-second", Value = 20 } };
 		var postData = PostData.MultiJson(documents, TestSerializerContext.Default.TestDocument);
 
 		using var stream = new MemoryStream();
@@ -216,7 +208,8 @@ internal sealed partial class TestSerializerContext : JsonSerializerContext;
 
 internal sealed class TestSystemTextJsonSerializer : SystemTextJsonSerializer
 {
-	internal TestSystemTextJsonSerializer(JsonSerializerOptions options) : base(new FixedOptionsProvider(options)) { }
+	internal TestSystemTextJsonSerializer(JsonSerializerOptions options) : base(new FixedOptionsProvider(options))
+	{ }
 
 	private sealed class FixedOptionsProvider : IJsonSerializerOptionsProvider
 	{

@@ -24,94 +24,80 @@ public class UnexpectedExceptions
 	[Test]
 	public async Task UnexpectedExceptionsBubbleOut()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch
-			.Bootstrap(10)
-			.ClientCalls(r => r.SucceedAlways())
-			.ClientCalls(r => r.OnPort(9201).FailAlways(new Exception("boom!")))
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.SucceedAlways())
+				.ClientCalls(r => r.OnPort(9201).FailAlways(new Exception("boom!")))
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ HealthyResponse, 9200 },
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { HealthyResponse, 9200 }, });
 
-		audit = await audit.TraceUnexpectedException(
-			new ClientCall {
-				{ BadResponse, 9201 },
-			},
-			(e) =>
-			{
-				e.FailureReason.Should().Be(PipelineFailure.Unexpected);
-				e.InnerException.Should().NotBeNull();
-				e.InnerException.Message.Should().Be("boom!");
-			}
-		);
+		audit = await audit.TraceUnexpectedException(new ClientCall { { BadResponse, 9201 }, }, (e) =>
+		{
+			e.FailureReason.Should().Be(PipelineFailure.Unexpected);
+			e.InnerException.Should().NotBeNull();
+			e.InnerException.Message.Should().Be("boom!");
+		});
 	}
 
 	[Test]
 	public async Task WillFailOverKnowConnectionExceptionButNotUnexpected()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
 #if !NETFRAMEWORK
-			.ClientCalls(r => r.OnPort(9200).FailAlways(new System.Net.Http.HttpRequestException("recover")))
+				.ClientCalls(r => r.OnPort(9200).FailAlways(new System.Net.Http.HttpRequestException("recover")))
 #else
 			.ClientCalls(r => r.OnPort(9200).FailAlways(new System.Net.WebException("recover")))
 #endif
-			.ClientCalls(r => r.OnPort(9201).FailAlways(new Exception("boom!")))
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+				.ClientCalls(r => r.OnPort(9201).FailAlways(new Exception("boom!")))
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceUnexpectedException(
-			new ClientCall {
-				{ BadResponse, 9200 },
-				{ BadResponse, 9201 },
-			},
-			(e) =>
-			{
-				e.FailureReason.Should().Be(PipelineFailure.Unexpected);
-				e.InnerException.Should().NotBeNull();
-				e.InnerException.Message.Should().Be("boom!");
-			}
-		);
+		audit = await audit.TraceUnexpectedException(new ClientCall { { BadResponse, 9200 }, { BadResponse, 9201 }, }, (e) =>
+		{
+			e.FailureReason.Should().Be(PipelineFailure.Unexpected);
+			e.InnerException.Should().NotBeNull();
+			e.InnerException.Message.Should().Be("boom!");
+		});
 	}
 
 	[Test]
 	public async Task PingUnexceptedExceptionDoesFailOver()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.Ping(r => r.OnPort(9200).FailAlways(new Exception("ping exception")))
-			.Ping(r => r.OnPort(9201).SucceedAlways())
-			.ClientCalls(r => r.OnPort(9201).FailAlways(new Exception("boom!")))
-			.StaticNodePool()
-			.AllDefaults()
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.Ping(r => r.OnPort(9200).FailAlways(new Exception("ping exception")))
+				.Ping(r => r.OnPort(9201).SucceedAlways())
+				.ClientCalls(r => r.OnPort(9201).FailAlways(new Exception("boom!")))
+				.StaticNodePool()
+				.AllDefaults()
 		);
 
-		audit = await audit.TraceUnexpectedException(
-			new ClientCall {
-				{ PingFailure, 9200 },
-				{ PingSuccess, 9201 },
-				{ BadResponse, 9201 },
-			},
-			e =>
-			{
-				e.FailureReason.Should().Be(PipelineFailure.Unexpected);
+		audit = await audit.TraceUnexpectedException(new ClientCall { { PingFailure, 9200 }, { PingSuccess, 9201 }, { BadResponse, 9201 }, }, e =>
+		{
+			e.FailureReason.Should().Be(PipelineFailure.Unexpected);
 
-				e.InnerException.Should().NotBeNull();
-				e.InnerException.Message.Should().Be("boom!");
+			e.InnerException.Should().NotBeNull();
+			e.InnerException.Message.Should().Be("boom!");
 
-				e.SeenExceptions.Should().NotBeEmpty();
-				var pipelineException = e.SeenExceptions.First();
-				pipelineException.FailureReason.Should().Be(PipelineFailure.PingFailure);
-				pipelineException.InnerException.Message.Should().Be("ping exception");
+			e.SeenExceptions.Should().NotBeEmpty();
+			var pipelineException = e.SeenExceptions.First();
+			pipelineException.FailureReason.Should().Be(PipelineFailure.PingFailure);
+			pipelineException.InnerException.Message.Should().Be("ping exception");
 
-				var pingException = e.AuditTrail.First(a => a.Event == PingFailure).Exception;
-				pingException.Should().NotBeNull();
-				pingException.Message.Should().Be("ping exception");
-			}
-		);
+			var pingException = e.AuditTrail.First(a => a.Event == PingFailure).Exception;
+			pingException.Should().NotBeNull();
+			pingException.Message.Should().Be("ping exception");
+		});
 	}
 }

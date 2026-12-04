@@ -7,8 +7,8 @@ using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using Elastic.Transport.Products.Elasticsearch;
 using AwesomeAssertions;
+using Elastic.Transport.Products.Elasticsearch;
 
 namespace Elastic.Transport.Tests.Responses.Json;
 
@@ -237,24 +237,19 @@ public class JsonResponseTests
 	}
 
 	[Test]
-	public void MissingPath() =>
-		new JsonResponse(JsonNode.Parse("""{"a":1}""")).Get<string>("b").Should().BeNull();
+	public void MissingPath() => new JsonResponse(JsonNode.Parse("""{"a":1}""")).Get<string>("b").Should().BeNull();
 
 	[Test]
-	public void NullPath() =>
-		new JsonResponse(JsonNode.Parse("""{"a":1}""")).Get<string>(null).Should().BeNull();
+	public void NullPath() => new JsonResponse(JsonNode.Parse("""{"a":1}""")).Get<string>(null).Should().BeNull();
 
 	[Test]
-	public void NullBody() =>
-		new JsonResponse(null).Get<string>("a").Should().BeNull();
+	public void NullBody() => new JsonResponse(null).Get<string>("a").Should().BeNull();
 
 	[Test]
-	public void OutOfBoundsIndex() =>
-		new JsonResponse(JsonNode.Parse("""{"items":[1]}""")).Get<int>("items.99").Should().Be(0);
+	public void OutOfBoundsIndex() => new JsonResponse(JsonNode.Parse("""{"items":[1]}""")).Get<int>("items.99").Should().Be(0);
 
 	[Test]
-	public void NumberAsString() =>
-		new JsonResponse(JsonNode.Parse("""{"v":42}""")).Get<string>("v").Should().Be("42");
+	public void NumberAsString() => new JsonResponse(JsonNode.Parse("""{"v":42}""")).Get<string>("v").Should().Be("42");
 
 	[Test]
 	public void DateTimeParsing()

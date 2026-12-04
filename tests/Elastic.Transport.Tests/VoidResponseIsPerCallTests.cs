@@ -33,8 +33,14 @@ public class VoidResponseIsPerCallTests
 	public async Task ConcurrentCallsEachSeeTheirOwnStatusCode()
 	{
 		// two invokers answering differently, at once, through the same response type
-		using var ok = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker(Body, 200)) { ThrowExceptions = false };
-		using var unavailable = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9201")), new InMemoryRequestInvoker(Body, 503)) { ThrowExceptions = false };
+		using var ok = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), new InMemoryRequestInvoker(Body, 200))
+		{
+			ThrowExceptions = false
+		};
+		using var unavailable = new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9201")), new InMemoryRequestInvoker(Body, 503))
+		{
+			ThrowExceptions = false
+		};
 		var transports = new[] { new DistributedTransport(ok), new DistributedTransport(unavailable) };
 
 		var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(w => Task.Run(() =>

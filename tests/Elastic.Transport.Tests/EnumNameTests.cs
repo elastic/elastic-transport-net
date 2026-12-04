@@ -4,8 +4,8 @@
 
 using System;
 using System.Runtime.Serialization;
-using Elastic.Transport.Extensions;
 using AwesomeAssertions;
+using Elastic.Transport.Extensions;
 
 namespace Elastic.Transport.Tests;
 
@@ -13,26 +13,28 @@ public class EnumNameTests
 {
 	private enum Refresh
 	{
-		[EnumMember(Value = "true")] True,
-		[EnumMember(Value = "wait_for")] WaitFor,
+		[EnumMember(Value = "true")]
+		True,
+		[EnumMember(Value = "wait_for")]
+		WaitFor,
 		NoAttribute,
 	}
 
 	// Same underlying values as Refresh, different names: a cache keyed on the number alone would mix them up.
 	private enum Conflicts
 	{
-		[EnumMember(Value = "other")] Other,
+		[EnumMember(Value = "other")]
+		Other,
 		Plain,
-		[EnumMember(Value = "third")] Third,
+		[EnumMember(Value = "third")]
+		Third,
 	}
 
 	[Test]
-	public void UsesTheEnumMemberValueWhenThereIsOne() =>
-		((Enum)Refresh.WaitFor).GetEnumName().Should().Be("wait_for");
+	public void UsesTheEnumMemberValueWhenThereIsOne() => ((Enum)Refresh.WaitFor).GetEnumName().Should().Be("wait_for");
 
 	[Test]
-	public void FallsBackToTheMemberName() =>
-		((Enum)Refresh.NoAttribute).GetEnumName().Should().Be("NoAttribute");
+	public void FallsBackToTheMemberName() => ((Enum)Refresh.NoAttribute).GetEnumName().Should().Be("NoAttribute");
 
 	[Test]
 	public void DifferentEnumTypesWithTheSameNumberDoNotShareAnAnswer()

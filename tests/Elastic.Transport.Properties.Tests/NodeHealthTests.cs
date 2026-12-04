@@ -5,8 +5,8 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using CsCheck;
 using AwesomeAssertions;
+using CsCheck;
 using Nullean.Entities;
 using Nullean.Entities.CsCheck;
 
@@ -15,7 +15,12 @@ namespace Elastic.Transport.Properties.Tests;
 /// <summary>What a node looks like from the outside after some history.</summary>
 public sealed record NodeSnapshot(bool IsAlive, bool IsResurrected, int FailedAttempts, DateTimeOffset DeadUntil, int MarkDeadCalls)
 {
-	public enum Op { MarkDead, MarkAlive, Resurrect }
+	public enum Op
+	{
+		MarkDead,
+		MarkAlive,
+		Resurrect
+	}
 
 	public static NodeSnapshot After(Op[] history)
 	{
@@ -25,16 +30,23 @@ public sealed record NodeSnapshot(bool IsAlive, bool IsResurrected, int FailedAt
 		{
 			switch (op)
 			{
-				case Op.MarkDead: node.MarkDead(DateTimeOffset.UnixEpoch.AddMinutes(1)); deadCalls++; break;
-				case Op.MarkAlive: node.MarkAlive(); deadCalls = 0; break;
-				case Op.Resurrect: node.Resurrect(); break;
+				case Op.MarkDead:
+					node.MarkDead(DateTimeOffset.UnixEpoch.AddMinutes(1));
+					deadCalls++;
+					break;
+				case Op.MarkAlive:
+					node.MarkAlive();
+					deadCalls = 0;
+					break;
+				case Op.Resurrect:
+					node.Resurrect();
+					break;
 			}
 		}
 		return new NodeSnapshot(node.IsAlive, node.IsResurrected, node.FailedAttempts, node.DeadUntil, deadCalls);
 	}
 
-	public static readonly Gen<NodeSnapshot> Generator =
-		Gen.Enum<Op>().Array[0, 30].Select(After);
+	public static readonly Gen<NodeSnapshot> Generator = Gen.Enum<Op>().Array[0, 30].Select(After);
 }
 
 /// <summary>The combinations of a node's flags that may ever be observed, whatever happened to it.</summary>
@@ -43,22 +55,24 @@ public static partial class NodeSnapshotConstraints
 {
 	public static readonly Constraint<NodeSnapshot> AliveNodesHaveNoFailures = Constraints<NodeSnapshot>.Always(
 		n => !n.IsAlive || (n.FailedAttempts == 0 && n.DeadUntil == default),
-		"A node that is alive has no failed attempts and no dead-until time.");
+		"A node that is alive has no failed attempts and no dead-until time."
+	);
 
 	public static readonly Constraint<NodeSnapshot> DeadNodesHaveFailedAndHaveADeadline = Constraints<NodeSnapshot>.Always(
 		n => n.IsAlive || (n.FailedAttempts >= 1 && n.DeadUntil != default),
-		"A node that is not alive has failed at least once and says until when.");
+		"A node that is not alive has failed at least once and says until when."
+	);
 
 	public static readonly Constraint<NodeSnapshot> FailedAttemptsCountConsecutiveFailures = Constraints<NodeSnapshot>.Always(
 		n => n.FailedAttempts == n.MarkDeadCalls,
-		"FailedAttempts is the number of MarkDead calls since the last MarkAlive, none lost.");
+		"FailedAttempts is the number of MarkDead calls since the last MarkAlive, none lost."
+	);
 }
 
 public class NodeHealthTests
 {
 	[Test]
-	public async Task NodesOnlyShowStatesThatExist() =>
-		await AutoTest.For(NodeSnapshotConstraints.Instance, NodeSnapshot.Generator).RunAsync();
+	public async Task NodesOnlyShowStatesThatExist() => await AutoTest.For(NodeSnapshotConstraints.Instance, NodeSnapshot.Generator).RunAsync();
 
 	/// <summary>Two threads failing one node must both count: this was <c>FailedAttempts++</c> on an auto-property.</summary>
 	[Test]

@@ -3,9 +3,9 @@
 // See the LICENSE file in the project root for more information
 
 using System.Linq;
+using AwesomeAssertions;
 using Elastic.Transport.Diagnostics.Auditing;
 using Elastic.Transport.VirtualizedCluster;
-using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests;
 
@@ -22,7 +22,9 @@ public class PreBoundConfigurationTests
 	[Test]
 	public void APreBoundConfigurationIsHonouredOnEveryCall()
 	{
-		var cluster = Virtual.Elasticsearch.Bootstrap(3)
+		var cluster = Virtual
+			.Elasticsearch
+			.Bootstrap(3)
 			.ClientCalls(r => r.FailAlways())
 			.StaticNodePool()
 			.Settings(s => s.DisablePing().ThrowExceptions(false));
@@ -37,7 +39,8 @@ public class PreBoundConfigurationTests
 			_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeFalse($"call {i}");
 			_ = response.ApiCallDetails.AuditTrail!
 				.Count(a => a.Event is AuditEvent.BadRequest or AuditEvent.BadResponse or AuditEvent.HealthyResponse)
-				.Should().Be(1, $"call {i}");
+				.Should()
+				.Be(1, $"call {i}");
 		}
 	}
 }

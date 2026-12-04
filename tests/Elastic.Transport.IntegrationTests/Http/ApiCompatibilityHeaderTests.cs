@@ -5,10 +5,10 @@
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.IntegrationTests.Plumbing;
 using Elastic.Transport.IntegrationTests.Plumbing.Stubs;
 using Elastic.Transport.Products.Elasticsearch;
-using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Elastic.Transport.IntegrationTests.Http;
@@ -118,7 +118,8 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 
 		await SendWithDefaultRegistrationAsync(
 			requestInvoker,
-			new RequestConfiguration { Accept = "application/vnd.elasticsearch+json", ContentType = "application/vnd.elasticsearch+json" });
+			new RequestConfiguration { Accept = "application/vnd.elasticsearch+json", ContentType = "application/vnd.elasticsearch+json" }
+		);
 	}
 
 	private async Task SendWithDefaultRegistrationAsync(TrackingRequestInvoker requestInvoker, IRequestConfiguration requestConfiguration)
@@ -132,7 +133,8 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 			PostData.String("{}"),
 			default,
 			requestConfiguration,
-			TestContext.Current!.Execution.CancellationToken);
+			TestContext.Current!.Execution.CancellationToken
+		);
 	}
 
 	[Test]
@@ -143,13 +145,12 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 			AssertHeader(
 				responseMessage,
 				"Accept",
-				"application/vnd.elasticsearch+json;compatible-with=8,application/vnd.elasticsearch+x-ndjson;compatible-with=8");
+				"application/vnd.elasticsearch+json;compatible-with=8,application/vnd.elasticsearch+x-ndjson;compatible-with=8"
+			);
 			AssertContentTypeHeader(responseMessage, DefaultVendorMime);
 		});
 
-		await SendAsync(
-			requestInvoker,
-			new RequestConfiguration { Accept = "application/vnd.elasticsearch+json,application/vnd.elasticsearch+x-ndjson" });
+		await SendAsync(requestInvoker, new RequestConfiguration { Accept = "application/vnd.elasticsearch+json,application/vnd.elasticsearch+x-ndjson" });
 	}
 
 	private Task SendAsync(TrackingRequestInvoker requestInvoker) => SendAsync(requestInvoker, null);
@@ -157,7 +158,11 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 	private async Task SendAsync(TrackingRequestInvoker requestInvoker, IRequestConfiguration requestConfiguration)
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
-		var config = new TransportConfiguration(nodePool, requestInvoker, productRegistration: new ElasticsearchProductRegistration(typeof(Clients.Elasticsearch.ElasticsearchClient)));
+		var config = new TransportConfiguration(
+			nodePool,
+			requestInvoker,
+			productRegistration: new ElasticsearchProductRegistration(typeof(Clients.Elasticsearch.ElasticsearchClient))
+		);
 		var transport = new DistributedTransport(config);
 
 		_ = await transport.RequestAsync<StringResponse>(
@@ -165,7 +170,8 @@ public class ApiCompatibilityHeaderTests(TestServerFixture instance) : AssemblyS
 			PostData.String("{}"),
 			default,
 			requestConfiguration,
-			TestContext.Current!.Execution.CancellationToken);
+			TestContext.Current!.Execution.CancellationToken
+		);
 	}
 
 	private static void AssertHeader(System.Net.Http.HttpResponseMessage responseMessage, string headerName, string expected)

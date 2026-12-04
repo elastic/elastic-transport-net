@@ -11,8 +11,7 @@ namespace Elastic.Transport.Tests.Components.NodePool;
 
 public class CloudNodePoolTests
 {
-	private static string EncodeCloudId(string clusterName, string decoded) =>
-		$"{clusterName}:{Convert.ToBase64String(Encoding.UTF8.GetBytes(decoded))}";
+	private static string EncodeCloudId(string clusterName, string decoded) => $"{clusterName}:{Convert.ToBase64String(Encoding.UTF8.GetBytes(decoded))}";
 
 	private static readonly ApiKey TestCredentials = new("dGVzdGtleQ==");
 

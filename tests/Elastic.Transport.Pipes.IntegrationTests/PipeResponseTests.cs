@@ -24,9 +24,7 @@ public class PipeResponseTests
 	public async Task PipeResponseDeserializesFromPipeReader()
 	{
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/test-index/_doc/123");
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/test-index/_doc/123");
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -45,9 +43,7 @@ public class PipeResponseTests
 	public async Task PipeResponseWorksWithSearchEndpoint()
 	{
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/my-index/_search?q=hello");
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/my-index/_search?q=hello");
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -69,18 +65,14 @@ public class PipeResponseTests
 		var outputPipe = new Pipe();
 
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/test-index/_doc/456");
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/test-index/_doc/456");
 
 		// Copy to our pipe (simulating Response.BodyWriter)
 		var copyTask = response.CopyToAsync(outputPipe.Writer);
 
 		// Read from the pipe
 		var readResult = await outputPipe.Reader.ReadAsync();
-		var copiedBytes = readResult.Buffer.IsSingleSegment
-			? readResult.Buffer.FirstSpan.ToArray()
-			: readResult.Buffer.ToArray();
+		var copiedBytes = readResult.Buffer.IsSingleSegment ? readResult.Buffer.FirstSpan.ToArray() : readResult.Buffer.ToArray();
 		outputPipe.Reader.AdvanceTo(readResult.Buffer.End);
 
 		await copyTask;
@@ -98,9 +90,7 @@ public class PipeResponseTests
 	public async Task PipeResponseHandlesLargeResponse()
 	{
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/large-response");
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/large-response");
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -115,9 +105,7 @@ public class PipeResponseTests
 	public async Task PipeResponseHandlesChunkedResponse()
 	{
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/chunked");
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/chunked");
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
@@ -135,9 +123,7 @@ public class PipeResponseTests
 		var allBytes = new List<byte>();
 
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/large-response");
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/large-response");
 
 		// Start copying
 		var copyTask = Task.Run(async () =>
@@ -172,9 +158,7 @@ public class PipeResponseTests
 	public async Task PipeResponseDisposeCompletesReader()
 	{
 		// Act
-		var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/test-index/_doc/1");
+		var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/test-index/_doc/1");
 
 		// Get reference to body before dispose
 		var body = response.Body;
@@ -190,9 +174,7 @@ public class PipeResponseTests
 	public async Task PipeResponseContentTypeIsSet()
 	{
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.GET,
-			"/test-index/_doc/1");
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.GET, "/test-index/_doc/1");
 
 		// Assert
 		response.ContentType.Should().Be("application/json");
@@ -205,10 +187,7 @@ public class PipeResponseTests
 		var postData = PostData.Serializable(new { query = new { match_all = new { } } });
 
 		// Act
-		await using var response = await _server.Transport.RequestAsync<PipeResponse>(
-			HttpMethod.POST,
-			"/test-index/_search",
-			postData);
+		await using var response = await _server.Transport.RequestAsync<PipeResponse>(HttpMethod.POST, "/test-index/_search", postData);
 
 		// Assert
 		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();

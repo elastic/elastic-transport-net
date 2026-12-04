@@ -34,10 +34,10 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 	{
 		var (activity, _) = await CaptureActivityAsync("/opentelemetry");
 
-		var informationalVersion = (typeof(Clients.Elasticsearch.ElasticsearchClient)
-			.Assembly
-			.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)
-			as AssemblyInformationalVersionAttribute[])?.FirstOrDefault()?.InformationalVersion;
+		var informationalVersion = (typeof(Clients.Elasticsearch.ElasticsearchClient).Assembly.GetCustomAttributes(
+			typeof(AssemblyInformationalVersionAttribute),
+			false
+		) as AssemblyInformationalVersionAttribute[])?.FirstOrDefault()?.InformationalVersion;
 
 		TagValue(activity, OpenTelemetryAttributes.DbElasticsearchClusterName).Should().Be(Cluster);
 		TagValue(activity, OpenTelemetryAttributes.DbElasticsearchNodeName).Should().Be(Instance);
@@ -76,8 +76,10 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 	[Test]
 	public async Task ExplicitlyParsingATelemetryHeaderSucceeds()
 	{
-		var (_, response) = await CaptureActivityAsync("/opentelemetry/onprem",
-			new RequestConfiguration { ResponseHeadersToParse = new HeadersList("Elastic-Cluster-Name") });
+		var (_, response) = await CaptureActivityAsync(
+			"/opentelemetry/onprem",
+			new RequestConfiguration { ResponseHeadersToParse = new HeadersList("Elastic-Cluster-Name") }
+		);
 
 		_ = response.ApiCallDetails.OriginalException.Should().BeNull();
 		_ = response.ApiCallDetails.HttpStatusCode.Should().Be(200);
@@ -97,7 +99,11 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 	{
 		var requestInvoker = new TrackingRequestInvoker();
 		var nodePool = new SingleNodePool(Server.Uri);
-		var config = new TransportConfiguration(nodePool, requestInvoker, productRegistration: new ElasticsearchProductRegistration(typeof(Clients.Elasticsearch.ElasticsearchClient)));
+		var config = new TransportConfiguration(
+			nodePool,
+			requestInvoker,
+			productRegistration: new ElasticsearchProductRegistration(typeof(Clients.Elasticsearch.ElasticsearchClient))
+		);
 		var transport = new DistributedTransport(config);
 
 		var mre = new ManualResetEvent(false);
@@ -106,7 +112,8 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 
 		using var listener = new ActivityListener
 		{
-			ActivityStarted = _ => { },
+			ActivityStarted = _ =>
+			{ },
 			ActivityStopped = activity =>
 			{
 				callCounter++;
@@ -123,7 +130,12 @@ public class OpenTelemetryTests(TestServerFixture instance) : AssemblyServerTest
 		ActivitySource.AddActivityListener(listener);
 
 		var response = await transport.RequestAsync<VoidResponse>(
-			new EndpointPath(HttpMethod.GET, path), postData: null, null, requestConfiguration, TestContext.Current!.Execution.CancellationToken);
+			new EndpointPath(HttpMethod.GET, path),
+			postData: null,
+			null,
+			requestConfiguration,
+			TestContext.Current!.Execution.CancellationToken
+		);
 
 		_ = mre.WaitOne(TimeSpan.FromSeconds(1)).Should().BeTrue();
 		_ = stopped.Should().NotBeNull();

@@ -20,12 +20,22 @@ public class FailedAttemptDisposalTests
 
 		public ResponseFactory ResponseFactory => working.ResponseFactory;
 
-		public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new() =>
+		public TResponse Request<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData
+		) where TResponse : TransportResponse, new() =>
 			Record((endpoint.Node.Uri.Port == 9200 ? failing : working).Request<TResponse>(endpoint, boundConfiguration, postData));
 
-		public async Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-			where TResponse : TransportResponse, new() =>
-			Record(await (endpoint.Node.Uri.Port == 9200 ? failing : working).RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken));
+		public async Task<TResponse> RequestAsync<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData,
+			CancellationToken cancellationToken
+		) where TResponse : TransportResponse, new() =>
+			Record(
+				await (endpoint.Node.Uri.Port == 9200 ? failing : working).RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken)
+			);
 
 		private TResponse Record<TResponse>(TResponse response) where TResponse : TransportResponse
 		{
@@ -34,7 +44,8 @@ public class FailedAttemptDisposalTests
 			return response;
 		}
 
-		public void Dispose() { }
+		public void Dispose()
+		{ }
 	}
 
 	private static (DistributedTransport, Recording) Transport()

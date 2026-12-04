@@ -41,14 +41,25 @@ public sealed class TransportHttpHandler(ITransport transport) : HttpMessageHand
 			contentType = request.Content.Headers.ContentType?.ToString();
 		}
 
-		var configuration = new RequestConfiguration { ContentType = contentType, Accept = request.Headers.Accept.ToString() is { Length: > 0 } accept ? accept : null };
-		var response = await transport
-			.RequestAsync<BytesResponse>(new EndpointPath(method, uri.PathAndQuery), body, null, configuration, cancellationToken)
-			.ConfigureAwait(false);
+		var configuration = new RequestConfiguration
+		{
+			ContentType = contentType,
+			Accept = request.Headers.Accept.ToString() is { Length: > 0 } accept ? accept : null
+		};
+		var response = await transport.RequestAsync<BytesResponse>(
+			new EndpointPath(method, uri.PathAndQuery),
+			body,
+			null,
+			configuration,
+			cancellationToken
+		).ConfigureAwait(false);
 
 		var details = response.ApiCallDetails;
 		if (details.HttpStatusCode is not { } status)
-			throw new HttpRequestException($"The transport got no response: {details.OriginalException?.Message ?? "no node answered"}", details.OriginalException);
+			throw new HttpRequestException(
+				$"The transport got no response: {details.OriginalException?.Message ?? "no node answered"}",
+				details.OriginalException
+			);
 
 		var message = new HttpResponseMessage((HttpStatusCode)status) { RequestMessage = request };
 		if (response.Body is { Length: > 0 } bytesBody)

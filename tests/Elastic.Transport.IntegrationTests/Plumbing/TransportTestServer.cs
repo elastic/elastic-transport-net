@@ -26,8 +26,7 @@ public interface IHttpTransportTestServer
 
 public class TestServerFixture : TransportTestServer<DefaultStartup>;
 
-public abstract class TransportTestServer<TStartup> : IHttpTransportTestServer, IDisposable, IAsyncInitializer, IAsyncDisposable
-	where TStartup : class
+public abstract class TransportTestServer<TStartup> : IHttpTransportTestServer, IDisposable, IAsyncInitializer, IAsyncDisposable where TStartup : class
 {
 	private readonly IHost _host;
 	private readonly IServer _server;
@@ -36,27 +35,13 @@ public abstract class TransportTestServer<TStartup> : IHttpTransportTestServer, 
 	{
 		var url = $"http://127.0.0.1:0";
 
-		var configuration =
-			new ConfigurationBuilder()
-				.AddInMemoryCollection(new Dictionary<string, string> { ["urls"] = url })
-				.Build();
+		var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string> { ["urls"] = url }).Build();
 
-		_host =
-			new HostBuilder()
-				.ConfigureWebHost(builder =>
-					builder.UseKestrel()
-						.UseConfiguration(configuration)
-						.UseStartup<TStartup>()
-				)
-			.Build();
+		_host = new HostBuilder().ConfigureWebHost(builder => builder.UseKestrel().UseConfiguration(configuration).UseStartup<TStartup>()).Build();
 		_server = _host.Services.GetRequiredService<IServer>();
 	}
 
-	public Uri Uri
-	{
-		get => field ?? throw new Exception($"{nameof(Uri)} is not available until {nameof(StartAsync)} is called");
-		private set;
-	}
+	public Uri Uri { get => field ?? throw new Exception($"{nameof(Uri)} is not available until {nameof(StartAsync)} is called"); private set; }
 
 	public ITransport DefaultRequestHandler
 	{
@@ -73,8 +58,7 @@ public abstract class TransportTestServer<TStartup> : IHttpTransportTestServer, 
 		DefaultRequestHandler = CreateTransport(c => new DistributedTransport(c));
 	}
 
-	public ITransport CreateTransport(Func<TransportConfiguration, ITransport> create) =>
-		create(new TransportConfiguration(Uri));
+	public ITransport CreateTransport(Func<TransportConfiguration, ITransport> create) => create(new TransportConfiguration(Uri));
 
 	public void Dispose()
 	{

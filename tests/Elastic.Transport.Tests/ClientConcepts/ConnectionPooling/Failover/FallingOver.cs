@@ -8,11 +8,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Audit;
 using Elastic.Transport.VirtualizedCluster.Providers;
 using Elastic.Transport.VirtualizedCluster.Rules;
-using AwesomeAssertions;
 using static Elastic.Transport.Diagnostics.Auditing.AuditEvent;
 using static Elastic.Transport.VirtualizedCluster.Rules.TimesHelper;
 
@@ -24,89 +24,80 @@ public class FallingOver
 	[Test]
 	public async Task ExceptionFallsOverToNextNode()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways())
-			.ClientCalls(r => r.OnPort(9201).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways())
+				.ClientCalls(r => r.OnPort(9201).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadRequest, 9200 },
-				{ HealthyResponse, 9201 },
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadRequest, 9200 }, { HealthyResponse, 9201 }, });
 	}
 
 	[Test]
 	public async Task Http502FallsOver()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways(502))
-			.ClientCalls(r => r.OnPort(9201).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways(502))
+				.ClientCalls(r => r.OnPort(9201).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadResponse, 9200 },
-				{ HealthyResponse, 9201 },
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadResponse, 9200 }, { HealthyResponse, 9201 }, });
 	}
 
 	[Test]
 	public async Task Http503FallsOver()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways(503))
-			.ClientCalls(r => r.OnPort(9201).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways(503))
+				.ClientCalls(r => r.OnPort(9201).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadResponse, 9200 },
-				{ HealthyResponse, 9201 },
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadResponse, 9200 }, { HealthyResponse, 9201 }, });
 	}
 
 	[Test]
 	public async Task Http504FallsOver()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways(504))
-			.ClientCalls(r => r.OnPort(9201).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways(504))
+				.ClientCalls(r => r.OnPort(9201).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadResponse, 9200 },
-				{ HealthyResponse, 9201 },
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadResponse, 9200 }, { HealthyResponse, 9201 }, });
 	}
 
 	[Test]
 	public async Task HttpTeapotDoesNotFallOver()
 	{
-		var audit = new Auditor(() => Virtual.Elasticsearch.Bootstrap(10)
-			.ClientCalls(r => r.FailAlways(418))
-			.ClientCalls(r => r.OnPort(9201).SucceedAlways())
-			.StaticNodePool()
-			.Settings(s => s.DisablePing())
+		var audit = new Auditor(
+			() => Virtual
+				.Elasticsearch
+				.Bootstrap(10)
+				.ClientCalls(r => r.FailAlways(418))
+				.ClientCalls(r => r.OnPort(9201).SucceedAlways())
+				.StaticNodePool()
+				.Settings(s => s.DisablePing())
 		);
 
-		audit = await audit.TraceCall(
-			new ClientCall {
-				{ BadResponse, 9200 },
-			}
-		);
+		audit = await audit.TraceCall(new ClientCall { { BadResponse, 9200 }, });
 	}
 }

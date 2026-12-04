@@ -5,8 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Elastic.Transport.Products;
 using AwesomeAssertions;
+using Elastic.Transport.Products;
 
 namespace Elastic.Transport.Tests.Products;
 

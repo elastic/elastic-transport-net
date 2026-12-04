@@ -25,16 +25,11 @@ public class DisposeOnErrorTests
 	private static (TransportConfiguration, TrackingMemoryStreamFactory) Configure(bool disableDirectStreaming)
 	{
 		var factory = new TrackingMemoryStreamFactory();
-		var config = InMemoryConnectionFactory.Create() with
-		{
-			DisableDirectStreaming = disableDirectStreaming,
-			MemoryStreamFactory = factory
-		};
+		var config = InMemoryConnectionFactory.Create() with { DisableDirectStreaming = disableDirectStreaming, MemoryStreamFactory = factory };
 		return (config, factory);
 	}
 
-	private static Endpoint EndpointFor() =>
-		new(new EndpointPath(HttpMethod.GET, "/"), new Node(new Uri("http://localhost:9200")));
+	private static Endpoint EndpointFor() => new(new EndpointPath(HttpMethod.GET, "/"), new Node(new Uri("http://localhost:9200")));
 
 	[Test]
 	[Arguments(true)]
@@ -50,9 +45,15 @@ public class DisposeOnErrorTests
 		Func<Task> call = async () =>
 		{
 			if (async)
-				_ = await config.RequestInvoker.ResponseFactory.CreateAsync<TestResponse>(EndpointFor(), bound, null, null, 200, null, stream, "application/json", -1, null, null);
+				_ = await config
+					.RequestInvoker
+					.ResponseFactory
+					.CreateAsync<TestResponse>(EndpointFor(), bound, null, null, 200, null, stream, "application/json", -1, null, null);
 			else
-				_ = config.RequestInvoker.ResponseFactory.Create<TestResponse>(EndpointFor(), bound, null, null, 200, null, stream, "application/json", -1, null, null);
+				_ = config
+					.RequestInvoker
+					.ResponseFactory
+					.Create<TestResponse>(EndpointFor(), bound, null, null, 200, null, stream, "application/json", -1, null, null);
 		};
 
 		_ = await call.Should().ThrowAsync<JsonException>();
@@ -72,9 +73,15 @@ public class DisposeOnErrorTests
 		Func<Task> call = async () =>
 		{
 			if (async)
-				_ = await config.RequestInvoker.ResponseFactory.CreateAsync<TestResponse>(EndpointFor(), bound, null, null, 200, null, new BrokenConnectionStream(), "application/json", -1, null, null);
+				_ = await config
+					.RequestInvoker
+					.ResponseFactory
+					.CreateAsync<TestResponse>(EndpointFor(), bound, null, null, 200, null, new BrokenConnectionStream(), "application/json", -1, null, null);
 			else
-				_ = config.RequestInvoker.ResponseFactory.Create<TestResponse>(EndpointFor(), bound, null, null, 200, null, new BrokenConnectionStream(), "application/json", -1, null, null);
+				_ = config
+					.RequestInvoker
+					.ResponseFactory
+					.Create<TestResponse>(EndpointFor(), bound, null, null, 200, null, new BrokenConnectionStream(), "application/json", -1, null, null);
 		};
 
 		_ = await call.Should().ThrowAsync<IOException>();
@@ -90,9 +97,15 @@ public class DisposeOnErrorTests
 		public override bool CanWrite => false;
 		public override long Length => throw new NotSupportedException();
 		public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-		public override void Flush() { }
+		public override void Flush()
+		{ }
 		public override int Read(byte[] buffer, int offset, int count) => throw new IOException("connection reset");
-		public override System.Threading.Tasks.Task<int> ReadAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken) => throw new IOException("connection reset");
+		public override System.Threading.Tasks.Task<int> ReadAsync(
+			byte[] buffer,
+			int offset,
+			int count,
+			System.Threading.CancellationToken cancellationToken
+		) => throw new IOException("connection reset");
 #if NET
 		public override System.Threading.Tasks.ValueTask<int> ReadAsync(Memory<byte> buffer, System.Threading.CancellationToken cancellationToken = default) => throw new IOException("connection reset");
 		public override int Read(Span<byte> buffer) => throw new IOException("connection reset");

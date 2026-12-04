@@ -12,8 +12,10 @@ namespace Elastic.Transport.Tests.Responses.Special;
 
 public class VoidResponseBuilderTests
 {
-	private static readonly byte[] Data = Encoding.UTF8.GetBytes("{\"_index\":\"my-index\",\"_id\":\"pZqC6JIB9RdSpcF8-3lq\",\"_version\":1,\"result\"" +
-		":\"created\",\"_shards\":{\"total\":1,\"successful\":1,\"failed\":0},\"_seq_no\":2,\"_primary_term\":1}");
+	private static readonly byte[] Data = Encoding.UTF8.GetBytes(
+		"{\"_index\":\"my-index\",\"_id\":\"pZqC6JIB9RdSpcF8-3lq\",\"_version\":1,\"result\"" +
+			":\"created\",\"_shards\":{\"total\":1,\"successful\":1,\"failed\":0},\"_seq_no\":2,\"_primary_term\":1}"
+	);
 
 	[Test]
 	public async Task ReturnsExpectedResponse()

@@ -29,15 +29,18 @@ public class TrackingRequestInvoker : IRequestInvoker
 			return _handler;
 		});
 
-	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData postData)
-		where TResponse : TransportResponse, new()
+	public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData postData) where TResponse : TransportResponse, new()
 	{
 		CallCount++;
 		return _requestInvoker.Request<TResponse>(endpoint, boundConfiguration, postData);
 	}
 
-	public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData postData, CancellationToken cancellationToken)
-		where TResponse : TransportResponse, new()
+	public Task<TResponse> RequestAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData postData,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new()
 	{
 		CallCount++;
 		return _requestInvoker.RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);

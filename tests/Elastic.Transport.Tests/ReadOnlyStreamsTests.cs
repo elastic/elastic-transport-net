@@ -92,10 +92,22 @@ public class ReadOnlyStreamsTests
 	{
 		public int Created { get; private set; }
 
-		public override MemoryStream Create() { Created++; return new MemoryStream(); }
+		public override MemoryStream Create()
+		{
+			Created++;
+			return new MemoryStream();
+		}
 
-		public override MemoryStream Create(byte[] bytes) { Created++; return new MemoryStream(bytes); }
+		public override MemoryStream Create(byte[] bytes)
+		{
+			Created++;
+			return new MemoryStream(bytes);
+		}
 
-		public override MemoryStream Create(byte[] bytes, int index, int count) { Created++; return new MemoryStream(bytes, index, count); }
+		public override MemoryStream Create(byte[] bytes, int index, int count)
+		{
+			Created++;
+			return new MemoryStream(bytes, index, count);
+		}
 	}
 }

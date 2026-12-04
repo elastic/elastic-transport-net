@@ -10,8 +10,7 @@ public abstract class IntegrationTestBase(DefaultCluster cluster) : IntegrationT
 {
 }
 
-public abstract class IntegrationTestBase<TCluster>(TCluster cluster)
-	where TCluster : DefaultCluster, new()
+public abstract class IntegrationTestBase<TCluster>(TCluster cluster) where TCluster : DefaultCluster, new()
 {
 	protected TCluster Cluster { get; } = cluster;
 	protected ITransport RequestHandler { get; } = cluster.CreateClient();

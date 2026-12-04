@@ -4,17 +4,28 @@
 
 using System;
 using System.Linq;
-using CsCheck;
 using AwesomeAssertions;
+using CsCheck;
 
 namespace Elastic.Transport.Properties.Tests;
 
 /// <summary>A node, driven through any sequence of operations, behaves like a small reference model after every step.</summary>
 public class NodeHealthModelProperties
 {
-	private enum Op { MarkDead, MarkAlive, Resurrect }
+	private enum Op
+	{
+		MarkDead,
+		MarkAlive,
+		Resurrect
+	}
 
-	private enum State { Untested, Alive, Dead, Resurrected }
+	private enum State
+	{
+		Untested,
+		Alive,
+		Dead,
+		Resurrected
+	}
 
 	/// <summary>The four states written as a table, independently of how Node implements them.</summary>
 	private sealed record Model(State State, int Failed, DateTimeOffset Until)
@@ -41,56 +52,84 @@ public class NodeHealthModelProperties
 
 	[Test]
 	public void ANodeMatchesTheModelAfterEveryOperation() =>
-		Gen.Enum<Op>().Array[0, 40].Sample(ops =>
-		{
-			var node = new Node(new Uri("http://localhost:9200"));
-			var model = Model.Start;
-			var history = new System.Collections.Generic.List<string>();
-
-			for (var i = 0; i < ops.Length; i++)
-			{
-				var until = DateTimeOffset.UnixEpoch.AddMinutes(i + 1);
-				history.Add(ops[i].ToString());
-				switch (ops[i])
+		Gen
+			.Enum<Op>()
+			.Array[0, 40]
+			.Sample(
+				ops =>
 				{
-					case Op.MarkDead: node.MarkDead(until); break;
-					case Op.MarkAlive: node.MarkAlive(); break;
-					case Op.Resurrect: node.Resurrect(); break;
-				}
-				model = model.Apply(ops[i], until);
+					var node = new Node(new Uri("http://localhost:9200"));
+					var model = Model.Start;
+					var history = new System.Collections.Generic.List<string>();
 
-				var because = string.Join(" > ", history);
-				_ = node.IsAlive.Should().Be(model.IsAlive, because);
-				_ = node.IsResurrected.Should().Be(model.IsResurrected, because);
-				_ = node.FailedAttempts.Should().Be(model.Failed, because);
-				_ = node.DeadUntil.Should().Be(model.Until, because);
-			}
-		}, iter: 1000);
+					for (var i = 0; i < ops.Length; i++)
+					{
+						var until = DateTimeOffset.UnixEpoch.AddMinutes(i + 1);
+						history.Add(ops[i].ToString());
+						switch (ops[i])
+						{
+							case Op.MarkDead:
+								node.MarkDead(until);
+								break;
+							case Op.MarkAlive:
+								node.MarkAlive();
+								break;
+							case Op.Resurrect:
+								node.Resurrect();
+								break;
+						}
+						model = model.Apply(ops[i], until);
+
+						var because = string.Join(" > ", history);
+						_ = node.IsAlive.Should().Be(model.IsAlive, because);
+						_ = node.IsResurrected.Should().Be(model.IsResurrected, because);
+						_ = node.FailedAttempts.Should().Be(model.Failed, because);
+						_ = node.DeadUntil.Should().Be(model.Until, because);
+					}
+				},
+				iter: 1000
+			);
 
 	[Test]
 	public void ACloneIsAnIndependentNodeInTheSameState() =>
-		Gen.Enum<Op>().Array[0, 20].Sample(ops =>
-		{
-			var node = new Node(new Uri("http://localhost:9200"));
-			for (var i = 0; i < ops.Length; i++)
-				Apply(node, ops[i], i);
+		Gen
+			.Enum<Op>()
+			.Array[0, 20]
+			.Sample(
+				ops =>
+				{
+					var node = new Node(new Uri("http://localhost:9200"));
+					for (var i = 0; i < ops.Length; i++)
+						Apply(node, ops[i], i);
 
-			var clone = node.Clone();
+					var clone = node.Clone();
 
-			_ = (clone.IsAlive, clone.IsResurrected, clone.FailedAttempts, clone.DeadUntil)
-				.Should().Be((node.IsAlive, node.IsResurrected, node.FailedAttempts, node.DeadUntil));
+					_ = (clone.IsAlive, clone.IsResurrected, clone.FailedAttempts, clone.DeadUntil).Should().Be(
+						(node.IsAlive, node.IsResurrected, node.FailedAttempts, node.DeadUntil)
+					);
 
-			clone.MarkDead(DateTimeOffset.UnixEpoch.AddYears(1));
-			_ = node.FailedAttempts.Should().Be(ops.Count(o => o == Op.MarkDead) - LastResetCount(ops), "changing the clone must not change the original");
-		}, iter: 300);
+					clone.MarkDead(DateTimeOffset.UnixEpoch.AddYears(1));
+					_ = node
+						.FailedAttempts
+						.Should()
+						.Be(ops.Count(o => o == Op.MarkDead) - LastResetCount(ops), "changing the clone must not change the original");
+				},
+				iter: 300
+			);
 
 	private static void Apply(Node node, Op op, int i)
 	{
 		switch (op)
 		{
-			case Op.MarkDead: node.MarkDead(DateTimeOffset.UnixEpoch.AddMinutes(i + 1)); break;
-			case Op.MarkAlive: node.MarkAlive(); break;
-			case Op.Resurrect: node.Resurrect(); break;
+			case Op.MarkDead:
+				node.MarkDead(DateTimeOffset.UnixEpoch.AddMinutes(i + 1));
+				break;
+			case Op.MarkAlive:
+				node.MarkAlive();
+				break;
+			case Op.Resurrect:
+				node.Resurrect();
+				break;
 		}
 	}
 

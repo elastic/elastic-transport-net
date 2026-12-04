@@ -23,11 +23,18 @@ public class CancellationInPingAndSniffTests
 
 		public ResponseFactory ResponseFactory => _ok.ResponseFactory;
 
-		public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new() =>
-			_ok.Request<TResponse>(endpoint, boundConfiguration, postData);
+		public TResponse Request<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData
+		) where TResponse : TransportResponse, new() => _ok.Request<TResponse>(endpoint, boundConfiguration, postData);
 
-		public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-			where TResponse : TransportResponse, new()
+		public Task<TResponse> RequestAsync<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData,
+			CancellationToken cancellationToken
+		) where TResponse : TransportResponse, new()
 		{
 			_ = Interlocked.Increment(ref Calls);
 			if (trigger(endpoint))
@@ -38,7 +45,8 @@ public class CancellationInPingAndSniffTests
 			return _ok.RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
 		}
 
-		public void Dispose() { }
+		public void Dispose()
+		{ }
 	}
 
 	private static (DistributedTransport, CancelsOn, CancellationTokenSource) Transport(Func<Endpoint, bool> trigger, bool ping, bool sniffOnStartup)
@@ -46,12 +54,12 @@ public class CancellationInPingAndSniffTests
 		var cts = new CancellationTokenSource();
 		var invoker = new CancelsOn(cts, trigger);
 		var pool = new SniffingNodePool([new Uri("http://127.0.0.1:9200"), new Uri("http://127.0.0.1:9201")], randomize: false);
-		var config = new TransportConfiguration(pool, invoker, productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)))
-		{
-			DisablePings = !ping,
-			SniffsOnStartup = sniffOnStartup,
-			ThrowExceptions = false,
-		};
+		var config = new TransportConfiguration(
+			pool,
+			invoker,
+			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
+		)
+		{ DisablePings = !ping, SniffsOnStartup = sniffOnStartup, ThrowExceptions = false, };
 		return (new DistributedTransport(config), invoker, cts);
 	}
 

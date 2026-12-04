@@ -18,7 +18,12 @@ public class ForceNodeOnSingleNodePool
 	{
 		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(PoolNode), new InMemoryRequestInvoker()));
 
-		var forced = await transport.RequestAsync<VoidResponse>(new EndpointPath(HttpMethod.GET, "/"), null, null, new RequestConfiguration { ForceNode = Forced });
+		var forced = await transport.RequestAsync<VoidResponse>(
+			new EndpointPath(HttpMethod.GET, "/"),
+			null,
+			null,
+			new RequestConfiguration { ForceNode = Forced }
+		);
 		var pooled = await transport.GetAsync<VoidResponse>("/");
 
 		_ = forced.ApiCallDetails.Uri!.Host.Should().Be(Forced.Host);
