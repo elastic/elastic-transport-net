@@ -134,6 +134,7 @@ jobs:
     if: github.event_name != 'pull_request'
     permissions:
       contents: write # the report on the release
+      id-token: write # the OIDC token that NuGet/login trades for a nuget.org key
       issues: write # as before the permissions moved here
       packages: write # the canary packages
     runs-on: ubuntu-latest
@@ -174,7 +175,16 @@ jobs:
       name: publish canary packages to feedz.io
       if: github.event_name == 'push' && startswith(github.ref, 'refs/heads')
 
-    - run: dotnet nuget push 'build/output/*.nupkg' -k ${{secrets.NUGET_ORG_API_KEY}} -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
+    # Trusted publishing: nuget.org matches the token against the policy of the user in NUGET_USER (this repository and
+    # ci.yml) and returns a key that expires after an hour, so the login runs right before the push.
+    - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      name: nuget.org login
+      id: nuget-login
+      if: github.event_name == 'release'
+      with:
+        user: ${{ secrets.NUGET_USER }}
+
+    - run: dotnet nuget push 'build/output/*.nupkg' -k ${{steps.nuget-login.outputs.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
       name: release to nuget.org
       if: github.event_name == 'release'
 
