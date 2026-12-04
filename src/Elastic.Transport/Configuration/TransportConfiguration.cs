@@ -17,14 +17,6 @@ namespace Elastic.Transport;
 /// </summary>
 public record TransportConfiguration : ITransportConfiguration, IHasPipelineProvider
 {
-	/// <summary>
-	/// Detects whether we are running on .NET Core with CurlHandler.
-	/// If this is true, we will set a very restrictive <see cref="DefaultConnectionLimit"/>
-	/// As the old curl based handler is known to bleed TCP connections:
-	/// <para>https://github.com/dotnet/runtime/issues/22366</para>
-	/// </summary>
-	private static bool UsingCurlHandler => ConnectionInfo.UsingCurlHandler;
-
 	//public static MemoryStreamFactory Default { get; } = RecyclableMemoryStreamFactory.Default;
 	// ReSharper disable once RedundantNameQualifier
 	/// <summary>
@@ -42,16 +34,20 @@ public record TransportConfiguration : ITransportConfiguration, IHasPipelineProv
 	/// </summary>
 	public static readonly TimeSpan DefaultDnsRefreshTimeout = TimeSpan.FromMinutes(5);
 
-#pragma warning disable 1587
-#pragma warning disable 1570
 	/// <summary>
-	/// The default concurrent connection limit for outgoing http requests. Defaults to <c>80</c>
-#if !NETFRAMEWORK    /// <para>Except for <see cref="HttpClientHandler"/> implementations based on curl, which defaults to <see cref="Environment.ProcessorCount"/></para>
-#endif
+	/// The default concurrent connection limit for outgoing http requests: none (<see cref="int.MaxValue"/>).
+	/// <para>
+	/// The limit used to be 80, and a very low one for the curl based handler of early .NET Core, which bled TCP connections
+	/// (https://github.com/dotnet/runtime/issues/22366). That handler is gone, and a limit is itself a throughput cap: requests over it
+	/// wait inside the handler, that wait counts against <see cref="IRequestConfiguration.RequestTimeout"/>, and a timeout there is
+	/// indistinguishable from a node that does not answer. Set <see cref="ITransportConfiguration.ConnectionLimit"/> to bound it.
+	/// </para>
+	/// <para>
+	/// It is an explicit value, rather than "not set", because .NET Framework's <c>ServicePoint</c> allows only 2 connections per host
+	/// until a limit is set.
+	/// </para>
 	/// </summary>
-#pragma warning restore 1570
-#pragma warning restore 1587
-	public static readonly int DefaultConnectionLimit = UsingCurlHandler ? Environment.ProcessorCount : 80;
+	public static readonly int DefaultConnectionLimit = int.MaxValue;
 
 	/// <summary>
 	/// Creates a new instance of <see cref="TransportConfiguration"/>

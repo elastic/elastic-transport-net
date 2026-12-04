@@ -27,7 +27,7 @@ public interface ITransportConfiguration : IRequestConfiguration, IDisposable
 	IRequestInvoker RequestInvoker { get; }
 
 	/// <summary>
-	/// Limits the number of concurrent connections that can be opened to an endpoint. Defaults to 80 (see
+	/// Limits the number of concurrent connections that can be opened to an endpoint. Defaults to no limit (see
 	/// <see cref="TransportConfiguration.DefaultConnectionLimit" />).
 	/// <para>
 	/// For Desktop CLR, this setting applies to the DefaultConnectionLimit property on the  ServicePointManager object when creating
