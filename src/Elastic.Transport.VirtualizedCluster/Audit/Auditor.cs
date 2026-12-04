@@ -31,6 +31,16 @@ public sealed class Auditor
 		StartedUp = true;
 	}
 
+	// The auditor that continues on the clusters of this one, with its hooks: they are documented as called for every call, and the start-up
+	// hooks stay silent because it has started up.
+	private Auditor(Components.VirtualizedCluster cluster, Components.VirtualizedCluster clusterAsync, Auditor previous) : this(cluster, clusterAsync)
+	{
+		AssertPoolAfterCall = previous.AssertPoolAfterCall;
+		AssertPoolAfterStartup = previous.AssertPoolAfterStartup;
+		AssertPoolBeforeCall = previous.AssertPoolBeforeCall;
+		AssertPoolBeforeStartup = previous.AssertPoolBeforeStartup;
+	}
+
 	/// <summary>Called with the node pool after every call, on both paths.</summary>
 	public Action<NodePool> AssertPoolAfterCall { get; set; }
 	/// <summary>Called with the node pool after the first call (the startup), on both paths.</summary>
@@ -92,7 +102,7 @@ public sealed class Auditor
 		if (!StartedUp)
 			AssertPoolAfterStartup?.Invoke(_clusterAsync.ConnectionPool);
 		AssertPoolAfterCall?.Invoke(_clusterAsync.ConnectionPool);
-		return new Auditor(_cluster, _clusterAsync);
+		return new Auditor(_cluster, _clusterAsync, this);
 	}
 
 	/// <summary>Makes a call on both paths and asserts its audit trails and response against <paramref name="callTrace"/>.</summary>
@@ -152,7 +162,7 @@ public sealed class Auditor
 	public async Task<Auditor> TraceUnexpectedTransportException(ClientCall callTrace, Action<UnexpectedTransportException> assert)
 	{
 		await TraceException(callTrace, assert).ConfigureAwait(false);
-		return new Auditor(_cluster, _clusterAsync);
+		return new Auditor(_cluster, _clusterAsync, this);
 	}
 
 #pragma warning disable 1998
@@ -230,7 +240,7 @@ public sealed class Auditor
 
 		AsyncAuditTrail = exception.AuditTrail;
 		AssertPoolAfterCall?.Invoke(_clusterAsync.ConnectionPool);
-		return new Auditor(_cluster, _clusterAsync);
+		return new Auditor(_cluster, _clusterAsync, this);
 	}
 
 	private Auditor AssertAuditTrails(ClientCall callTrace, int nthCall)
@@ -250,7 +260,7 @@ public sealed class Auditor
 
 		callTrace.AssertPoolAfterCall?.Invoke(_cluster.ConnectionPool);
 		callTrace.AssertPoolAfterCall?.Invoke(_clusterAsync.ConnectionPool);
-		return new Auditor(_cluster, _clusterAsync);
+		return new Auditor(_cluster, _clusterAsync, this);
 	}
 
 
