@@ -28,7 +28,15 @@ public static class RequestModel
 		public Dictionary<int, Health> Health = Enumerable.Range(0, s.Nodes).ToDictionary(i => i, _ => RequestModel.Health.Untested);
 		public List<Call> Calls = [];
 		public int Cursor = -1;
-		public double Elapsed;
+
+		// a node that is out of rotation is out until a time, and the time it stays out grows with its consecutive failures
+		public Dictionary<int, double> Until = [];
+		public Dictionary<int, int> Attempts = [];
+
+		// seconds since the pool was made; the request's own time is what has passed since it started
+		public double Clock;
+		public double Started;
+		public double Elapsed => Clock - Started;
 		public int Count;
 		public bool StaleDone;
 		public bool StaleBackedOff;
@@ -44,31 +52,46 @@ public static class RequestModel
 
 	private sealed class Stop : Exception;
 
-	public static Outcome Expected(RequestScenario s)
-	{
-		// the retry budget is bound when the request starts, from the request's own value and the size of the pool then: a pool of two
-		// nodes allows one retry for the whole request, whatever a sniff finds after
-		var st = new State(s)
-		{
-			ResolvedMaxRetries = s.ForceNode is not null ? 0 : Math.Min(s.MaxRetries ?? int.MaxValue, s.Pool == PoolKind.Single ? 0 : s.Nodes - 1)
-		};
-		var success = false;
-		try
-		{
-			success = Run(s, st);
-		}
-		catch (Stop)
-		{
-			// the request ended: cancelled, or a failure no other node can fix
-		}
+	public static Outcome Expected(RequestScenario s) => new ModelRun(s).Request(s, 0);
 
-		return new Outcome(
-			st.Calls,
-			success,
-			st.Cancelled ? "cancelled" : st.StartupFailed ? "startup sniff failed" : null,
-			st.Pool.Where(i => st.Health[i] is Health.Dead or Health.Resurrected).Select(i => RequestScenario.BasePort + i).OrderBy(p => p).ToList(),
-			st.Pool.Select(i => RequestScenario.BasePort + i).ToList()
-		);
+	/// <summary>A pool and what it remembers between requests: which nodes are out of rotation until when, the cursor, the time.</summary>
+	public sealed class ModelRun(RequestScenario first)
+	{
+		private readonly State _st = new(first);
+
+		/// <summary>Another request on the same pool, <paramref name="advanceSeconds"/> after the last one finished.</summary>
+		public Outcome Request(RequestScenario s, double advanceSeconds)
+		{
+			var st = _st;
+			st.Clock += advanceSeconds;
+			st.Started = st.Clock;
+			st.Calls = [];
+			st.Count = 0;
+			st.Cancelled = false;
+			st.StartupFailed = false;
+			st.Forced = s.ForceNode is not null;
+
+			// the retry budget is bound when the request starts, from the request's own value and the size of the pool then: a pool of two
+			// nodes allows one retry for the whole request, whatever a sniff finds after
+			st.ResolvedMaxRetries = s.ForceNode is not null ? 0 : Math.Min(s.MaxRetries ?? int.MaxValue, s.Pool == PoolKind.Single ? 0 : st.Pool.Count - 1);
+			var success = false;
+			try
+			{
+				success = Run(s, st);
+			}
+			catch (Stop)
+			{
+				// the request ended: cancelled, or a failure no other node can fix
+			}
+
+			return new Outcome(
+				st.Calls,
+				success,
+				st.Cancelled ? "cancelled" : st.StartupFailed ? "startup sniff failed" : null,
+				st.Pool.Where(i => st.Health[i] is Health.Dead or Health.Resurrected).Select(i => RequestScenario.BasePort + i).OrderBy(p => p).ToList(),
+				st.Pool.Select(i => RequestScenario.BasePort + i).ToList()
+			);
+		}
 	}
 
 	private static bool Run(RequestScenario s, State st)
@@ -149,9 +172,12 @@ public static class RequestModel
 					continue;
 				}
 
-				if (position >= view.Count || Depleted(s, st, attempted))
+				if (position >= view.Count)
 					return false;
 				node = view[position++];
+				Hand(st, node);
+				if (Depleted(s, st, attempted))
+					return false;
 			}
 
 			attempted++;
@@ -166,14 +192,24 @@ public static class RequestModel
 		}
 	}
 
+	// the pool hands a node that was out of rotation, and is due, out again as resurrected: it is pinged before it is used
+	private static void Hand(State st, int node)
+	{
+		if (st.Health[node] == Health.Dead)
+			st.Health[node] = Health.Resurrected;
+	}
+
 	private static bool Depleted(RequestScenario s, State st, int attempted) =>
 		attempted >= st.ResolvedMaxRetries + 1 || st.Elapsed >= s.MaxRetryTimeoutSeconds * 0.98;
+
+	// a node is in rotation when it is alive, or when the time it was taken out until has passed
+	private static bool InRotation(State st, int node) => st.Health[node] is Health.Untested or Health.Alive || st.Until.GetValueOrDefault(node) <= st.Clock;
 
 	// the alive nodes, starting where the pool's cursor says (sticky pools always start at the first)
 	private static List<int> NewView(RequestScenario s, State st)
 	{
 		st.Cursor++;
-		var alive = st.Pool.Where(i => st.Health[i] is Health.Untested or Health.Alive).ToList();
+		var alive = st.Pool.Where(i => InRotation(st, i)).ToList();
 		if (alive.Count == 0)
 		{
 			var retry = st.Pool[st.Cursor % st.Pool.Count];
@@ -237,7 +273,7 @@ public static class RequestModel
 	private static (NodeResult Result, bool Stale) CallNode(RequestScenario s, State st, int node, bool singlePath, int generation)
 	{
 		Record(s, st, node, CallKind.Call);
-		st.Elapsed += s.LatencySeconds[node];
+		st.Clock += s.LatencySeconds[node];
 		var stale = false;
 
 		switch (s.Answers[node])
@@ -273,13 +309,21 @@ public static class RequestModel
 	private static void Alive(State st, int node, int generation)
 	{
 		if (!st.Forced && st.Generation == generation && st.Pool.Contains(node))
+		{
 			st.Health[node] = Health.Alive;
+			st.Attempts[node] = 0;
+		}
 	}
 
 	private static void Dead(State st, int node, int generation)
 	{
 		if (!st.Forced && st.Generation == generation && st.Pool.Contains(node))
+		{
+			var attempts = st.Attempts.GetValueOrDefault(node);
+			st.Until[node] = st.Clock + Math.Min(60.0 * 2 * Math.Pow(2, attempts * 0.5 - 1), 30 * 60);
+			st.Attempts[node] = attempts + 1;
 			st.Health[node] = Health.Dead;
+		}
 	}
 
 	private static void Record(RequestScenario s, State st, int node, CallKind kind)
@@ -321,6 +365,8 @@ public static class RequestModel
 		st.Generation++;
 		st.Pool = s.SniffResult.ToList();
 		st.Health = Enumerable.Range(0, s.Nodes).ToDictionary(i => i, _ => Health.Untested);
+		st.Until = [];
+		st.Attempts = [];
 		st.Cursor = -1;
 	}
 }

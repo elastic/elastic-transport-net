@@ -16,7 +16,9 @@ public class VirtualClusterStatusTests
 	[Arguments(404)]
 	public void ASucceedingRuleAnswersWithTheStatusCodeItWasGiven(int status)
 	{
-		var response = Virtual.Elasticsearch.Bootstrap(1)
+		var response = Virtual
+			.Elasticsearch
+			.Bootstrap(1)
 			.ClientCalls(r => r.SucceedAlways(status))
 			.StaticNodePool()
 			.Settings(s => s.DisablePing().ThrowExceptions(false))
@@ -30,7 +32,9 @@ public class VirtualClusterStatusTests
 	[Arguments(404)]
 	public async Task ASucceedingRuleAnswersWithTheStatusCodeItWasGivenAsync(int status)
 	{
-		var response = await Virtual.Elasticsearch.Bootstrap(1)
+		var response = await Virtual
+			.Elasticsearch
+			.Bootstrap(1)
 			.ClientCalls(r => r.SucceedAlways(status))
 			.StaticNodePool()
 			.Settings(s => s.DisablePing().ThrowExceptions(false))
