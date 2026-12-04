@@ -28,7 +28,7 @@ jobs:
 
       - name: Build, validate and publish the docs
         id: deployment
-        uses: elastic/docs-builder/actions/publish@2969ba615d177c363a729732cfadab5bec9eee8f # main, pinned like the other workflows
+        uses: elastic/docs-builder/actions/publish@v1
         with:
           # the repository is public: the site lives under /elastic-transport-net/
           private: false
