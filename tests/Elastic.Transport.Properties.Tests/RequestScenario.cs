@@ -380,6 +380,8 @@ public static class ScenarioRunner
 	public static IReadOnlyList<Outcome> RunSequence(
 		PoolKind pool,
 		bool pingEnabled,
+		bool sniffOnStartup,
+		bool sniffOnFault,
 		IReadOnlyList<RequestScenario> steps,
 		IReadOnlyList<int> advance,
 		bool isAsync
@@ -407,9 +409,9 @@ public static class ScenarioRunner
 		)
 		{
 			DisablePings = !pingEnabled,
-			SniffsOnStartup = false,
-			SniffsOnConnectionFault = false,
-			SniffInformationLifeSpan = TimeSpan.FromDays(100), // the clock moves by hours across a sequence: the pool must not turn stale
+			SniffsOnStartup = sniffOnStartup,
+			SniffsOnConnectionFault = sniffOnFault,
+			SniffInformationLifeSpan = TimeSpan.FromHours(1),
 			ThrowExceptions = false,
 			MaxRetryTimeout = TimeSpan.FromSeconds(60),
 			RequestTimeout = TimeSpan.FromSeconds(60),
