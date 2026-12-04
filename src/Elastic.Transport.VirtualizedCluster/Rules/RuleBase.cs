@@ -11,9 +11,6 @@ namespace Elastic.Transport.VirtualizedCluster.Rules;
 /// <summary>What a rule of a <see cref="Components.VirtualCluster"/> describes: when it applies, what it answers and how often.</summary>
 public interface IRule
 {
-	/// <summary>The value or exception to return after the call succeeds</summary>
-	RuleOption<Exception, int>? AfterSucceeds { get; set; }
-
 	/// <summary>This rule is constrain on the node with this port number</summary>
 	int? OnPort { get; set; }
 
@@ -51,7 +48,6 @@ public interface IRule
 public abstract class RuleBase<TRule> : IRule where TRule : RuleBase<TRule>, IRule
 {
 	private int _executeCount;
-	RuleOption<Exception, int>? IRule.AfterSucceeds { get; set; }
 	int? IRule.OnPort { get; set; }
 	Func<string, bool> IRule.PathFilter { get; set; }
 	RuleOption<Exception, int>? IRule.Return { get; set; }

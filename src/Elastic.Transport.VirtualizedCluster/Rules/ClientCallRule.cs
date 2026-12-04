@@ -44,21 +44,6 @@ public sealed class ClientCallRule : RuleBase<ClientCallRule>, IClientCallRule
 		return this;
 	}
 
-	/// <summary>What the cluster does once the rule has run out after succeeding: an exception to throw or a status code to answer with.</summary>
-	/// <param name="errorState">An exception or an HTTP status code.</param>
-	public ClientCallRule AfterSucceeds(RuleOption<Exception, int>? errorState = null)
-	{
-		Self.AfterSucceeds = errorState;
-		return this;
-	}
-
-	/// <summary>Once the rule has run out after succeeding, the cluster throws a connection exception.</summary>
-	public ClientCallRule ThrowsAfterSucceeds()
-	{
-		Self.AfterSucceeds = new TheException();
-		return this;
-	}
-
 	/// <summary>Every call succeeds, for as long as the rule is the first that applies.</summary>
 	/// <param name="validResponseCode">The HTTP status code to answer with.</param>
 	public ClientCallRule SucceedAlways(int? validResponseCode = 200) => Succeeds(TimesHelper.Always, validResponseCode);
