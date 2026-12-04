@@ -512,7 +512,9 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 	) where TResponse : TransportResponse, new()
 	{
 		response ??= ex.Response as TResponse;
-		pipeline.MarkDead(node);
+		// Bad credentials, or a failure of the request itself, say nothing against the node: it answered, and it is up.
+		if (ex.Recoverable)
+			pipeline.MarkDead(node);
 		(attempt.SeenExceptions ??= new List<PipelineException>(1)).Add(ex);
 	}
 
