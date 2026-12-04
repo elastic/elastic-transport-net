@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System;
+using System.Threading;
 using System.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
@@ -55,22 +56,41 @@ public class NodeUriProperties
 		_ = new Endpoint(path, node).Uri.AbsolutePath.Should().Be("/idx/_bulk", "a different path in between does not change what the first path means");
 	}
 
+	// A Uri fills itself in on first use, and a Uri shared by concurrent requests is first used by several threads at once: the race is only
+	// there for the first reads of each new Uri, so a fresh node and a path that keeps changing are what is repeated.
 	[Test]
 	public async Task ConcurrentRequestsOnOneNodeEachGetTheirOwnPathsUri()
 	{
-		var node = new Node(new Uri("http://10.0.0.1:9200"));
-		var wrong = await Task.WhenAll(Enumerable.Range(0, 8).Select(w => Task.Run(() =>
+		string? firstWrong = null;
+		var total = 0;
+		for (var round = 0; round < 40 && total == 0; round++)
 		{
-			var bad = 0;
-			for (var i = 0; i < 20_000; i++)
+			var node = new Node(new Uri("http://10.0.0.1:9200"));
+			var wrong = await Task.WhenAll(Enumerable.Range(0, 8).Select(w => Task.Run(() =>
 			{
-				var p = (w + i) % 3 == 0 ? "/a" : "/b";
-				if (new Endpoint(new EndpointPath(HttpMethod.GET, p), node).Uri.AbsolutePath != p)
+				var bad = 0;
+				for (var i = 0; i < 5_000; i++)
+				{
+					var p = (w + i) % 3 == 0 ? "/a" : "/b";
+					try
+					{
+						var uri = new Endpoint(new EndpointPath(HttpMethod.GET, p), node).Uri;
+						var got = uri.AbsolutePath;
+						if (got == p && uri.PathAndQuery == p && uri.AbsoluteUri == "http://10.0.0.1:9200" + p)
+							continue;
+						_ = Interlocked.CompareExchange(ref firstWrong, $"asked {p}, got {got} ({uri.AbsoluteUri})", null);
+					}
+					catch (Exception e)
+					{
+						_ = Interlocked.CompareExchange(ref firstWrong, $"asked {p}, the Uri threw {e.GetType().Name}", null);
+					}
 					bad++;
-			}
-			return bad;
-		})));
+				}
+				return bad;
+			})));
+			total += wrong.Sum();
+		}
 
-		_ = wrong.Sum().Should().Be(0);
+		_ = total.Should().Be(0, firstWrong);
 	}
 }
