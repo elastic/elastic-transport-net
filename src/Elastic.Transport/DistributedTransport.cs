@@ -258,6 +258,9 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 										break;
 
 									case NodeStep.Call:
+										// An earlier node's answer is replaced here. A response that leaves its stream open (a stream or pipe response)
+										// holds that node's connection until it is disposed, and nobody else will.
+										var earlier = response;
 										if (isAsync)
 											response = await pipeline.CallProductEndpointAsync<TResponse>(
 												endpoint,
@@ -268,6 +271,9 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 											).ConfigureAwait(false);
 										else
 											response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
+
+										if (earlier is IDisposable earlierDisposable && !ReferenceEquals(earlier, response))
+											earlierDisposable.Dispose();
 
 										step = response.ApiCallDetails.SuccessOrKnownError ? NodeStep.Settle : NodeStep.TakeOutOfRotation;
 										break;
