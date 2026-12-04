@@ -142,7 +142,9 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 
 			TResponse? response = null;
 
-			var endpoint = Endpoint.Empty(path);
+			// Made when a node is chosen. An endpoint builds its Uri from the node and the path, so one made up front as a placeholder
+			// cost a Uri (and its string) on every request only to be replaced; it is made only for a request that never reached a node.
+			Endpoint? endpoint = null;
 
 			if (activity is { IsAllDataRequested: true })
 			{
@@ -153,14 +155,14 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 				activity.SetTag(OpenTelemetryAttributes.ElasticTransportProductVersion, Configuration.ProductRegistration.ProductAssemblyVersion);
 				activity.SetTag(OpenTelemetryAttributes.ElasticTransportVersion, ReflectedVersionInfo.TransportVersion);
 				activity.SetTag(SemanticConventions.UserAgentOriginal, Configuration.UserAgent?.ToString());
-				activity.SetTag(SemanticConventions.HttpRequestMethod, endpoint.Method.GetStringValue());
+				activity.SetTag(SemanticConventions.HttpRequestMethod, path.Method.GetStringValue());
 			}
 
 			// A single-node request needs no per-request bookkeeping unless something fails, so it does not allocate
 			// a RequestAttempt up front. Walking several nodes always does.
 			if (pipeline.TryGetSingleNode(out var singleNode) && singleNode is not null)
 			{
-				endpoint = endpoint with { Node = singleNode };
+				endpoint = new Endpoint(path, singleNode);
 				// No value in marking a single node as dead. We have no other options!
 				attemptedNodes = 1;
 				SetServerTags(activity, endpoint);
@@ -217,7 +219,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 					{
 						var node = attempt.Current!;
 						attempt.AttemptedNodes++;
-						endpoint = endpoint with { Node = node };
+						endpoint = new Endpoint(path, node);
 
 						// If multiple nodes are attempted, the final node attempted will be used to set the operation span attributes.
 						// Each physical node attempt in CallProductEndpoint will also record these attributes.
@@ -363,7 +365,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 				OpenTelemetry.SetCommonAttributes(activity, Configuration);
 
 			var finalized = FinalizeResponse(
-				endpoint,
+				endpoint ?? Endpoint.Empty(path),
 				boundConfiguration,
 				data,
 				pipeline,
