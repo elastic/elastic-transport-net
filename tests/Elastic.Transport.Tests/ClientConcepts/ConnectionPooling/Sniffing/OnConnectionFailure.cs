@@ -192,7 +192,8 @@ public class OnConnectionFailure
 		{
 			{ PingFailure, a => HostAssert(a, "localhost", 9200) },
 			{ SniffOnFail },
-			{ SniffSuccess, a => SniffUrlAssert(a, "localhost", 9200) },
+			// the node that has just failed its ping is out of rotation before the sniff, so the sniff asks the other one
+			{ SniffSuccess, a => SniffUrlAssert(a, "localhost", 9201) },
 			{ PingSuccess, a => HostAssert(a, "10.0.12.1", 9200) },
 			{ HealthyResponse, a => HostAssert(a, "10.0.12.1", 9200) },
 			{ pool => pool.Nodes.Count.Should().Be(10) }
