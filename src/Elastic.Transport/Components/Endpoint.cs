@@ -35,7 +35,7 @@ public record Endpoint(in EndpointPath Path, Node Node)
 	public bool IsEmpty => Node == EmptyNode;
 
 	/// <summary> The <see cref="Uri" /> for the request. </summary>
-	public Uri Uri { get; private init; } = new(Node.Uri, Path.PathAndQuery);
+	public Uri Uri { get; private init; } = Node.UriFor(Path.PathAndQuery);
 
 	/// <summary> The HTTP method used for the request (e.g., GET, POST, PUT, DELETE, HEAD). </summary>
 	public HttpMethod Method => Path.Method;
@@ -54,7 +54,7 @@ public record Endpoint(in EndpointPath Path, Node Node)
 		init
 		{
 			field = value;
-			Uri = new(Node.Uri, Path.PathAndQuery);
+			Uri = value.UriFor(Path.PathAndQuery);
 		}
 	} = Node;
 

@@ -128,6 +128,30 @@ public sealed class Node : IEquatable<Node>
 	/// </summary>
 	public Uri CreatePath(string path) => new(Uri, path);
 
+	private sealed class PathUri(string path, Uri uri)
+	{
+		public string Path { get; } = path;
+		public Uri Uri { get; } = uri;
+	}
+
+	private PathUri? _lastPathUri;
+
+	/// <summary>
+	/// The <see cref="Uri"/> of <paramref name="pathAndQuery"/> on this node, the same instance for the same path as last time: a client
+	/// that indexes sends one path (<c>/_bulk</c>) over and over to the same nodes, and building the <see cref="Uri"/> (and its string) for
+	/// each request was a parse and about 110 B per request. A path that differs from the last one is built and remembered in its place.
+	/// </summary>
+	internal Uri UriFor(string pathAndQuery)
+	{
+		var last = Volatile.Read(ref _lastPathUri);
+		if (last is not null && string.Equals(last.Path, pathAndQuery, StringComparison.Ordinal))
+			return last.Uri;
+
+		var uri = new Uri(Uri, pathAndQuery);
+		Volatile.Write(ref _lastPathUri, new PathUri(pathAndQuery, uri));
+		return uri;
+	}
+
 	/// <summary>
 	/// Create a clone of the current node. This is used by <see cref="NodePool"/> implementations that supports reseeding the
 	/// list of nodes through <see cref="NodePool.Reseed"/>
