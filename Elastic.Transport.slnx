@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Elastic.Transport.Benchmarks/Elastic.Transport.Benchmarks.csproj" />
+    <Project Path="benchmarks/Elastic.Transport.HttpBenchmarks/Elastic.Transport.HttpBenchmarks.csproj" />
     <Project Path="benchmarks/Elastic.Transport.Profiling/Elastic.Transport.Profiling.csproj" />
   </Folder>
   <Folder Name="/build/">
