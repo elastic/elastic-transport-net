@@ -173,16 +173,27 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 				{
 					try
 					{
-						if (isAsync)
-							response = await pipeline.CallProductEndpointAsync<TResponse>(
-								endpoint,
-								boundConfiguration,
-								data,
-								auditor,
-								cancellationToken
-							).ConfigureAwait(false);
-						else
-							response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
+						// the call's audit is kept here, around the await, rather than in a method of the pipeline: see RequestPipeline.BeginCall
+						var audit = isAsync ? pipeline.BeginCall(endpoint, auditor) : null; // the sync call audits itself
+						try
+						{
+							if (isAsync)
+							{
+								response = await pipeline.InvokeAsync<TResponse>(endpoint, boundConfiguration, data, cancellationToken).ConfigureAwait(false);
+								pipeline.EndCall(audit, response, auditor);
+							}
+							else
+								response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
+						}
+						catch (Exception e) when (audit is not null)
+						{
+							RequestPipeline.FailCall(audit, e);
+							throw;
+						}
+						finally
+						{
+							audit?.Dispose();
+						}
 					}
 					catch (PipelineException pipelineException)
 					{
@@ -273,16 +284,31 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 										// An earlier node's answer is replaced here. A response that leaves its stream open (a stream or pipe response)
 										// holds that node's connection until it is disposed, and nobody else will.
 										var earlier = response;
-										if (isAsync)
-											response = await pipeline.CallProductEndpointAsync<TResponse>(
-												endpoint,
-												boundConfiguration,
-												data,
-												auditor,
-												cancellationToken
-											).ConfigureAwait(false);
-										else
-											response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
+										var audit = isAsync ? pipeline.BeginCall(endpoint, auditor) : null; // the sync call audits itself
+										try
+										{
+											if (isAsync)
+											{
+												response = await pipeline.InvokeAsync<TResponse>(
+													endpoint,
+													boundConfiguration,
+													data,
+													cancellationToken
+												).ConfigureAwait(false);
+												pipeline.EndCall(audit, response, auditor);
+											}
+											else
+												response = pipeline.CallProductEndpoint<TResponse>(endpoint, boundConfiguration, data, auditor);
+										}
+										catch (Exception e) when (audit is not null)
+										{
+											RequestPipeline.FailCall(audit, e);
+											throw;
+										}
+										finally
+										{
+											audit?.Dispose();
+										}
 
 										if (earlier is IDisposable earlierDisposable && !ReferenceEquals(earlier, response))
 											earlierDisposable.Dispose();
