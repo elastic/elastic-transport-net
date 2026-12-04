@@ -13,11 +13,14 @@ namespace Elastic.Transport.Tests;
 /// <summary>A rule that is valid for n calls runs for n calls, however many callers there are at once.</summary>
 public class VirtualRuleTimesTests
 {
-	private static Elastic.Transport.VirtualizedCluster.Components.VirtualizedCluster Cluster() => Virtual.Elasticsearch.Bootstrap(1)
-		.ClientCalls(r => r.Fails(Times(5), 503))
-		.ClientCalls(r => r.SucceedAlways())
-		.StaticNodePool()
-		.Settings(s => s.DisablePing().ThrowExceptions(false).MaximumRetries(0));
+	private static Elastic.Transport.VirtualizedCluster.Components.VirtualizedCluster Cluster() =>
+		Virtual
+			.Elasticsearch
+			.Bootstrap(1)
+			.ClientCalls(r => r.Fails(Times(5), 503))
+			.ClientCalls(r => r.SucceedAlways())
+			.StaticNodePool()
+			.Settings(s => s.DisablePing().ThrowExceptions(false).MaximumRetries(0));
 
 	[Test]
 	public async Task ARuleValidForFiveCallsFailsFiveCallsUnderConcurrentCallers()
@@ -37,7 +40,9 @@ public class VirtualRuleTimesTests
 		for (var round = 0; round < 50; round++)
 		{
 			var cluster = Cluster();
-			var calls = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(async () => (await cluster.ClientCallAsync()).ApiCallDetails.HttpStatusCode)));
+			var calls = await Task.WhenAll(
+				Enumerable.Range(0, 16).Select(_ => Task.Run(async () => (await cluster.ClientCallAsync()).ApiCallDetails.HttpStatusCode))
+			);
 
 			_ = calls.Count(s => s == 503).Should().Be(5, $"round {round}");
 		}

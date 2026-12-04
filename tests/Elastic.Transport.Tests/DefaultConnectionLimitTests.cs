@@ -84,7 +84,8 @@ public class DefaultConnectionLimitTests
 
 					var now = Interlocked.Increment(ref _inFlight);
 					int seen;
-					while (now > (seen = Volatile.Read(ref _peak)) && Interlocked.CompareExchange(ref _peak, now, seen) != seen) { }
+					while (now > (seen = Volatile.Read(ref _peak)) && Interlocked.CompareExchange(ref _peak, now, seen) != seen)
+					{ }
 					await Task.Delay(400).ConfigureAwait(false);
 					_ = Interlocked.Decrement(ref _inFlight);
 #if NET
@@ -128,14 +129,21 @@ public class DefaultConnectionLimitTests
 		var responses = await Task.WhenAll(Enumerable.Range(0, Requests).Select(_ => Task.Run(() => transport.GetAsync<VoidResponse>("/"))));
 
 		_ = responses.Should().OnlyContain(r => r.ApiCallDetails.HasSuccessfulStatusCode);
-		_ = server.Peak.Should().BeGreaterThanOrEqualTo(Requests / 2, "a limit of 2 connections per host, as .NET Framework has when none is set, would hold it at 2");
+		_ = server
+			.Peak
+			.Should()
+			.BeGreaterThanOrEqualTo(Requests / 2, "a limit of 2 connections per host, as .NET Framework has when none is set, would hold it at 2");
 	}
 
 	[Test]
 	public async Task AConfiguredLimitStillHoldsRequestsBack()
 	{
 		using var server = new SlowServer();
-		using var config = new TransportConfiguration(new Uri($"http://127.0.0.1:{server.Port}")) { ConnectionLimit = 3, RequestTimeout = TimeSpan.FromSeconds(30) };
+		using var config = new TransportConfiguration(new Uri($"http://127.0.0.1:{server.Port}"))
+		{
+			ConnectionLimit = 3,
+			RequestTimeout = TimeSpan.FromSeconds(30)
+		};
 		var transport = new DistributedTransport(config);
 
 		var responses = await Task.WhenAll(Enumerable.Range(0, 9).Select(_ => Task.Run(() => transport.GetAsync<VoidResponse>("/"))));

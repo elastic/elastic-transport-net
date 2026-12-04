@@ -24,25 +24,46 @@ public class RequestAttemptReuseTests
 
 		public ResponseFactory ResponseFactory => _ok.ResponseFactory;
 
-		public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new()
+		public TResponse Request<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData
+		) where TResponse : TransportResponse, new()
 		{
 			var ping = endpoint.Method == HttpMethod.HEAD;
 			if (endpoint.Node.Uri.Port == 9200)
-				return ping ? _unavailable.Request<TResponse>(endpoint, boundConfiguration, postData) : _ok.Request<TResponse>(endpoint, boundConfiguration, postData);
-			return !ping && Break ? throw new InvalidOperationException("the second node broke") : _ok.Request<TResponse>(endpoint, boundConfiguration, postData);
+				return ping
+					? _unavailable.Request<TResponse>(endpoint, boundConfiguration, postData)
+					: _ok.Request<TResponse>(endpoint, boundConfiguration, postData);
+			return !ping && Break
+				? throw new InvalidOperationException("the second node broke")
+				: _ok.Request<TResponse>(endpoint, boundConfiguration, postData);
 		}
 
-		public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-			where TResponse : TransportResponse, new() => Task.FromResult(Request<TResponse>(endpoint, boundConfiguration, postData));
+		public Task<TResponse> RequestAsync<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData,
+			CancellationToken cancellationToken
+		) where TResponse : TransportResponse, new() => Task.FromResult(Request<TResponse>(endpoint, boundConfiguration, postData));
 
-		public void Dispose() { }
+		public void Dispose()
+		{ }
 	}
 
 	private static (DistributedTransport, FirstPingFailsThenSecondBreaks) Transport()
 	{
 		var invoker = new FirstPingFailsThenSecondBreaks();
 		var pool = new StaticNodePool([new Uri("http://127.0.0.1:9200"), new Uri("http://127.0.0.1:9201")], randomize: false);
-		return (new DistributedTransport(new TransportConfiguration(pool, invoker, productRegistration: new Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration(typeof(Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration)))), invoker);
+		return (new DistributedTransport(
+			new TransportConfiguration(
+				pool,
+				invoker,
+				productRegistration: new Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration(
+					typeof(Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration)
+				)
+			)
+		), invoker);
 	}
 
 	private static TException Catch<TException>(Action action) where TException : Exception
@@ -87,14 +108,23 @@ public class RequestAttemptReuseTests
 		// fails its first ping, so fails over to the second node: two attempts
 		var failedOver = transport.Request<VoidResponse>(path, null, null, null);
 		// a request on a pool whose first node is healthy: one attempt, from the same thread, reusing the attempt the last one returned
-		var healthy = new DistributedTransport(new TransportConfiguration(
-			new StaticNodePool([new Uri("http://127.0.0.1:9201"), new Uri("http://127.0.0.1:9200")], randomize: false), invoker,
-			productRegistration: new Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration(typeof(Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration))));
+		var healthy = new DistributedTransport(
+			new TransportConfiguration(
+				new StaticNodePool([new Uri("http://127.0.0.1:9201"), new Uri("http://127.0.0.1:9200")], randomize: false),
+				invoker,
+				productRegistration: new Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration(
+					typeof(Elastic.Transport.Products.Elasticsearch.ElasticsearchProductRegistration)
+				)
+			)
+		);
 		var immediate = healthy.Request<VoidResponse>(path, null, null, null);
 
 		_ = failedOver.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
 		_ = immediate.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
 		_ = immediate.ApiCallDetails.AuditTrail!.Count(a => a.Event == Diagnostics.Auditing.AuditEvent.HealthyResponse).Should().Be(1);
-		_ = immediate.ApiCallDetails.AuditTrail!.Any(a => a.Event is Diagnostics.Auditing.AuditEvent.PingFailure or Diagnostics.Auditing.AuditEvent.BadResponse).Should().BeFalse("nothing of the request before it");
+		_ = immediate.ApiCallDetails.AuditTrail!
+			.Any(a => a.Event is Diagnostics.Auditing.AuditEvent.PingFailure or Diagnostics.Auditing.AuditEvent.BadResponse)
+			.Should()
+			.BeFalse("nothing of the request before it");
 	}
 }

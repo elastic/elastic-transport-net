@@ -18,8 +18,7 @@ namespace Elastic.Transport.Tests;
 /// </summary>
 public class RetryBudgetAfterSniffTests
 {
-	private const string ThreeNodes =
-		"{\"cluster_name\":\"c\",\"nodes\":{" +
+	private const string ThreeNodes = "{\"cluster_name\":\"c\",\"nodes\":{" +
 		"\"a\":{\"name\":\"a\",\"roles\":[\"master\",\"data\"],\"http\":{\"publish_address\":\"127.0.0.1:9200\"},\"settings\":{}}," +
 		"\"b\":{\"name\":\"b\",\"roles\":[\"master\",\"data\"],\"http\":{\"publish_address\":\"127.0.0.1:9201\"},\"settings\":{}}," +
 		"\"c\":{\"name\":\"c\",\"roles\":[\"master\",\"data\"],\"http\":{\"publish_address\":\"127.0.0.1:9202\"},\"settings\":{}}}}";
@@ -33,28 +32,32 @@ public class RetryBudgetAfterSniffTests
 
 		public ResponseFactory ResponseFactory => _ok.ResponseFactory;
 
-		private IRequestInvoker Pick(Endpoint e) =>
-			e.Path.PathAndQuery.Contains("_nodes") ? _sniff : e.Node.Uri.Port == 9200 ? _unavailable : _ok;
+		private IRequestInvoker Pick(Endpoint e) => e.Path.PathAndQuery.Contains("_nodes") ? _sniff : e.Node.Uri.Port == 9200 ? _unavailable : _ok;
 
-		public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new() =>
-			Pick(endpoint).Request<TResponse>(endpoint, boundConfiguration, postData);
+		public TResponse Request<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData
+		) where TResponse : TransportResponse, new() => Pick(endpoint).Request<TResponse>(endpoint, boundConfiguration, postData);
 
-		public Task<TResponse> RequestAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, CancellationToken cancellationToken)
-			where TResponse : TransportResponse, new() => Pick(endpoint).RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
+		public Task<TResponse> RequestAsync<TResponse>(
+			Endpoint endpoint,
+			BoundConfiguration boundConfiguration,
+			PostData? postData,
+			CancellationToken cancellationToken
+		) where TResponse : TransportResponse, new() => Pick(endpoint).RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
 
-		public void Dispose() { }
+		public void Dispose()
+		{ }
 	}
 
-	private static DistributedTransport Transport() => new(new TransportConfiguration(
-		new SniffingNodePool([new Uri("http://127.0.0.1:9200")], randomize: false),
-		new FirstNodeUnavailable(),
-		productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)))
-	{
-		SniffsOnStartup = true,
-		SniffsOnConnectionFault = false,
-		DisablePings = true,
-		ThrowExceptions = false,
-	});
+	private static DistributedTransport Transport() =>
+		new(new TransportConfiguration(
+			new SniffingNodePool([new Uri("http://127.0.0.1:9200")], randomize: false),
+			new FirstNodeUnavailable(),
+			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
+		)
+		{ SniffsOnStartup = true, SniffsOnConnectionFault = false, DisablePings = true, ThrowExceptions = false, });
 
 	[Test]
 	public async Task ASeededPoolThatSniffedThreeNodesFailsOverAcrossThem()
