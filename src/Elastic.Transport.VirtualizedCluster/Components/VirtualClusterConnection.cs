@@ -433,6 +433,9 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 		);
 	}
 
+	// The status code a succeeding rule was given (Succeeds(times, 404)); without one the in-memory invoker answers 200.
+	private static int? SuccessStatusCode(IRule rule) => rule.Return?.Match<int?>(_ => null, code => code);
+
 	private TResponse Success<TResponse, TRule>(
 		Endpoint endpoint,
 		BoundConfiguration boundConfiguration,
@@ -452,6 +455,7 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 			boundConfiguration,
 			postData,
 			successResponse(rule),
+			statusCode: SuccessStatusCode(rule),
 			contentType: rule.ReturnContentType
 		);
 	}
@@ -693,6 +697,7 @@ public class VirtualClusterRequestInvoker : IRequestInvoker
 			postData,
 			cancellationToken,
 			successResponse(rule),
+			statusCode: SuccessStatusCode(rule),
 			contentType: rule.ReturnContentType
 		).ConfigureAwait(false);
 	}
