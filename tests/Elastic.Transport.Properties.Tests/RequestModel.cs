@@ -271,10 +271,10 @@ public static class RequestModel
 				case Probe.Unauthorized:
 					return NodeResult.Stop;
 				case Probe.Fail:
-					// the transport sniffs first, and takes the node out of rotation after: the failed node is still in the pool the sniff asks
+					// out of rotation first, as for a call that failed: the sniff after it does not ask the node that has just failed
+					Dead(st, node, generation);
 					if (s.SniffOnFault && s.Reseeds && Sniff(s, st))
 						refresh = true;
-					Dead(st, node, generation);
 					return NodeResult.TryNext;
 			}
 		}

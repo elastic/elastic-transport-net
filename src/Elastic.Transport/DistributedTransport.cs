@@ -270,14 +270,24 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 										break;
 
 									case NodeStep.PingIfDue:
+										step = NodeStep.Call;
 										if (_productRegistration.SupportsPing)
 										{
-											if (isAsync)
-												await PingAsync(pipeline, node, auditor, attempt, cancellationToken).ConfigureAwait(false);
-											else
-												Ping(pipeline, node, auditor, attempt);
+											try
+											{
+												if (isAsync)
+													await pipeline.PingAsync(node, auditor, cancellationToken).ConfigureAwait(false);
+												else
+													pipeline.Ping(node, auditor);
+											}
+											catch (PipelineException pingFailure) when (pingFailure.Recoverable)
+											{
+												// A node that failed its ping leaves rotation the way a node that failed its call does: first marked dead, so that
+												// the sniff after it does not ask the node that has just failed, and then the next node.
+												HandlePipelineException(ref response, pingFailure, pipeline, node, attempt, markDead: false);
+												step = NodeStep.TakeOutOfRotation;
+											}
 										}
-										step = NodeStep.Call;
 										break;
 
 									case NodeStep.Call:
@@ -555,12 +565,13 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		PipelineException ex,
 		RequestPipeline pipeline,
 		Node node,
-		RequestAttempt attempt
+		RequestAttempt attempt,
+		bool markDead = true
 	) where TResponse : TransportResponse, new()
 	{
 		response ??= ex.Response as TResponse;
 		// Bad credentials, or a failure of the request itself, say nothing against the node: it answered, and it is up.
-		if (ex.Recoverable)
+		if (markDead && ex.Recoverable)
 			pipeline.MarkDead(node);
 		(attempt.SeenExceptions ??= new List<PipelineException>(1)).Add(ex);
 	}
@@ -648,45 +659,5 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		Configuration.OnRequestCompleted?.Invoke(response.ApiCallDetails);
 		if (clientException != null && boundConfiguration.ThrowExceptions)
 			throw clientException;
-	}
-
-	private void Ping(RequestPipeline pipeline, Node node, Auditor? auditor, RequestAttempt attempt)
-	{
-		try
-		{
-			pipeline.Ping(node, auditor);
-		}
-		catch (PipelineException e) when (e.Recoverable)
-		{
-			if (_productRegistration.SupportsSniff)
-			{
-				try
-				{
-					pipeline.SniffOnConnectionFailure(auditor, attempt);
-				}
-				catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure) { } // the ping failure is what the request reports
-			}
-			throw;
-		}
-	}
-
-	private async Task PingAsync(RequestPipeline pipeline, Node node, Auditor? auditor, RequestAttempt attempt, CancellationToken cancellationToken)
-	{
-		try
-		{
-			await pipeline.PingAsync(node, auditor, cancellationToken).ConfigureAwait(false);
-		}
-		catch (PipelineException e) when (e.Recoverable)
-		{
-			if (_productRegistration.SupportsSniff)
-			{
-				try
-				{
-					await pipeline.SniffOnConnectionFailureAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
-				}
-				catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure) { } // the ping failure is what the request reports
-			}
-			throw;
-		}
 	}
 }
