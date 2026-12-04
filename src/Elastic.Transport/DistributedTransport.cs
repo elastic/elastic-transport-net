@@ -285,7 +285,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 												// A node that failed its ping leaves rotation the way a node that failed its call does: first marked dead, so that
 												// the sniff after it does not ask the node that has just failed, and then the next node.
 												HandlePipelineException(ref response, pingFailure, pipeline, node, attempt, markDead: false);
-												step = NodeStep.TakeOutOfRotation;
+												step = cancellationToken.IsCancellationRequested ? NodeStep.Settle : NodeStep.TakeOutOfRotation;
 											}
 										}
 										break;
@@ -323,7 +323,10 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 										if (earlier is IDisposable earlierDisposable && !ReferenceEquals(earlier, response))
 											earlierDisposable.Dispose();
 
-										step = response.ApiCallDetails.SuccessOrKnownError ? NodeStep.Settle : NodeStep.TakeOutOfRotation;
+										// A call that failed because the caller cancelled it says nothing about the node: it stays in rotation (Settle stops the request).
+										step = response.ApiCallDetails.SuccessOrKnownError || cancellationToken.IsCancellationRequested
+											? NodeStep.Settle
+											: NodeStep.TakeOutOfRotation;
 										break;
 
 									case NodeStep.TakeOutOfRotation:
@@ -362,7 +365,14 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 						}
 						catch (PipelineException pipelineException)
 						{
-							HandlePipelineException(ref response, pipelineException, pipeline, node, attempt);
+							HandlePipelineException(
+								ref response,
+								pipelineException,
+								pipeline,
+								node,
+								attempt,
+								markDead: !cancellationToken.IsCancellationRequested
+							);
 							outcome = Settle(pipeline, node, response, auditor, cancellationToken);
 						}
 						catch (Exception killerException)
