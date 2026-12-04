@@ -84,7 +84,10 @@ internal sealed class RequestPipeline
 		return tookToLong;
 	}
 
-	private int MaxRetries => _boundConfiguration.MaxRetries;
+	// A request may try every node of the pool and no more. A sniff can change the pool during the request, or since the configuration was
+	// bound: the limit never falls below what the pool allowed then (a request that failed on a node the sniff dropped may still try the
+	// ones that are left), and rises when the pool has grown (a seed node that sniffed the cluster must retry across it).
+	private int MaxRetries => Math.Min(_boundConfiguration.ConfiguredMaxRetries, Math.Max(_boundConfiguration.PoolMaxRetriesWhenBound, _nodePool.MaxRetries));
 
 
 	private IEnumerable<Node> SniffNodes(Auditor? auditor) => _nodePool.CreateView(auditor).ToList().OrderBy(n => _productRegistration.SniffOrder(n));

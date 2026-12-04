@@ -61,7 +61,9 @@ public sealed record BoundConfiguration : IRequestConfiguration
 		RunAs = local?.RunAs ?? global.RunAs;
 		DisableDirectStreaming = local?.DisableDirectStreaming ?? global.DisableDirectStreaming ?? false;
 		ForceNode = local?.ForceNode ?? global.ForceNode;
-		MaxRetries = ForceNode != null ? 0 : Math.Min(local?.MaxRetries ?? global.MaxRetries ?? int.MaxValue, global.NodePool.MaxRetries);
+		ConfiguredMaxRetries = ForceNode != null ? 0 : local?.MaxRetries ?? global.MaxRetries ?? int.MaxValue;
+		PoolMaxRetriesWhenBound = global.NodePool.MaxRetries;
+		MaxRetries = Math.Min(ConfiguredMaxRetries, PoolMaxRetriesWhenBound);
 		DisableSniff = local?.DisableSniff ?? global.DisableSniff ?? false;
 		DisablePings = local?.DisablePings ?? global.DisablePings ?? !global.NodePool.SupportsPinging;
 		HttpPipeliningEnabled = local?.HttpPipeliningEnabled ?? global.HttpPipeliningEnabled ?? true;
@@ -205,6 +207,16 @@ public sealed record BoundConfiguration : IRequestConfiguration
 	public bool EnableThreadPoolStats { get; }
 	/// <inheritdoc cref="IRequestConfiguration.MaxRetries"/>
 	public int MaxRetries { get; }
+
+	/// <summary>
+	/// The retries the request and the transport configuration allow, before the size of the pool limits them. <see cref="MaxRetries"/> is
+	/// this limited by the pool as it was when the configuration was bound, which is once, for every request that has no configuration of
+	/// its own: a pool seeded with one node and sniffed to ten would still never retry.
+	/// </summary>
+	internal int ConfiguredMaxRetries { get; }
+
+	/// <summary>The retries the pool allowed when the configuration was bound: what the pool has now can only raise it.</summary>
+	internal int PoolMaxRetriesWhenBound { get; }
 	/// <inheritdoc cref="IRequestConfiguration.DisableSniff"/>
 	public bool DisableSniff { get; }
 	/// <inheritdoc cref="IRequestConfiguration.DisablePings"/>
