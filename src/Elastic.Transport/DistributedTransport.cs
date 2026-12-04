@@ -623,6 +623,10 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 
 		if (response?.ApiCallDetails == null)
 			pipeline.BadResponse(ref response, callDetails, endpoint, boundConfiguration, postData, clientException!, auditor);
+		// the trail is the request's, whichever call the response is the answer of: a request that never got further than a ping or a sniff
+		// has the response of that one, which no call has put the trail on
+		else
+			response.ApiCallDetails.AuditTrail = auditor;
 
 		HandleTransportException(boundConfiguration, clientException, response!);
 		return response!;
