@@ -166,6 +166,6 @@ app.MapPost("/proxy/{**path}", async (string path, HttpContext context, Distribu
 
 ## Further reading
 
-- [Complete ASP.NET Core example](../examples/aspnetcore-pipe-example) with six endpoint patterns
+- [Complete ASP.NET Core example](https://github.com/elastic/elastic-transport-net/tree/main/examples/aspnetcore-pipe-example) with six endpoint patterns
 - [System.IO.Pipelines documentation](https://learn.microsoft.com/dotnet/standard/io/pipelines)
 - [JsonSerializer PipeReader/PipeWriter support in .NET 10](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/deserialization)
