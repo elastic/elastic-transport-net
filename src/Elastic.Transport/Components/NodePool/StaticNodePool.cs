@@ -161,9 +161,21 @@ public class StaticNodePool : NodePool
 			yield break;
 		}
 
-		var localCursor = globalCursor % nodes.Count;
-		foreach (var aliveNode in SelectAliveNodes(localCursor, nodes, auditor))
-			yield return aliveNode;
+		// The walk of SelectAliveNodes, written out here: yielding from it made a second iterator, and its state, for every request.
+		var cursor = globalCursor % nodes.Count;
+		for (var attempts = 0; attempts < nodes.Count; attempts++)
+		{
+			var node = nodes[cursor];
+			cursor = (cursor + 1) % nodes.Count;
+			//if this node is not alive or no longer dead mark it as resurrected
+			if (!node.IsAlive)
+			{
+				auditor?.Emit(AuditEvent.Resurrection, node);
+				node.Resurrect();
+			}
+
+			yield return node;
+		}
 	}
 
 	/// <inheritdoc />
