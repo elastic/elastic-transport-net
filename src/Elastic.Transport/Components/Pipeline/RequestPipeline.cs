@@ -192,8 +192,14 @@ internal sealed class RequestPipeline
 	/// <summary>The call threw: mark the audit with what happened.</summary>
 	internal static void FailCall(Auditable audit, Exception e)
 	{
-		var @event = e is TransportException t && t.ApiCallDetails?.HttpStatusCode != null ? AuditEvent.BadResponse : BadRequest;
-		audit.Event = @event;
+		// an answer that was refused (bad credentials come as a pipeline exception that carries the response) is a bad response, not a bad request
+		var answered = e switch
+		{
+			TransportException t => t.ApiCallDetails?.HttpStatusCode != null,
+			PipelineException p => p.Response?.ApiCallDetails?.HttpStatusCode != null,
+			_ => false
+		};
+		audit.Event = answered ? AuditEvent.BadResponse : BadRequest;
 		audit.Exception = e;
 	}
 

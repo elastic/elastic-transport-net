@@ -99,4 +99,21 @@ public class CallAuditTests
 
 		_ = response.ApiCallDetails.AuditTrail!.Single().Event.Should().Be(AuditEvent.HealthyResponse);
 	}
+
+	[Test]
+	[Arguments(1)]
+	[Arguments(3)]
+	public async Task RefusedCredentialsAreAuditedAsABadResponseNotABadRequestAsync(int nodes)
+	{
+		var transport = new DistributedTransport(new TransportConfiguration(
+			new StaticNodePool(Enumerable.Range(0, nodes).Select(i => new Uri($"http://127.0.0.1:{9200 + i}")), randomize: false),
+			new InMemoryRequestInvoker(null, statusCode: 401)
+		) { DisablePings = true, ThrowExceptions = false });
+
+		var response = await transport.RequestAsync<VoidResponse>(Path, null, null, null);
+
+		var events = response.ApiCallDetails.AuditTrail!.Select(a => a.Event).ToArray();
+		_ = events.Should().Contain(AuditEvent.BadResponse, "the node answered");
+		_ = events.Should().NotContain(AuditEvent.BadRequest, "there was an answer: nothing failed to be sent");
+	}
 }
