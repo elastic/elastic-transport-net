@@ -247,9 +247,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 												else
 													pipeline.SniffOnStaleCluster(auditor, attempt);
 											}
-											catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure)
-											{
-											}
+											catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure) { }
 										}
 										step = NodeStep.PingIfDue;
 										break;
