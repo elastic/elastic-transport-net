@@ -16,8 +16,9 @@ hand and do not create tags.
 2. Publishing the draft creates the tag on `main`. The tag and the title are the bare version (`1.2.0`, never `v1.2.0`):
    MinVer derives the package version from the tag.
 3. Publishing starts `ci.yml` (`release: published`). It builds and tests the tag, pushes the packages to nuget.org with
-   `NUGET_ORG_API_KEY`, and adds the public API changes of each package to the body of the release, under the
-   `<!-- public-api-changes -->` marker (a repeated run replaces that part).
+   a short-lived key from trusted publishing (`NuGet/login` with the nuget.org user in the `NUGET_USER` secret), and
+   adds the public API changes of each package to the body of the release, under the `<!-- public-api-changes -->`
+   marker (a repeated run replaces that part).
 
 ## Conventions (must follow)
 
