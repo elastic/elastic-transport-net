@@ -157,62 +157,70 @@ internal sealed class RequestPipeline
 		response.ApiCallDetails.AuditTrail = auditTrail;
 	}
 
+	/// <summary>
+	/// Calls the product's API endpoint, ensuring rich enough exceptions are thrown. The call is in three parts, so that a caller
+	/// that awaits it (<see cref="DistributedTransport"/>) does so in its own state machine: a method of its own to wrap the audit
+	/// around the await would be one more state machine, allocated on the heap for every request that really does I/O.
+	/// <code>
+	/// var audit = pipeline.BeginCall(endpoint, auditor);
+	/// try { var response = await pipeline.Invoker.RequestAsync(...); pipeline.EndCall(audit, response, auditor); }
+	/// catch (Exception e) when (audit is not null) { pipeline.FailCall(audit, e); throw; }
+	/// finally { audit?.Dispose(); }
+	/// </code>
+	/// </summary>
+	internal Auditable? BeginCall(Endpoint endpoint, Auditor? auditor) => auditor?.Add(HealthyResponse, _dateTimeProvider, endpoint.Node);
+
+	/// <summary>The response has arrived: attach the audit trail, throw for bad credentials, and mark the audit when the answer is bad.</summary>
+	internal void EndCall(Auditable? audit, TransportResponse response, Auditor? auditor)
+	{
+		response.ApiCallDetails.AuditTrail = auditor;
+
+		ThrowBadAuthPipelineExceptionWhenNeeded(response.ApiCallDetails, response);
+
+		if (!response.ApiCallDetails.HasSuccessfulStatusCodeAndExpectedContentType && audit is not null)
+		{
+			var @event = response.ApiCallDetails.HttpStatusCode != null ? AuditEvent.BadResponse : BadRequest;
+			audit.Event = @event;
+		}
+	}
+
+	/// <summary>The call threw: mark the audit with what happened.</summary>
+	internal static void FailCall(Auditable audit, Exception e)
+	{
+		var @event = e is TransportException t && t.ApiCallDetails?.HttpStatusCode != null ? AuditEvent.BadResponse : BadRequest;
+		audit.Event = @event;
+		audit.Exception = e;
+	}
+
 	/// Call the product's API endpoint ensuring rich enough exceptions are thrown
 	public TResponse CallProductEndpoint<TResponse>(
 		Endpoint endpoint,
 		BoundConfiguration boundConfiguration,
 		PostData? postData,
 		Auditor? auditor
-	) where TResponse : TransportResponse, new() =>
-		CallProductEndpointCoreAsync<TResponse>(false, endpoint, boundConfiguration, postData, auditor).EnsureCompleted();
-
-	/// Call the product's API endpoint ensuring rich enough exceptions are thrown
-	public ValueTask<TResponse> CallProductEndpointAsync<TResponse>(
-		Endpoint endpoint,
-		BoundConfiguration boundConfiguration,
-		PostData? postData,
-		Auditor? auditor,
-		CancellationToken cancellationToken = default
-	) where TResponse : TransportResponse, new() =>
-		CallProductEndpointCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, auditor, cancellationToken);
-
-	private async ValueTask<TResponse> CallProductEndpointCoreAsync<TResponse>(
-		bool isAsync,
-		Endpoint endpoint,
-		BoundConfiguration boundConfiguration,
-		PostData? postData,
-		Auditor? auditor,
-		CancellationToken cancellationToken = default
 	) where TResponse : TransportResponse, new()
 	{
-		using var audit = auditor?.Add(HealthyResponse, _dateTimeProvider, endpoint.Node);
-
+		using var audit = BeginCall(endpoint, auditor);
 		try
 		{
-			var response = isAsync
-				? await _requestInvoker.RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken).ConfigureAwait(false)
-				: _requestInvoker.Request<TResponse>(endpoint, boundConfiguration, postData);
-
-			response.ApiCallDetails.AuditTrail = auditor;
-
-			ThrowBadAuthPipelineExceptionWhenNeeded(response.ApiCallDetails, response);
-
-			if (!response.ApiCallDetails.HasSuccessfulStatusCodeAndExpectedContentType && audit is not null)
-			{
-				var @event = response.ApiCallDetails.HttpStatusCode != null ? AuditEvent.BadResponse : BadRequest;
-				audit.Event = @event;
-			}
-
+			var response = _requestInvoker.Request<TResponse>(endpoint, boundConfiguration, postData);
+			EndCall(audit, response, auditor);
 			return response;
 		}
 		catch (Exception e) when (audit is not null)
 		{
-			var @event = e is TransportException t && t.ApiCallDetails?.HttpStatusCode != null ? AuditEvent.BadResponse : BadRequest;
-			audit.Event = @event;
-			audit.Exception = e;
+			FailCall(audit, e);
 			throw;
 		}
 	}
+
+	/// The request invoker's answer, with nothing around it: <see cref="BeginCall"/>, <see cref="EndCall"/> and <see cref="FailCall"/> do the rest.
+	internal Task<TResponse> InvokeAsync<TResponse>(
+		Endpoint endpoint,
+		BoundConfiguration boundConfiguration,
+		PostData? postData,
+		CancellationToken cancellationToken
+	) where TResponse : TransportResponse, new() => _requestInvoker.RequestAsync<TResponse>(endpoint, boundConfiguration, postData, cancellationToken);
 
 	/// Create a rich enough <see cref="TransportException"/>
 	public TransportException? CreateClientException<TResponse>(
