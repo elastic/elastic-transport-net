@@ -525,6 +525,8 @@ public class HttpRequestInvoker : IRequestInvoker
 		requestMessage.Headers.Authorization = new AuthenticationHeaderValue(scheme!, parameters);
 	}
 
+	private static readonly char[] LineBreaks = ['\r', '\n'];
+
 	private static HttpRequestMessage CreateRequestMessage(Endpoint endpoint, BoundConfiguration boundConfiguration, bool isAsync)
 	{
 		var method = ConvertHttpMethod(endpoint.Method);
@@ -536,15 +538,19 @@ public class HttpRequestInvoker : IRequestInvoker
 				_ = requestMessage.Headers.TryAddWithoutValidation(key, boundConfiguration.Headers.GetValues(key)!);
 		}
 
-		requestMessage.Headers.Connection.Clear();
-		requestMessage.Headers.ConnectionClose = false;
 		_ = requestMessage.Headers.TryAddWithoutValidation("Accept", boundConfiguration.Accept);
 
+		// The user agent is added as the string it is, like the headers around it. Parsing it into its products and comment (UserAgent.TryParseAdd)
+		// cost about 880 B per request to send the same bytes. The string is ours and holds no line break; one that did would be refused by the
+		// parser as it was, and is left out here.
 		var userAgent = boundConfiguration.UserAgent?.ToString();
-		if (!string.IsNullOrWhiteSpace(userAgent))
+		if (!string.IsNullOrWhiteSpace(userAgent) && userAgent!.IndexOfAny(LineBreaks) < 0)
 		{
-			requestMessage.Headers.UserAgent.Clear();
-			_ = requestMessage.Headers.UserAgent.TryParseAdd(userAgent);
+			// ours replaces a user agent the caller put in the custom headers
+			if (boundConfiguration.Headers != null)
+				_ = requestMessage.Headers.Remove("User-Agent");
+
+			_ = requestMessage.Headers.TryAddWithoutValidation("User-Agent", userAgent);
 		}
 
 		if (!boundConfiguration.RunAs.IsNullOrEmpty())
