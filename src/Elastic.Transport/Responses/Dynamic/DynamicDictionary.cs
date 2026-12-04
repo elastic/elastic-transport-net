@@ -95,8 +95,45 @@ public sealed partial class DynamicDictionary : DynamicObject, IEquatable<Dynami
 			d = ResolvePathSegment(d, key, queue.Count == 0);
 		}
 
+		// A JsonResponse reads any scalar as a string, as its JSON text, so a DynamicResponse does too.
+		if (typeof(T) == typeof(string) && d.TryParse<string>() is null && ScalarText(d) is { } text)
+			return (T)(object)text;
+
+		// ... and an int from a string that holds one, as a JsonResponse does
+		if (typeof(T) == typeof(int) && d.TryParse<int>() == 0 && StringValue(d) is { } digits && int.TryParse(digits, out var parsed))
+			return (T)(object)parsed;
+
 		return d.TryParse<T>()!;
 	}
+
+	private static string? StringValue(DynamicValue d) => d.Value switch
+	{
+		JsonElement { ValueKind: JsonValueKind.String } e => e.GetString(),
+		string s => s,
+		_ => null
+	};
+
+	private static string? ScalarText(DynamicValue d) => d.Value switch
+	{
+		JsonElement { ValueKind: JsonValueKind.True } => "true",
+		JsonElement { ValueKind: JsonValueKind.False } => "false",
+		JsonElement { ValueKind: JsonValueKind.Number } e => e.GetRawText(),
+		bool b => b ? "true" : "false",
+		IFormattable f and (sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal) =>
+			f.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+		_ => null
+	};
+
+	// Positions (_first_, _last_, [N]) are for arrays, as they are on a JsonResponse. An object is looked up by its keys.
+	private static bool IsArray(DynamicValue d) => d.Value switch
+	{
+		JsonElement e => e.ValueKind == JsonValueKind.Array,
+		string => false,
+		IDictionary<string, object> => false,
+		IDictionary<string, DynamicValue> => false,
+		System.Collections.IEnumerable => true,
+		_ => false
+	};
 
 	internal static DynamicValue ResolvePathSegment(DynamicValue d, string key, bool isLast)
 	{
@@ -113,12 +150,12 @@ public sealed partial class DynamicDictionary : DynamicObject, IEquatable<Dynami
 		}
 
 		if (key == "_first_" || key == "[first()]")
-			return d[0];
+			return IsArray(d) ? d[0] : DynamicValue.NullValue;
 
 		if (key == "_last_" || key == "[last()]")
 		{
 			var count = d.Count;
-			return count > 0 ? d[count - 1] : DynamicValue.NullValue;
+			return IsArray(d) && count > 0 ? d[count - 1] : DynamicValue.NullValue;
 		}
 
 		// Bracket index: [N]
@@ -127,13 +164,14 @@ public sealed partial class DynamicDictionary : DynamicObject, IEquatable<Dynami
 #else
 		if (key.Length > 2 && key[0] == '[' && key[key.Length - 1] == ']' && int.TryParse(key.AsSpan(1, key.Length - 2), out var bracketIndex))
 #endif
-			return d[bracketIndex];
+			return IsArray(d) && bracketIndex >= 0 ? d[bracketIndex] : DynamicValue.NullValue;
 
-		// Plain numeric index
+		// Plain numeric index: a position in an array, a key like any other on an object
 		if (int.TryParse(key, out var i))
-			return d[i];
+			return IsArray(d) ? (i >= 0 ? d[i] : DynamicValue.NullValue) : d[key];
 
-		return d[key];
+		// A key is for an object. (Member access on a dynamic value, d.name, still projects a key over the elements of an array.)
+		return IsArray(d) ? DynamicValue.NullValue : d[key];
 	}
 
 	/// <summary>
