@@ -40,6 +40,7 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 	private Timer? _cleanupTimer;
 	private readonly object _cleanupTimerLock;
 	private readonly object _cleanupActiveLock;
+	private int _disposed;
 
 	// Collection of 'active' handlers.
 	//
@@ -90,6 +91,13 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 	{
 		Verify.NotNull(boundConfiguration);
 
+#if NET8_0_OR_GREATER
+		ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) == 1, this);
+#else
+		if (Volatile.Read(ref _disposed) == 1)
+			throw new ObjectDisposedException(nameof(BoundConfigurationHttpClientFactory));
+#endif
+
 		var key = new HandlerKey(boundConfiguration);
 
 		// The client is cached on the handler entry, so it lives and rotates exactly as long as the handler it wraps.
@@ -128,6 +136,10 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 
 	private void ExpiryTimer_Tick(object? state)
 	{
+		// Dispose has taken the active handlers down already: there is nothing to rotate, and no cleanup timer to start.
+		if (Volatile.Read(ref _disposed) == 1)
+			return;
+
 		var active = (ActiveHandlerTrackingEntry)state!;
 
 		// The timer callback should be the only one removing from the active collection. If we can't find
@@ -156,7 +168,8 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 	private void StartCleanupTimer()
 	{
 		lock (_cleanupTimerLock)
-			_cleanupTimer ??= NonCapturingTimer.Create(CleanupCallback, this, _defaultCleanupInterval, Timeout.InfiniteTimeSpan);
+			if (Volatile.Read(ref _disposed) == 0)
+				_cleanupTimer ??= NonCapturingTimer.Create(CleanupCallback, this, _defaultCleanupInterval, Timeout.InfiniteTimeSpan);
 	}
 
 	private void StopCleanupTimer()
@@ -233,9 +246,30 @@ internal sealed class BoundConfigurationHttpClientFactory : IDisposable
 
 	public void Dispose()
 	{
+		if (Interlocked.Exchange(ref _disposed, 1) == 1)
+			return;
+
+		// The handlers still in use own connection pools and open sockets, and their timers would fire into a factory that is gone.
+		foreach (var key in _activeHandlers.Keys)
+		{
+			if (!_activeHandlers.TryRemove(key, out var lazy) || !lazy.IsValueCreated)
+				continue;
+
+			var entry = lazy.Value;
+			entry.StopExpiryTimer();
+			try
+			{
+				entry.Handler.InnerHandler?.Dispose();
+			}
+			catch (Exception)
+			{
+				// ignored (ignored in HttpClientFactory too)
+			}
+		}
+
 		//try to cleanup nicely
 		CleanupTimer_Tick();
-		_cleanupTimer?.Dispose();
+		StopCleanupTimer();
 
 		//CleanupTimer might not cleanup everything because it will only dispose if the WeakReference allows it.
 		// here we forcefully dispose a Client -> ConnectionSettings -> Connection -> BoundConfigurationHttpClientFactory
