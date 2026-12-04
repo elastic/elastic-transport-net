@@ -44,7 +44,6 @@ The generic type parameter on `Get<TResponse>`, `Post<TResponse>`, etc. controls
 | `VoidResponse`    | _(skipped)_         | Body is not read. Used for `HEAD` and fire-and-forget calls      |
 | `StreamResponse`  | `Stream`            | Caller **must** dispose. Best for large payloads                 |
 | `JsonResponse`    | `JsonNode`          | System.Text.Json DOM with safe `Get<T>()` path traversal        |
-| `DynamicResponse` | `DynamicDictionary` | Dynamic path traversal via `Get<T>()`                            |
 | `PipeResponse`    | `PipeReader`        | .NET 10+ only. Zero-copy streaming via `System.IO.Pipelines`    |
 
 ## JsonResponse

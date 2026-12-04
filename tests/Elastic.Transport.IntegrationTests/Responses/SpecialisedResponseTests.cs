@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System;
+using System.Text.Json.Nodes;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -151,7 +152,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	}
 
 	[Test]
-	public async Task DynamicResponseWhenContentIsJsonAndNotDisableDirectStreamingShouldReturnExpectedResponse()
+	public async Task JsonResponseWhenContentIsJsonAndNotDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
@@ -161,7 +162,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var json = /*lang=json,strict*/ "{\"propertyOne\":\"value1\",\"propertyTwo\":100}";
 		var payload = new Payload { ResponseString = json, StatusCode = 200 };
 
-		var response = await transport.PostAsync<DynamicResponse>(
+		var response = await transport.PostAsync<JsonResponse>(
 			Path,
 			PostData.Serializable(payload),
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
@@ -170,16 +171,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		Validate(memoryStreamFactory, response);
 
 		memoryStreamFactory.Reset();
-		response = transport.Post<DynamicResponse>(Path, PostData.Serializable(payload));
+		response = transport.Post<JsonResponse>(Path, PostData.Serializable(payload));
 
 		Validate(memoryStreamFactory, response);
 
-		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, DynamicResponse response)
+		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, JsonResponse response)
 		{
-			_ = response.Body.Should().BeOfType<DynamicDictionary>();
-			_ = response.Body.Values.Count.Should().Be(2);
-			_ = response.Body.Get<string>("propertyOne").Should().Be("value1");
-			_ = response.Body.Get<int>("propertyTwo").Should().Be(100);
+			_ = response.Body.Should().BeOfType<JsonObject>();
+			_ = response.Body!.AsObject().Count.Should().Be(2);
+			_ = response.Get<string>("propertyOne").Should().Be("value1");
+			_ = response.Get<int>("propertyTwo").Should().Be(100);
 
 			_ = response.ApiCallDetails.ResponseBodyInBytes.Should().BeNull();
 			_ = memoryStreamFactory.Created.Count.Should().Be(1); // One required for setting request content
@@ -187,7 +188,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	}
 
 	[Test]
-	public async Task DynamicResponseWhenContentIsNotJsonAndContentIsChunkedAndNotDisableDirectStreamingShouldReturnExpectedResponse()
+	public async Task JsonResponseWhenContentIsNotJsonAndContentIsChunkedAndNotDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
@@ -198,7 +199,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain", IsChunked = true };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(
+		var response = await transport.RequestAsync<JsonResponse>(
 			new EndpointPath(HttpMethod.POST, Path),
 			PostData.Serializable(payload),
 			default,
@@ -209,15 +210,15 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		Validate(memoryStreamFactory, response, stringValue);
 
 		memoryStreamFactory.Reset();
-		response = transport.Request<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig);
+		response = transport.Request<JsonResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig);
 
 		Validate(memoryStreamFactory, response, stringValue);
 
-		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, DynamicResponse response, string expected)
+		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, JsonResponse response, string expected)
 		{
-			_ = response.Body.Should().BeOfType<DynamicDictionary>();
-			_ = response.Body.Values.Count.Should().Be(1);
-			_ = response.Body.Get<string>("body").Should().Be(expected);
+			_ = response.Body.Should().BeOfType<JsonObject>();
+			_ = response.Body!.AsObject().Count.Should().Be(1);
+			_ = response.Get<string>("body").Should().Be(expected);
 
 			_ = response.ApiCallDetails.ResponseBodyInBytes.Should().BeNull();
 			_ = memoryStreamFactory.Created.Count.Should().Be(1); // One required for setting request content
@@ -225,7 +226,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	}
 
 	[Test]
-	public async Task DynamicResponseWhenContentIsJsonAndDisableDirectStreamingShouldReturnExpectedResponse()
+	public async Task JsonResponseWhenContentIsJsonAndDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
@@ -240,7 +241,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var json = /*lang=json,strict*/ "{\"propertyOne\":\"value1\",\"propertyTwo\":100}";
 		var payload = new Payload { ResponseString = json, StatusCode = 200 };
 
-		var response = await transport.PostAsync<DynamicResponse>(
+		var response = await transport.PostAsync<JsonResponse>(
 			Path,
 			PostData.Serializable(payload),
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
@@ -249,16 +250,16 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		Validate(memoryStreamFactory, response);
 
 		memoryStreamFactory.Reset();
-		response = transport.Post<DynamicResponse>(Path, PostData.Serializable(payload));
+		response = transport.Post<JsonResponse>(Path, PostData.Serializable(payload));
 
 		Validate(memoryStreamFactory, response);
 
-		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, DynamicResponse response)
+		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, JsonResponse response)
 		{
-			_ = response.Body.Should().BeOfType<DynamicDictionary>();
-			_ = response.Body.Values.Count.Should().Be(2);
-			_ = response.Body.Get<string>("propertyOne").Should().Be("value1");
-			_ = response.Body.Get<int>("propertyTwo").Should().Be(100);
+			_ = response.Body.Should().BeOfType<JsonObject>();
+			_ = response.Body!.AsObject().Count.Should().Be(2);
+			_ = response.Get<string>("propertyOne").Should().Be("value1");
+			_ = response.Get<int>("propertyTwo").Should().Be(100);
 
 			_ = response.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNull();
 			_ = memoryStreamFactory.Created.Count.Should().Be(3);
@@ -266,7 +267,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	}
 
 	[Test]
-	public async Task DynamicResponseWhenContentIsNotJsonAndNotDisableDirectStreamingShouldReturnExpectedResponse()
+	public async Task JsonResponseWhenContentIsNotJsonAndNotDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
@@ -277,7 +278,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain" };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(
+		var response = await transport.RequestAsync<JsonResponse>(
 			new EndpointPath(HttpMethod.POST, Path),
 			PostData.Serializable(payload),
 			default,
@@ -288,15 +289,15 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		Validate(memoryStreamFactory, response, stringValue);
 
 		memoryStreamFactory.Reset();
-		response = transport.Request<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig);
+		response = transport.Request<JsonResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig);
 
 		Validate(memoryStreamFactory, response, stringValue);
 
-		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, DynamicResponse response, string expected)
+		static void Validate(TrackingMemoryStreamFactory memoryStreamFactory, JsonResponse response, string expected)
 		{
-			_ = response.Body.Should().BeOfType<DynamicDictionary>();
-			_ = response.Body.Values.Count.Should().Be(1);
-			_ = response.Body.Get<string>("body").Should().Be(expected);
+			_ = response.Body.Should().BeOfType<JsonObject>();
+			_ = response.Body!.AsObject().Count.Should().Be(1);
+			_ = response.Get<string>("body").Should().Be(expected);
 
 			_ = response.ApiCallDetails.ResponseBodyInBytes.Should().BeNull();
 			_ = memoryStreamFactory.Created.Count.Should().Be(1); // One required for setting request content
@@ -304,7 +305,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 	}
 
 	[Test]
-	public async Task DynamicResponseWhenContentIsNotJsonAndDisableDirectStreamingShouldReturnExpectedResponse()
+	public async Task JsonResponseWhenContentIsNotJsonAndDisableDirectStreamingShouldReturnExpectedResponse()
 	{
 		var nodePool = new SingleNodePool(Server.Uri);
 		var memoryStreamFactory = new TrackingMemoryStreamFactory();
@@ -320,7 +321,7 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		var payload = new Payload { ResponseString = stringValue, StatusCode = 200, ContentType = "text/plain" };
 
 		var requestConfig = new RequestConfiguration { Accept = "text/plain" };
-		var response = await transport.RequestAsync<DynamicResponse>(
+		var response = await transport.RequestAsync<JsonResponse>(
 			new EndpointPath(HttpMethod.POST, Path),
 			PostData.Serializable(payload),
 			default,
@@ -331,15 +332,15 @@ public class SpecialisedResponseTests(TestServerFixture instance) : AssemblyServ
 		Validate(memoryStreamFactory, response);
 
 		memoryStreamFactory.Reset();
-		response = transport.Request<DynamicResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig);
+		response = transport.Request<JsonResponse>(new EndpointPath(HttpMethod.POST, Path), PostData.Serializable(payload), default, requestConfig);
 
 		Validate(memoryStreamFactory, response);
 
-		void Validate(TrackingMemoryStreamFactory memoryStreamFactory, DynamicResponse response)
+		void Validate(TrackingMemoryStreamFactory memoryStreamFactory, JsonResponse response)
 		{
-			_ = response.Body.Should().BeOfType<DynamicDictionary>();
-			_ = response.Body.Values.Count.Should().Be(1);
-			_ = response.Body.Get<string>("body").Should().Be(stringValue);
+			_ = response.Body.Should().BeOfType<JsonObject>();
+			_ = response.Body!.AsObject().Count.Should().Be(1);
+			_ = response.Get<string>("body").Should().Be(stringValue);
 
 			_ = response.ApiCallDetails.ResponseBodyInBytes.Should().NotBeNull();
 			_ = memoryStreamFactory.Created.Count.Should().Be(3);

@@ -11,21 +11,6 @@ using Elastic.Transport.Products.Elasticsearch;
 
 // --- Inline AOT smoke tests (no server needed) ---
 
-// DynamicResponse inline test
-var dict = new DynamicDictionary
-{
-	["name"] = new DynamicValue("test"),
-	["count"] = new DynamicValue(42),
-	["nested"] = new DynamicValue(new DynamicDictionary
-	{
-		["value"] = new DynamicValue("deep")
-	})
-};
-var dr = new DynamicResponse(dict);
-Assert(dr.Get<string>("name") == "test", "DynamicResponse Get<string>");
-Assert(dr.Get<int>("count") == 42, "DynamicResponse Get<int>");
-Assert(dr.Get<string>("nested.value") == "deep", "DynamicResponse nested Get<string>");
-
 // JsonResponse inline test
 var node = JsonNode.Parse("""{"hits":{"total":42,"hits":[{"_source":{"name":"test"}},{"_source":{"name":"last"}}]}}""")!;
 var jr = new JsonResponse(node);
@@ -50,12 +35,6 @@ var configuration = apiKey is not null && url is not null
 	: new ElasticsearchConfiguration { DebugMode = true };
 
 var transport = new DistributedTransport(configuration);
-
-var rootResponse = transport.Get<DynamicResponse>("/");
-if (rootResponse.ApiCallDetails.HasSuccessfulStatusCode)
-	Console.WriteLine($"DynamicResponse tagline: {rootResponse.Get<string>("tagline")}");
-else
-	Console.WriteLine(rootResponse);
 
 var jsonRootResponse = transport.Get<JsonResponse>("/");
 if (jsonRootResponse.ApiCallDetails.HasSuccessfulStatusCode)

@@ -1,17 +1,16 @@
 assembly Elastic.Transport
-using System: Action, Action<,>, Action<>, CLSCompliantAttribute, Exception, Func<,,,,>, Func<,,,>, Func<,,>, Func<,>, ObsoleteAttribute, Random, Tuple<,>, Type, Uri
-using struct System: DateTime, DateTimeOffset, Guid, ReadOnlySpan<>, TimeSpan, TypeCode
-using interface System: IConvertible, ICustomFormatter, IDisposable, IEquatable<>, IFormatProvider, IObserver<>
+using System: Action, Action<,>, Action<>, Exception, Func<,,,,>, Func<,,,>, Func<,,>, Func<,>, ObsoleteAttribute, Random, Tuple<,>, Type, Uri
+using struct System: DateTimeOffset, ReadOnlySpan<>, TimeSpan
+using interface System: ICustomFormatter, IDisposable, IEquatable<>, IFormatProvider, IObserver<>
 using interface System.Collections: IEnumerable
 using System.Collections.Generic: Dictionary<,>, IEnumerator<>, IReadOnlyDictionary<,>, IReadOnlyList<>, List<>
 using struct System.Collections.Generic: KeyValuePair<,>
-using interface System.Collections.Generic: ICollection<>, IDictionary<,>, IEnumerable<>, IReadOnlyCollection<>
+using interface System.Collections.Generic: IEnumerable<>, IReadOnlyCollection<>
 using System.Collections.ObjectModel: ReadOnlyDictionary<,>
 using System.Collections.Specialized: NameValueCollection
 using System.ComponentModel: BrowsableAttribute, EditorBrowsableAttribute
 using System.Diagnostics: Activity
 using System.Diagnostics.CodeAnalysis: NotNullWhenAttribute
-using System.Dynamic: BinaryOperationBinder, ConvertBinder, DynamicObject, GetMemberBinder, SetMemberBinder
 using System.IO: MemoryStream, Stream
 using System.Linq: IOrderedEnumerable<>
 using System.Net: HttpWebRequest, ServicePoint
@@ -183,101 +182,6 @@ namespace Elastic.Transport
     TConfiguration Configuration { get; }
     TResponse Request<TResponse>(in EndpointPath path, PostData? postData, Action<Activity>? configureActivity, IRequestConfiguration? localConfiguration) where TResponse : TransportResponse, new()
     Task<TResponse> RequestAsync<TResponse>(in EndpointPath path, PostData? postData, Action<Activity>? configureActivity, IRequestConfiguration? localConfiguration, CancellationToken cancellationToken = default) where TResponse : TransportResponse, new()
-
-  sealed class DynamicDictionary : DynamicObject, IEquatable<DynamicDictionary>, IDictionary<string, DynamicValue>, ICollection<KeyValuePair<string, DynamicValue>>, IEnumerable<KeyValuePair<string, DynamicValue>>, IEnumerable
-    DynamicDictionary()
-    int Count { get; }
-    static DynamicDictionary Empty { get; }
-    bool IsReadOnly { get; }
-    DynamicValue this[string name] { get; set; }
-    ICollection<string> Keys { get; }
-    ICollection<DynamicValue> Values { get; }
-    void Add(KeyValuePair<string, DynamicValue> item)
-    void Add(string key, DynamicValue value)
-    void Clear()
-    bool Contains(KeyValuePair<string, DynamicValue> item)
-    bool ContainsKey(string key)
-    void CopyTo(KeyValuePair<string, DynamicValue>[] array, int arrayIndex)
-    static DynamicDictionary Create(IDictionary<string, object?> values)
-    static DynamicDictionary Create(JsonElement e)
-    bool Equals(DynamicDictionary? other)
-    override bool Equals(object? obj)
-    T Get<T>(string? path)
-    override IEnumerable<string> GetDynamicMemberNames()
-    override int GetHashCode()
-    bool Remove(KeyValuePair<string, DynamicValue> item)
-    bool Remove(string key)
-    Dictionary<string, object?> ToDictionary()
-    override bool TryGetMember(GetMemberBinder binder, out object result)
-    bool TryGetValue(string key, out DynamicValue value)
-    override bool TrySetMember(SetMemberBinder binder, object? value)
-
-  sealed class DynamicResponse : DynamicResponseBase
-    DynamicResponse()
-    DynamicResponse(DynamicDictionary dictionary)
-
-  abstract class DynamicResponseBase : TransportResponse<DynamicDictionary>
-    protected DynamicResponseBase()
-    protected DynamicResponseBase(DynamicDictionary dictionary)
-    T Get<T>(string path)
-
-  sealed class DynamicValue : DynamicObject, IEquatable<DynamicValue>, IConvertible, IReadOnlyCollection<DynamicValue>, IEnumerable<DynamicValue>, IEnumerable
-    DynamicValue(object? value)
-    int Count { get; }
-    bool HasValue { get; }
-    DynamicValue this[int i] { get; }
-    DynamicValue this[string name] { get; }
-    static DynamicValue NullValue { get; }
-    object? Value { get; }
-    static object? ConsumeJsonElement(Type targetReturnType, JsonElement e)
-    T? Default<T>(T? defaultValue = null)
-    bool Equals(DynamicValue? compareValue)
-    override bool Equals(object? obj)
-    T? Get<T>(string path)
-    IEnumerator<DynamicValue> GetEnumerator()
-    override int GetHashCode()
-    TypeCode GetTypeCode()
-    static DynamicValue SelfOrNew(object v)
-    bool ToBoolean(IFormatProvider? provider)
-    byte ToByte(IFormatProvider? provider)
-    char ToChar(IFormatProvider? provider)
-    DateTime ToDateTime(IFormatProvider? provider)
-    decimal ToDecimal(IFormatProvider? provider)
-    IDictionary<string, DynamicValue>? ToDictionary()
-    double ToDouble(IFormatProvider? provider)
-    IEnumerable<DynamicValue> ToEnumerable()
-    short ToInt16(IFormatProvider? provider)
-    int ToInt32(IFormatProvider? provider)
-    long ToInt64(IFormatProvider? provider)
-    [CLSCompliant(false)]
-    sbyte ToSByte(IFormatProvider? provider)
-    float ToSingle(IFormatProvider? provider)
-    override string? ToString()
-    string ToString(IFormatProvider? provider)
-    object ToType(Type conversionType, IFormatProvider? provider)
-    [CLSCompliant(false)]
-    ushort ToUInt16(IFormatProvider? provider)
-    [CLSCompliant(false)]
-    uint ToUInt32(IFormatProvider? provider)
-    [CLSCompliant(false)]
-    ulong ToUInt64(IFormatProvider? provider)
-    override bool TryBinaryOperation(BinaryOperationBinder binder, object arg, out object? result)
-    override bool TryConvert(ConvertBinder binder, out object? result)
-    override bool TryGetMember(GetMemberBinder binder, out object? result)
-    T? TryParse<T>(T? defaultValue = null)
-    static bool operator ==(DynamicValue dynamicValue, object compareValue)
-    static bool operator !=(DynamicValue dynamicValue, object compareValue)
-    static implicit operator bool(DynamicValue dynamicValue)
-    static implicit operator string?(DynamicValue dynamicValue)
-    static implicit operator int(DynamicValue dynamicValue)
-    static implicit operator Guid(DynamicValue dynamicValue)
-    static implicit operator DateTime(DynamicValue dynamicValue)
-    static implicit operator DateTimeOffset(DynamicValue dynamicValue)
-    static implicit operator TimeSpan(DynamicValue dynamicValue)
-    static implicit operator long(DynamicValue dynamicValue)
-    static implicit operator float(DynamicValue dynamicValue)
-    static implicit operator decimal(DynamicValue dynamicValue)
-    static implicit operator double(DynamicValue dynamicValue)
 
   record Endpoint : IEquatable<Endpoint>
     Endpoint(in EndpointPath Path, Node Node)
@@ -1241,16 +1145,6 @@ namespace Elastic.Transport.Products.Elasticsearch
     override string ToString()
     static bool operator ==(ElasticsearchConfiguration? left, ElasticsearchConfiguration? right)
     static bool operator !=(ElasticsearchConfiguration? left, ElasticsearchConfiguration? right)
-
-  sealed class ElasticsearchDynamicResponse : DynamicResponseBase, IElasticsearchResponse
-    ElasticsearchDynamicResponse()
-    ElasticsearchDynamicResponse(DynamicDictionary dictionary)
-    string DebugInformation { get; }
-    ElasticsearchServerError? ElasticsearchServerError { get; }
-    IEnumerable<string> ElasticsearchWarnings { get; }
-    bool IsValidResponse { get; }
-    override string ToString()
-    bool TryGetOriginalException(out Exception? exception)
 
   static class ElasticsearchErrorExtensions
     static bool TryGetElasticsearchServerError(this BytesResponse response, out ElasticsearchServerError? serverError)

@@ -9,6 +9,7 @@ exclude:
 toc:
   - file: index.md
   - file: request-pipeline.md
+  - file: response-types.md
   - file: metrics.md
   - file: pipe-streaming.md
   - file: migration-2.0.md

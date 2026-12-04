@@ -20,8 +20,8 @@ var transport = new DistributedTransport(configuration);
 var response = transport.Request<EsResponse>(HttpMethod.GET, "/does-not-exist");
 Console.WriteLine(response.DebugInformation);
 
-var dynamicResponse = transport.Request<DynamicResponse>(HttpMethod.GET, "/");
-Console.WriteLine(dynamicResponse.Body.Get<string>("version.build_flavor"));
+var jsonResponse = transport.Request<JsonResponse>(HttpMethod.GET, "/");
+Console.WriteLine(jsonResponse.Get<string>("version.build_flavor"));
 
 var body = PostData.String(/*lang=json,strict*/ "{\"name\": \"test\"}");
 var indexResponse = transport.Request<EsResponse>(HttpMethod.POST, "/does-not-exist/_doc", body);
