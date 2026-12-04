@@ -74,6 +74,11 @@ internal sealed class RequestPipeline
 	{
 		// The whole request, retries included, gets MaxRetryTimeout (which defaults to RequestTimeout).
 		var timeout = _boundConfiguration.MaxRetryTimeout;
+
+		// Infinite is -1 ms: without this it would be taken for a limit that has already passed, and no node would ever be attempted.
+		if (timeout == Timeout.InfiniteTimeSpan)
+			return false;
+
 		var now = _dateTimeProvider.Now();
 
 		//we apply a soft margin so that if a request times out at 59 seconds when the maximum is 60 we also abort.
