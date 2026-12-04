@@ -17,9 +17,18 @@ public class FailedStaleSniffTests
 {
 	private sealed class SniffsFail(IRequestInvoker good, IRequestInvoker failing) : IRequestInvoker
 	{
+		private int _sniffs;
+		public int Sniffs => Volatile.Read(ref _sniffs);
+
 		public ResponseFactory ResponseFactory => good.ResponseFactory;
 
-		private IRequestInvoker Pick(Endpoint e) => e.Path.PathAndQuery.Contains("_nodes") ? failing : good;
+		private IRequestInvoker Pick(Endpoint e)
+		{
+			if (!e.Path.PathAndQuery.Contains("_nodes"))
+				return good;
+			_ = Interlocked.Increment(ref _sniffs);
+			return failing;
+		}
 
 		public TResponse Request<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData) where TResponse : TransportResponse, new() =>
 			Pick(endpoint).Request<TResponse>(endpoint, boundConfiguration, postData);
@@ -31,10 +40,13 @@ public class FailedStaleSniffTests
 		public void Dispose() { }
 	}
 
-	private static DistributedTransport Transport()
+	private static DistributedTransport Transport() => Transport(out _);
+
+	private static DistributedTransport Transport(out SniffsFail invoker)
 	{
 		var pool = new SniffingNodePool([new Uri("http://127.0.0.1:9200"), new Uri("http://127.0.0.1:9201")], randomize: false);
-		var config = new TransportConfiguration(pool, new SniffsFail(new InMemoryRequestInvoker(), new InMemoryRequestInvoker(null, statusCode: 503)),
+		invoker = new SniffsFail(new InMemoryRequestInvoker(), new InMemoryRequestInvoker(null, statusCode: 503));
+		var config = new TransportConfiguration(pool, invoker,
 			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)))
 		{
 			SniffsOnStartup = false,
@@ -67,5 +79,17 @@ public class FailedStaleSniffTests
 
 		_ = response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue(response.ApiCallDetails.DebugInformation);
 		_ = transport.Configuration.NodePool.Nodes.Should().OnlyContain(n => n.IsAlive);
+	}
+
+	[Test]
+	public async Task AFailingSniffIsNotRepeatedByEveryFollowingRequest()
+	{
+		var transport = Transport(out var invoker);
+		await Task.Delay(20);
+
+		for (var i = 0; i < 5; i++)
+			_ = (await transport.GetAsync<VoidResponse>("/")).ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
+
+		_ = invoker.Sniffs.Should().BeLessThanOrEqualTo(2, "one failed sniff (it tries both nodes), then a pause, not one per request");
 	}
 }

@@ -107,7 +107,7 @@ internal sealed class RequestPipeline
 			var now = _dateTimeProvider.Now();
 			var lastSniff = _nodePool.LastUpdate;
 
-			return sniffLifeSpan < now - lastSniff;
+			return sniffLifeSpan < now - lastSniff && !_nodePool.StaleSniffBackedOff(now);
 		}
 	}
 
@@ -618,6 +618,11 @@ internal sealed class RequestPipeline
 				_nodePool.MarkAsSniffed();
 			}
 		}
+		catch (PipelineException)
+		{
+			_nodePool.BackOffStaleSniff(_dateTimeProvider.Now() + (_settings.DeadTimeout ?? TimeSpan.FromMinutes(1)));
+			throw;
+		}
 		finally
 		{
 			_nodePool.EndSniff();
@@ -637,6 +642,11 @@ internal sealed class RequestPipeline
 				await SniffAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
 				_nodePool.MarkAsSniffed();
 			}
+		}
+		catch (PipelineException)
+		{
+			_nodePool.BackOffStaleSniff(_dateTimeProvider.Now() + (_settings.DeadTimeout ?? TimeSpan.FromMinutes(1)));
+			throw;
 		}
 		finally
 		{
