@@ -144,17 +144,14 @@ namespace Elastic.Transport.VirtualizedCluster.Providers
 namespace Elastic.Transport.VirtualizedCluster.Rules
   sealed class ClientCallRule : RuleBase<ClientCallRule>, IClientCallRule, IRule
     ClientCallRule()
-    ClientCallRule AfterSucceeds(RuleOption<Exception, int>? errorState = default)
     ClientCallRule FailAlways(RuleOption<Exception, int>? errorState = default)
     ClientCallRule Fails(RuleOption<TimesHelper.AllTimes, int> times, RuleOption<Exception, int>? errorState = default)
     ClientCallRule SucceedAlways(int? validResponseCode = 200)
     ClientCallRule Succeeds(RuleOption<TimesHelper.AllTimes, int> times, int? validResponseCode = 200)
-    ClientCallRule ThrowsAfterSucceeds()
 
   interface IClientCallRule : IRule
 
   interface IRule
-    RuleOption<Exception, int>? AfterSucceeds { get; set; }
     int ExecuteCount { get; }
     int? OnPort { get; set; }
     Func<string, bool> PathFilter { get; set; }
