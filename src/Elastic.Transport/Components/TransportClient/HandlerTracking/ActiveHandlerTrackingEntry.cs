@@ -79,6 +79,17 @@ internal sealed class ActiveHandlerTrackingEntry
 		StartExpiryTimerSlow(callback);
 	}
 
+	/// <summary>Stops the expiry timer for good: it is never armed again.</summary>
+	public void StopExpiryTimer()
+	{
+		lock (_lock)
+		{
+			_timer?.Dispose();
+			_timer = null;
+			_timerInitialized = true;
+		}
+	}
+
 	private void StartExpiryTimerSlow(TimerCallback callback)
 	{
 		Debug.Assert(Lifetime != Timeout.InfiniteTimeSpan);
