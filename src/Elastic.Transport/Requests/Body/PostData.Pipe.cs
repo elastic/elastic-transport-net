@@ -79,8 +79,28 @@ public abstract partial class PostData
 				.GetAwaiter()
 				.GetResult();
 
+		// A PipeReader can be read once. The pipeline writes the body again for every node it retries on, so a body that was buffered
+		// is replayed from its bytes, and one that was streamed says why it cannot be sent again instead of failing on a completed reader.
+		private int _consumed;
+
 		public override async Task WriteAsync(Stream writableStream, ITransportConfiguration settings, bool disableDirectStreaming, CancellationToken cancellationToken)
 		{
+			if (WrittenBytes is { } replay)
+			{
+#if NET
+				await writableStream.WriteAsync(replay.AsMemory(), cancellationToken).ConfigureAwait(false);
+#else
+				await writableStream.WriteAsync(replay, 0, replay.Length, cancellationToken).ConfigureAwait(false);
+#endif
+				return;
+			}
+
+			if (Interlocked.Exchange(ref _consumed, 1) == 1)
+				throw new InvalidOperationException(
+					"The PipeReader of this PostData has been read to its end already and its body was not kept, so it cannot be sent again (to another node, "
+					+ "for a retry). Enable DisableDirectStreaming to buffer the body so that it can be."
+				);
+
 			if (disableDirectStreaming)
 			{
 				// When buffering is required, we need to capture all bytes first
