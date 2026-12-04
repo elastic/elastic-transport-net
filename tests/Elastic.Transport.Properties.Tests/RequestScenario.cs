@@ -174,13 +174,23 @@ public sealed record Outcome(
 }
 
 /// <summary>The scripted cluster: answers every call as the scenario says, records it, and moves the clock.</summary>
-internal sealed class ScriptedInvoker(RequestScenario scenario, TestableDateTimeProvider clock, CancellationTokenSource cancel) : IRequestInvoker
+internal sealed class ScriptedInvoker(RequestScenario first, TestableDateTimeProvider clock, CancellationTokenSource cancel) : IRequestInvoker
 {
+	/// <summary>What the cluster answers now: a sequence of requests changes it between them.</summary>
+	public RequestScenario Current { get; set; } = first;
+
 	private readonly InMemoryRequestInvoker Plain = new();
-	private readonly bool[] _staleSpent = new bool[scenario.Nodes];
+	private readonly bool[] _staleSpent = new bool[first.Nodes];
 	private int _calls;
 
 	public List<Call> Calls { get; } = [];
+
+	/// <summary>A new request: its calls are counted from the start.</summary>
+	public void Begin()
+	{
+		Calls.Clear();
+		_calls = 0;
+	}
 
 	public ResponseFactory ResponseFactory => Plain.ResponseFactory;
 
@@ -209,19 +219,19 @@ internal sealed class ScriptedInvoker(RequestScenario scenario, TestableDateTime
 		var kind = endpoint.Path.PathAndQuery.Contains("_nodes") ? CallKind.Sniff : endpoint.Method == HttpMethod.HEAD ? CallKind.Ping : CallKind.Call;
 		Calls.Add(new Call(port, kind));
 
-		if (scenario.CancelAtCall == ++_calls)
+		if (Current.CancelAtCall == ++_calls)
 		{
 			cancel.Cancel();
 			throw new OperationCanceledException(cancel.Token);
 		}
 
 		if (kind == CallKind.Call)
-			clock.ChangeTime(t => t.AddSeconds(scenario.LatencySeconds[node]));
+			clock.ChangeTime(t => t.AddSeconds(Current.LatencySeconds[node]));
 
 		var (status, exception, body) = kind switch
 		{
 			CallKind.Ping =>
-				Of(scenario.Pings[node] switch
+				Of(Current.Pings[node] switch
 				{
 					Probe.Ok => 200,
 					Probe.Unauthorized => 401,
@@ -229,7 +239,7 @@ internal sealed class ScriptedInvoker(RequestScenario scenario, TestableDateTime
 				}),
 			CallKind.Sniff =>
 				Of(
-					scenario.Sniffs[node] switch
+					Current.Sniffs[node] switch
 					{
 						Probe.Ok => 200,
 						Probe.Unauthorized => 401,
@@ -237,7 +247,7 @@ internal sealed class ScriptedInvoker(RequestScenario scenario, TestableDateTime
 					},
 					SniffBody()
 				),
-			_ => scenario.Answers[node] switch
+			_ => Current.Answers[node] switch
 			{
 				Answer.Ok => Of(200),
 				Answer.ServerError => Of(503),
@@ -277,7 +287,7 @@ internal sealed class ScriptedInvoker(RequestScenario scenario, TestableDateTime
 		Encoding.UTF8.GetBytes(
 			"{\"cluster_name\":\"c\",\"nodes\":{" + string.Join(
 				",",
-				scenario.SniffResult.Select(
+				Current.SniffResult.Select(
 					i =>
 						$"\"n{i}\":{{\"name\":\"n{i}\",\"roles\":[\"master\",\"data\"],\"http\":{{\"publish_address\":\"127.0.0.1:{RequestScenario.BasePort + i}\"}},\"settings\":{{}}}}"
 				)
@@ -361,5 +371,87 @@ public static class ScenarioRunner
 			nodes.Select(n => n.Uri.Port).ToList(),
 			debug
 		);
+	}
+
+	/// <summary>
+	/// Several requests, one after another, on one transport: what a pool remembers between them (which nodes are out of rotation until
+	/// when, the cursor) is what is being tested. Each step has its own answers, and starts <see cref="Step.AdvanceSeconds"/> after the last.
+	/// </summary>
+	public static IReadOnlyList<Outcome> RunSequence(
+		PoolKind pool,
+		bool pingEnabled,
+		IReadOnlyList<RequestScenario> steps,
+		IReadOnlyList<int> advance,
+		bool isAsync
+	)
+	{
+		var first = steps[0];
+		var clock = new TestableDateTimeProvider();
+		using var cancel = new CancellationTokenSource();
+		var invoker = new ScriptedInvoker(first, clock, cancel);
+		var uris = Enumerable.Range(0, first.Nodes).Select(i => new Uri($"http://127.0.0.1:{RequestScenario.BasePort + i}")).ToArray();
+		NodePool nodePool = pool switch
+		{
+			PoolKind.Single => new SingleNodePool(uris[0]),
+			PoolKind.Static => new StaticNodePool(uris, randomize: false),
+			PoolKind.Sticky => new StickyNodePool(uris),
+			PoolKind.Sniffing => new SniffingNodePool(uris, randomize: false),
+			_ => new StickySniffingNodePool(uris)
+		};
+		nodePool.DateTimeProvider = clock;
+
+		using var config = new TransportConfiguration(
+			nodePool,
+			invoker,
+			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
+		)
+		{
+			DisablePings = !pingEnabled,
+			SniffsOnStartup = false,
+			SniffsOnConnectionFault = false,
+			SniffInformationLifeSpan = TimeSpan.FromDays(100), // the clock moves by hours across a sequence: the pool must not turn stale
+			ThrowExceptions = false,
+			MaxRetryTimeout = TimeSpan.FromSeconds(60),
+			RequestTimeout = TimeSpan.FromSeconds(60),
+		};
+		var transport = new DistributedTransport(config);
+		var outcomes = new List<Outcome>();
+
+		for (var i = 0; i < steps.Count; i++)
+		{
+			var s = steps[i];
+			invoker.Current = s;
+			invoker.Begin();
+			clock.ChangeTime(t => t.AddSeconds(advance[i]));
+			var local = s.MaxRetries is null ? null : new RequestConfiguration { MaxRetries = s.MaxRetries };
+
+			var success = false;
+			string? thrown = null;
+			try
+			{
+				var path = new EndpointPath(HttpMethod.GET, "/");
+				var response = isAsync
+					? transport.RequestAsync<VoidResponse>(path, null, null, local, CancellationToken.None).GetAwaiter().GetResult()
+					: transport.Request<VoidResponse>(path, null, null, local);
+				success = response.ApiCallDetails.HasSuccessfulStatusCode;
+			}
+			catch (Exception e)
+			{
+				thrown = e.GetType().Name;
+			}
+
+			var nodes = nodePool.Nodes;
+			outcomes.Add(
+				new Outcome(
+					invoker.Calls.ToList(),
+					success,
+					thrown,
+					nodes.Where(n => !n.IsAlive).Select(n => n.Uri.Port).OrderBy(p => p).ToList(),
+					nodes.Select(n => n.Uri.Port).ToList()
+				)
+			);
+		}
+
+		return outcomes;
 	}
 }
