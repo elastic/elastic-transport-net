@@ -238,10 +238,16 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 									case NodeStep.SniffIfStale:
 										if (_productRegistration.SupportsSniff)
 										{
-											if (isAsync)
-												await pipeline.SniffOnStaleClusterAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
-											else
-												pipeline.SniffOnStaleCluster(auditor, attempt);
+											// Refreshing the topology is housekeeping, not what the caller asked for: when it fails (the audit trail has
+											// the failure) the request goes on to the node it was about to use, which no sniff has said anything about.
+											try
+											{
+												if (isAsync)
+													await pipeline.SniffOnStaleClusterAsync(auditor, attempt, cancellationToken).ConfigureAwait(false);
+												else
+													pipeline.SniffOnStaleCluster(auditor, attempt);
+											}
+											catch (PipelineException sniffFailure) when (sniffFailure.FailureReason == PipelineFailure.SniffFailure) { }
 										}
 										step = NodeStep.PingIfDue;
 										break;

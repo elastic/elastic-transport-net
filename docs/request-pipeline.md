@@ -66,6 +66,9 @@ pipeline failure, and cancellation. None of them marks the node dead: a node tha
 
 Only one sniff per pool is in flight at a time; a request that finds one running carries on with the nodes it has.
 
+A sniff of a stale cluster is housekeeping. When it fails, the audit trail records `SniffFailure` and the request goes on
+to the node it was about to use.
+
 ## One node's health
 
 A node's health is the `NodeHealth` union (`Components/NodePool/NodeHealth.cs`). The four states are the four meaningful
