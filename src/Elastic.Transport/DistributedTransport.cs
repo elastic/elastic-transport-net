@@ -186,7 +186,11 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 					}
 					catch (PipelineException pipelineException)
 					{
-						attempt ??= new RequestAttempt { AttemptedNodes = attemptedNodes };
+						if (attempt is null)
+						{
+							attempt = RequestAttempt.Rent();
+							attempt.AttemptedNodes = attemptedNodes;
+						}
 						HandlePipelineException(ref response, pipelineException, pipeline, singleNode, attempt);
 						break;
 					}
@@ -211,7 +215,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 			}
 			else
 			{
-				attempt = new RequestAttempt();
+				attempt = RequestAttempt.Rent();
 
 				try
 				{
@@ -391,6 +395,9 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		finally
 		{
 			activity?.Dispose();
+
+			// the last thing: nothing above reads the attempt after this
+			RequestAttempt.Return(attempt);
 		}
 	}
 

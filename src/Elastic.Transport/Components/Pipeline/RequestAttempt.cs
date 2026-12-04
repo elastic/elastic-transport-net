@@ -36,6 +36,41 @@ internal sealed class RequestAttempt
 	/// <summary>True once the one node of a forced request has been offered.</summary>
 	public bool ForcedNodeOffered { get; set; }
 
+	// One attempt is kept per thread, for the next request that thread starts: a request that walks several nodes made one (about 57 B) each
+	// time. Nothing is shared between threads: a request that continues on another thread returns its attempt to that thread's slot.
+	[System.ThreadStatic]
+	private static RequestAttempt? t_cached;
+
+	/// <summary>An attempt for a new request: the one this thread kept, or a new one.</summary>
+	public static RequestAttempt Rent()
+	{
+		var attempt = t_cached;
+		if (attempt is null)
+			return new RequestAttempt();
+
+		t_cached = null;
+		return attempt;
+	}
+
+	/// <summary>
+	/// Hands an attempt back when its request is over and nothing reads it any more. The list of failures it saw belongs to the request's
+	/// exceptions by then, so it is let go of, not cleared.
+	/// </summary>
+	public static void Return(RequestAttempt? attempt)
+	{
+		if (attempt is null)
+			return;
+
+		attempt.EndView();
+		attempt.AttemptedNodes = 0;
+		attempt.RefreshRequested = false;
+		attempt.SeenExceptions = null;
+		attempt.Current = null;
+		attempt.Views = 0;
+		attempt.ForcedNodeOffered = false;
+		t_cached ??= attempt;
+	}
+
 	/// <summary>Ends the current view, if there is one.</summary>
 	public void EndView()
 	{
