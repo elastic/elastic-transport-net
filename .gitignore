@@ -86,3 +86,6 @@ BenchmarkDotNet.Artifacts
 .claude/settings.local.json
 # The [Rr]elease*/ rule above matches this skill directory
 !.claude/skills/releasing/
+
+# docs release notes pages are source, not build output
+!docs/release-notes/

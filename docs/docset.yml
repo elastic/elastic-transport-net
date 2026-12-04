@@ -1,0 +1,17 @@
+project: 'Elastic Transport .NET'
+products:
+  - id: elasticsearch-client-dotnet
+cross_links:
+  - docs-content
+exclude:
+  # working notes on the code, not documentation
+  - complexity-findings.md
+toc:
+  - file: index.md
+  - file: request-pipeline.md
+  - file: metrics.md
+  - file: pipe-streaming.md
+  - file: migration-2.0.md
+  - toc: release-notes
+subs:
+  es: "Elasticsearch"
