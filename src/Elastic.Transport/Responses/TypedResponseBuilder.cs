@@ -34,7 +34,7 @@ public abstract class TypedResponseBuilder<TResponse> : IResponseBuilder
 	) where T : class => Build(apiCallDetails, boundConfiguration, responseStream, contentType, contentLength) as T;
 
 	/// <inheritdoc cref="IResponseBuilder.BuildAsync{TResponse}(ApiCallDetails, BoundConfiguration, Stream, string, long, CancellationToken)"/>
-	protected abstract Task<TResponse> BuildAsync(
+	protected abstract ValueTask<TResponse> BuildAsync(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
@@ -43,7 +43,7 @@ public abstract class TypedResponseBuilder<TResponse> : IResponseBuilder
 		CancellationToken cancellationToken = default
 	);
 
-	async Task<T?> IResponseBuilder.BuildAsync<T>(
+	async ValueTask<T?> IResponseBuilder.BuildAsync<T>(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,

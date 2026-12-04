@@ -39,7 +39,7 @@ public abstract class ResponseFactory
 	/// <summary>
 	/// Create an instance of <typeparamref name="TResponse" /> from <paramref name="responseStream" />
 	/// </summary>
-	public abstract Task<TResponse> CreateAsync<TResponse>(
+	public abstract ValueTask<TResponse> CreateAsync<TResponse>(
 		Endpoint endpoint,
 		BoundConfiguration boundConfiguration,
 		PostData? postData,

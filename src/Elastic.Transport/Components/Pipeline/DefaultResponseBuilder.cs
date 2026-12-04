@@ -30,15 +30,14 @@ internal sealed class DefaultResponseBuilder : IResponseBuilder
 	) where TResponse : TransportResponse, new() => SetBodyCoreAsync<TResponse>(false, apiCallDetails, boundConfiguration, responseStream).EnsureCompleted();
 
 	/// <inheritdoc/>
-	public Task<TResponse?> BuildAsync<TResponse>(
+	public ValueTask<TResponse?> BuildAsync<TResponse>(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
 		string contentType,
 		long contentLength,
 		CancellationToken cancellationToken
-	) where TResponse : TransportResponse, new() =>
-		SetBodyCoreAsync<TResponse>(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken).AsTask();
+	) where TResponse : TransportResponse, new() => SetBodyCoreAsync<TResponse>(true, apiCallDetails, boundConfiguration, responseStream, cancellationToken);
 
 	private static async ValueTask<TResponse?> SetBodyCoreAsync<TResponse>(
 		bool isAsync,

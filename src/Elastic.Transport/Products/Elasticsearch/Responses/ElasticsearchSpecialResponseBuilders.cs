@@ -21,14 +21,14 @@ internal sealed class ElasticsearchStreamResponseBuilder : TypedResponseBuilder<
 		long contentLength
 	) => new(responseStream, contentType);
 
-	protected override Task<ElasticsearchStreamResponse> BuildAsync(
+	protected override ValueTask<ElasticsearchStreamResponse> BuildAsync(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
 		string contentType,
 		long contentLength,
 		CancellationToken cancellationToken = default
-	) => Task.FromResult(new ElasticsearchStreamResponse(responseStream, contentType));
+	) => new ValueTask<ElasticsearchStreamResponse>(new ElasticsearchStreamResponse(responseStream, contentType));
 }
 
 #if NET10_0_OR_GREATER
@@ -41,8 +41,8 @@ internal sealed class ElasticsearchPipeResponseBuilder : TypedResponseBuilder<El
 		Stream responseStream, string contentType, long contentLength) =>
 		new(responseStream, contentType);
 
-	protected override Task<ElasticsearchPipeResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration,
+	protected override ValueTask<ElasticsearchPipeResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration,
 		Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default) =>
-		Task.FromResult(new ElasticsearchPipeResponse(responseStream, contentType));
+		new ValueTask<ElasticsearchPipeResponse>(new ElasticsearchPipeResponse(responseStream, contentType));
 }
 #endif

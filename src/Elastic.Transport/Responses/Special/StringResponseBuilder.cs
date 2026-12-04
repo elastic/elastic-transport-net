@@ -48,7 +48,7 @@ internal class StringResponseBuilder<T> : TypedResponseBuilder<T> where T : Stri
 		return new T { Body = responseString };
 	}
 
-	protected override async Task<T> BuildAsync(
+	protected override async ValueTask<T> BuildAsync(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,

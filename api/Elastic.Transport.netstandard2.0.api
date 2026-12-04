@@ -418,7 +418,7 @@ namespace Elastic.Transport
 
   interface IResponseBuilder
     TResponse? Build<TResponse>(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength) where TResponse : TransportResponse, new()
-    Task<TResponse?> BuildAsync<TResponse>(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default) where TResponse : TransportResponse, new()
+    ValueTask<TResponse?> BuildAsync<TResponse>(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default) where TResponse : TransportResponse, new()
     bool CanBuild<TResponse>() where TResponse : TransportResponse, new()
 
   interface IStringable
@@ -724,7 +724,7 @@ namespace Elastic.Transport
   abstract class ResponseFactory
     protected ResponseFactory()
     abstract TResponse Create<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Exception? ex, int? statusCode, Dictionary<string, IEnumerable<string>>? headers, Stream? responseStream, string? contentType, long contentLength, IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats, IReadOnlyDictionary<TcpState, int>? tcpStats) where TResponse : TransportResponse, new()
-    abstract Task<TResponse> CreateAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Exception? ex, int? statusCode, Dictionary<string, IEnumerable<string>>? headers, Stream responseStream, string? contentType, long contentLength, IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats, IReadOnlyDictionary<TcpState, int>? tcpStats, CancellationToken cancellationToken = default) where TResponse : TransportResponse, new()
+    abstract ValueTask<TResponse> CreateAsync<TResponse>(Endpoint endpoint, BoundConfiguration boundConfiguration, PostData? postData, Exception? ex, int? statusCode, Dictionary<string, IEnumerable<string>>? headers, Stream responseStream, string? contentType, long contentLength, IReadOnlyDictionary<string, ThreadPoolStatistics>? threadPoolStats, IReadOnlyDictionary<TcpState, int>? tcpStats, CancellationToken cancellationToken = default) where TResponse : TransportResponse, new()
     protected static bool MayHaveBody(int? statusCode, HttpMethod httpMethod, long contentLength)
 
   enum SerializationFormatting
@@ -1063,7 +1063,7 @@ namespace Elastic.Transport
   abstract class TypedResponseBuilder<TResponse> : IResponseBuilder
     protected TypedResponseBuilder()
     protected abstract TResponse Build(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength)
-    protected abstract Task<TResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default)
+    protected abstract ValueTask<TResponse> BuildAsync(ApiCallDetails apiCallDetails, BoundConfiguration boundConfiguration, Stream responseStream, string contentType, long contentLength, CancellationToken cancellationToken = default)
 
   class UnexpectedTransportException : TransportException
     UnexpectedTransportException(Exception killerException, IReadOnlyCollection<PipelineException>? seenExceptions)

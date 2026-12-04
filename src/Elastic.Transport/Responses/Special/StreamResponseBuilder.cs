@@ -18,12 +18,12 @@ internal class StreamResponseBuilder : TypedResponseBuilder<StreamResponse>
 		long contentLength
 	) => new(responseStream, contentType);
 
-	protected override Task<StreamResponse> BuildAsync(
+	protected override ValueTask<StreamResponse> BuildAsync(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
 		string contentType,
 		long contentLength,
 		CancellationToken cancellationToken = default
-	) => Task.FromResult<StreamResponse>(new StreamResponse(responseStream, contentType));
+	) => new ValueTask<StreamResponse>(new StreamResponse(responseStream, contentType));
 }

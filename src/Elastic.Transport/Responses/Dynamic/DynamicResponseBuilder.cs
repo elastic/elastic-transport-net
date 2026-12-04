@@ -23,14 +23,14 @@ internal class DynamicResponseBuilder<T> : TypedResponseBuilder<T> where T : Dyn
 		long contentLength
 	) => BuildCoreAsync(false, apiCallDetails, boundConfiguration, responseStream, contentType, contentLength).EnsureCompleted();
 
-	protected override Task<T> BuildAsync(
+	protected override ValueTask<T> BuildAsync(
 		ApiCallDetails apiCallDetails,
 		BoundConfiguration boundConfiguration,
 		Stream responseStream,
 		string contentType,
 		long contentLength,
 		CancellationToken cancellationToken = default
-	) => BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, contentType, contentLength, cancellationToken).AsTask();
+	) => BuildCoreAsync(true, apiCallDetails, boundConfiguration, responseStream, contentType, contentLength, cancellationToken);
 
 	private static async ValueTask<T> BuildCoreAsync(
 		bool isAsync,
