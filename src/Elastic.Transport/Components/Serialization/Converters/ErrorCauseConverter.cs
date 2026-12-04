@@ -142,7 +142,7 @@ public abstract class ErrorCauseConverter<TErrorCause> : JsonConverter<TErrorCau
 						break;
 					else
 					{
-						ReadAny(ref reader, propertyName!, (_, p, v) => additionalProperties.Add(p, v));
+						ReadAny(ref reader, propertyName!, (_, p, v) => additionalProperties[p] = v);
 						break;
 					}
 			}

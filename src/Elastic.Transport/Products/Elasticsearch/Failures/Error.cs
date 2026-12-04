@@ -125,7 +125,7 @@ public sealed class ErrorConverter : JsonConverter<Error>
 				var key = reader.GetString();
 				var additionaValue = JsonSerializer.Deserialize<object?>(ref reader, ElasticsearchTransportSerializerContext.Default.Object);
 				if (key != null && additionaValue != null)
-					additional.Add(key, additionaValue);
+					additional[key] = additionaValue; // a key sent twice: the last one wins, as in any JSON reader
 			}
 
 			if (additional is not null)
