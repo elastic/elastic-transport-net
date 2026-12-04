@@ -26,8 +26,7 @@ internal sealed class LowLevelRequestResponseSerializer(
 ) : SystemTextJsonSerializer(new TransportSerializerOptionsProvider([
 	new ExceptionConverter(),
 	new ErrorCauseConverter(),
-	new ErrorConverter(),
-	new DynamicDictionaryConverter()
+	new ErrorConverter()
 ], converters, options =>
 {
 	options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;

@@ -21,8 +21,7 @@ public class ResponseBodyProperties
 		String,
 		Bytes,
 		Void,
-		Json,
-		Dynamic
+		Json
 	}
 
 	private static readonly Gen<int> Status = Gen.Frequency(
@@ -48,7 +47,7 @@ public class ResponseBodyProperties
 
 	[Test]
 	public void ATypedResponseHoldsWhatTheServerSentAndBytesAreKeptWhenAskedForOrOnFailure() =>
-		Gen.Select(Document, Status, Gen.Bool, Gen.Int[0, 4].Select(i => (Kind)i)).Sample(
+		Gen.Select(Document, Status, Gen.Bool, Gen.Int[0, 3].Select(i => (Kind)i)).Sample(
 			(doc, status, disableDirectStreaming, kind) =>
 			{
 				var text = $"{{\"n\":{doc.N},\"s\":\"{doc.S}\"}}";
@@ -78,15 +77,6 @@ public class ResponseBodyProperties
 						{
 							_ = j.Get<int>("n").Should().Be(doc.N, because);
 							_ = j.Get<string>("s").Should().Be(doc.S, because);
-						}
-						break;
-					case Kind.Dynamic:
-						var d = Run<DynamicResponse>(body, status, disableDirectStreaming);
-						details = d.ApiCallDetails;
-						if (success)
-						{
-							_ = d.Get<int>("n").Should().Be(doc.N, because);
-							_ = d.Get<string>("s").Should().Be(doc.S, because);
 						}
 						break;
 					default:

@@ -152,8 +152,7 @@ app.MapPost("/proxy/{**path}", async (string path, HttpContext context, Distribu
 |---|---|
 | `StringResponse` | Small responses where you need the raw string |
 | `BytesResponse` | Small responses where you need raw bytes |
-| `DynamicResponse` | Exploratory queries, dynamic field access |
-| `JsonResponse` | DOM-level access via `JsonNode` without a POCO |
+| `JsonResponse` | Reading values by path (`Get<int>("hits.total.value")`) or the `JsonNode` DOM, without a POCO. See [response types](response-types.md) |
 | `PipeResponse` | Large payloads, proxying, streaming, or when you want to deserialize directly from `PipeReader` |
 | Custom `TransportResponse` | Typed deserialization via a registered `IResponseBuilder` |
 

@@ -56,7 +56,6 @@ The generic type parameter on `Get<TResponse>`, `Post<TResponse>`, etc. controls
 | `StringResponse` | `string` | Good for debugging and small payloads |
 | `BytesResponse` | `byte[]` | Raw bytes, useful for binary content |
 | `StreamResponse` | `Stream` | Caller **must** dispose. Best for large payloads |
-| `DynamicResponse` | `DynamicDictionary` | Dynamic path traversal via `Get<T>()` |
 | `JsonResponse` | `JsonNode` | `System.Text.Json` DOM with safe `Get<T>()` path traversal |
 | `VoidResponse` | _(skipped)_ | Body is not read. Used for `HEAD` and fire-and-forget calls |
 | `PipeResponse` | `PipeReader` | .NET 10+ only. Zero-copy streaming via `System.IO.Pipelines` |

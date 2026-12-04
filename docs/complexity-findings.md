@@ -19,7 +19,7 @@ decision, with the evidence, and left alone.
 These are what make the decisions below safe to take later: precedence of every setting, per-request state isolation, handler keys,
 header merging, node health, pool views, a stateful model of the pool over time, UTF-8 streaming, the audit trail, every
 serializer overload on both code paths, `SemVersion`, back-off, `PostData`, query strings, cloud ids, sniff parsing, and
-`DynamicResponse` against `JsonResponse`.
+`JsonResponse` paths against a reader written separately.
 
 ## Decisions for you
 
@@ -57,10 +57,11 @@ overloads is a breaking change, and each generic `T` form exists for AOT, so the
 the shared bodies would save perhaps 150 lines at some cost in readability. **Recommendation: leave.** The properties (every
 overload, both code paths) make a later change safe.
 
-### 6. Dynamic responses: keep
-1,592 lines (`DynamicValue`, `DynamicDictionary`, `DynamicResponse`). It is AOT-compatible (the repo's own `PublishAot` example passes
-its `DynamicResponse` tests as a native binary with no warnings); only member access through the C# `dynamic` keyword needs dynamic
-code. One downstream reference. **Recommendation: keep.** `DynamicResponse` is now checked against `JsonResponse` for any JSON.
+### 6. Dynamic responses: removed
+1,592 lines (`DynamicValue`, `DynamicDictionary`, `DynamicResponse`) and the `Microsoft.CSharp` package, removed in favour of `JsonResponse`, which
+reads the same paths over `System.Text.Json`'s DOM. The earlier recommendation was to keep them, as they were AOT-compatible too (the `PublishAot`
+example passed their tests as a native binary); the reason to remove them is that there was a second way to do what `JsonResponse` does, with a
+runtime binder behind the `dynamic` keyword. Migration: `docs/migration-2.0.md`.
 
 ### 7. Elasticsearch-specific code in the core: leave
 `Products/Elasticsearch` is 1,657 lines, 8% of the library. Moving it to its own package is a structural change with real breakage

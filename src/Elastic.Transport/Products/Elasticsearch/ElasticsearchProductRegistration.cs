@@ -421,7 +421,6 @@ public partial class ElasticsearchProductRegistration : ProductRegistration
 	public override IReadOnlyCollection<IResponseBuilder> ResponseBuilders { get; } =
 	[
 		new StringResponseBuilder<ElasticsearchStringResponse>(),
-		new DynamicResponseBuilder<ElasticsearchDynamicResponse>(),
 		new JsonResponseBuilder<ElasticsearchJsonResponse>(),
 		new ElasticsearchStreamResponseBuilder(),
 #if NET10_0_OR_GREATER
