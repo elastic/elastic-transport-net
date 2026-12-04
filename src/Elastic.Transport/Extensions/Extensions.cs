@@ -73,50 +73,30 @@ internal static class Extensions
 
 	internal static byte[]? Utf8Bytes(this string? s) => s.IsNullOrEmpty() ? null : Encoding.UTF8.GetBytes(s!);
 
-	private const long MillisecondsInAWeek = MillisecondsInADay * 7;
 	private const long MillisecondsInADay = MillisecondsInAnHour * 24;
 	private const long MillisecondsInAnHour = MillisecondsInAMinute * 60;
 	private const long MillisecondsInAMinute = MillisecondsInASecond * 60;
 	private const long MillisecondsInASecond = 1000;
 
+	/// <summary>
+	/// Formats <paramref name="timeSpan"/> as an Elasticsearch time value (<c>d</c>, <c>h</c>, <c>m</c>, <c>s</c> or <c>ms</c>):
+	/// the largest unit that holds the value exactly, in whole numbers. Elasticsearch has no week unit, and a fraction rounded to
+	/// two decimals (<c>1.14w</c> for eight days) is a different time than the one that was asked for.
+	/// </summary>
 	internal static string ToTimeUnit(this TimeSpan timeSpan)
 	{
-		var ms = timeSpan.TotalMilliseconds;
-		string interval;
-		double factor;
+		var ms = (long)Math.Round(timeSpan.TotalMilliseconds, MidpointRounding.AwayFromZero);
 
-		if (ms >= MillisecondsInAWeek)
-		{
-			factor = ms / MillisecondsInAWeek;
-			interval = "w";
-		}
-		else if (ms >= MillisecondsInADay)
-		{
-			factor = ms / MillisecondsInADay;
-			interval = "d";
-		}
-		else if (ms >= MillisecondsInAnHour)
-		{
-			factor = ms / MillisecondsInAnHour;
-			interval = "h";
-		}
-		else if (ms >= MillisecondsInAMinute)
-		{
-			factor = ms / MillisecondsInAMinute;
-			interval = "m";
-		}
-		else if (ms >= MillisecondsInASecond)
-		{
-			factor = ms / MillisecondsInASecond;
-			interval = "s";
-		}
-		else
-		{
-			factor = ms;
-			interval = "ms";
-		}
+		if (ms != 0 && ms % MillisecondsInADay == 0)
+			return (ms / MillisecondsInADay).ToString(CultureInfo.InvariantCulture) + "d";
+		if (ms != 0 && ms % MillisecondsInAnHour == 0)
+			return (ms / MillisecondsInAnHour).ToString(CultureInfo.InvariantCulture) + "h";
+		if (ms != 0 && ms % MillisecondsInAMinute == 0)
+			return (ms / MillisecondsInAMinute).ToString(CultureInfo.InvariantCulture) + "m";
+		if (ms != 0 && ms % MillisecondsInASecond == 0)
+			return (ms / MillisecondsInASecond).ToString(CultureInfo.InvariantCulture) + "s";
 
-		return factor.ToString("0.##", CultureInfo.InvariantCulture) + interval;
+		return ms.ToString(CultureInfo.InvariantCulture) + "ms";
 	}
 
 	internal static Exception? AsAggregateOrFirst(this IEnumerable<Exception>? exceptions)
