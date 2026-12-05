@@ -93,6 +93,9 @@ public class HttpRequestInvoker : IRequestInvoker
 		CancellationToken cancellationToken
 	) where TResponse : TransportResponse, new() => RequestCoreAsync<TResponse>(true, endpoint, boundConfiguration, postData, cancellationToken).AsTask();
 
+	// a timer cannot be set further out than this
+	private static readonly TimeSpan MaximumTimer = TimeSpan.FromDays(40);
+
 	private async ValueTask<TResponse> RequestCoreAsync<TResponse>(
 		bool isAsync,
 		Endpoint endpoint,
@@ -114,6 +117,10 @@ public class HttpRequestInvoker : IRequestInvoker
 		Dictionary<string, IEnumerable<string>>? responseHeaders = null;
 
 		var beforeTicks = Stopwatch.GetTimestamp();
+
+		// What the body is read with: the caller's token, and once the headers are in, the time that is left of the request's timeout
+		var readToken = cancellationToken;
+		CancellationTokenSource? bodyTimeout = null;
 
 		try
 		{
@@ -178,6 +185,21 @@ public class HttpRequestInvoker : IRequestInvoker
 
 			// We often won't have the content length as most responses are GZip compressed and the HttpContent ditches this when AutomaticDecompression is enabled.
 			contentLength = responseMessage!.Content!.Headers.ContentLength ?? -1;
+
+			// The HttpClient's timeout (the request timeout) ends with the headers: the body is read after, and a node that sends the headers
+			// and then stalls (a half-open connection, a node that is paused) would keep the call waiting for ever, with no failure to fail
+			// over from. The body gets what is left of the request timeout. A synchronous read has no token to cancel.
+			if (isAsync && responseStream is not null && boundConfiguration.RequestTimeout != Timeout.InfiniteTimeSpan)
+			{
+				var spent = TimeSpan.FromTicks((Stopwatch.GetTimestamp() - beforeTicks) * TimeSpan.TicksPerSecond / Stopwatch.Frequency);
+				var left = boundConfiguration.RequestTimeout - spent;
+				if (left < MaximumTimer)
+				{
+					bodyTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+					bodyTimeout.CancelAfter(left > TimeSpan.Zero ? left : TimeSpan.Zero);
+					readToken = bodyTimeout.Token;
+				}
+			}
 		}
 		catch (TaskCanceledException e)
 		{
@@ -232,6 +254,10 @@ public class HttpRequestInvoker : IRequestInvoker
 			receivedResponse?.Dispose();
 			throw;
 		}
+		finally
+		{
+			bodyTimeout?.Dispose();
+		}
 
 		// what the response is made of when it is made: the exception, status, headers and stream are read when called, and change if
 		// the body could not be read
@@ -249,7 +275,7 @@ public class HttpRequestInvoker : IRequestInvoker
 					contentLength,
 					threadPoolStats,
 					tcpStats,
-					cancellationToken
+					readToken
 				)
 				: new ValueTask<TResponse>(
 					ResponseFactory.Create<TResponse>(
