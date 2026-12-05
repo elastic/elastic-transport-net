@@ -41,6 +41,7 @@ namespace Elastic.Transport
     bool HasSuccessfulStatusCode { get; }
     HttpMethod HttpMethod { get; }
     int? HttpStatusCode { get; }
+    bool IsCancelled { get; }
     Exception? OriginalException { get; }
     ErrorResponse? ProductError { get; }
     byte[]? RequestBodyInBytes { get; }
@@ -470,6 +471,7 @@ namespace Elastic.Transport
     Unexpected = 7
     BadRequest = 8
     NoNodesAttempted = 9
+    Cancelled = 10
 
   abstract class PostData
     protected PostData()
