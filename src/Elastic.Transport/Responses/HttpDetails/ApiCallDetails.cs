@@ -110,6 +110,13 @@ public sealed class ApiCallDetails
 	/// </summary>
 	public bool HasExpectedContentType { get; internal set; }
 
+	/// <summary>
+	/// <c>true</c> when the caller cancelled the request through its <see cref="System.Threading.CancellationToken"/> before it had an answer
+	/// (<see cref="PipelineFailure.Cancelled"/>). Such a response says nothing about the node, and has no <see cref="HttpStatusCode"/> unless
+	/// the node answered first. A request that timed out is not cancelled.
+	/// </summary>
+	public bool IsCancelled { get; internal set; }
+
 	internal bool HasSuccessfulStatusCodeAndExpectedContentType => HasSuccessfulStatusCode && HasExpectedContentType;
 
 	internal bool SuccessOrKnownError =>

@@ -55,7 +55,14 @@ public enum PipelineFailure
 	/// Rare but if <see cref="ITransportConfiguration.NodePredicate"/> is too stringent it could mean no
 	/// nodes were considered for the API call
 	/// </summary>
-	NoNodesAttempted
+	NoNodesAttempted,
+
+	/// <summary>
+	/// The caller cancelled the request through its <see cref="System.Threading.CancellationToken"/>. This is not a failure of any node:
+	/// no node is taken out of rotation for it. A request that ran out of time is <see cref="MaxTimeoutReached"/> or
+	/// <see cref="BadRequest"/> (the request timeout), not this.
+	/// </summary>
+	Cancelled
 }
 
 internal static class PipelineFailureExtensions
@@ -72,6 +79,7 @@ internal static class PipelineFailureExtensions
 		PipelineFailure.Unexpected => nameof(PipelineFailure.Unexpected),
 		PipelineFailure.BadRequest => nameof(PipelineFailure.BadRequest),
 		PipelineFailure.NoNodesAttempted => nameof(PipelineFailure.NoNodesAttempted),
+		PipelineFailure.Cancelled => nameof(PipelineFailure.Cancelled),
 		_ => throw new ArgumentOutOfRangeException(nameof(failure), failure, null)
 	};
 }

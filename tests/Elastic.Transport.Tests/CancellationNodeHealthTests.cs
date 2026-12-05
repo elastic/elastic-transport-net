@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using Elastic.Transport.Products.Elasticsearch;
 
 namespace Elastic.Transport.Tests;
 
@@ -65,6 +66,17 @@ public class CancellationNodeHealthTests
 		{ }
 	}
 
+	// pings are a thing of the Elasticsearch product: the default product registration never pings, whatever DisablePings says
+	private static TransportConfiguration Configure(NodePool pool, CancellationTokenSource source, string cancelOn, bool pings, bool throws) =>
+		new(pool, new CancelledByTheCaller(source, cancelOn), productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration)))
+		{
+			DisablePings = !pings,
+			ThrowExceptions = throws,
+			// no sniffing: the only HEAD request is the ping
+			SniffsOnStartup = false,
+			SniffsOnConnectionFault = false
+		};
+
 	[Test]
 	[Arguments("call", false)]
 	[Arguments("ping", true)]
@@ -73,11 +85,66 @@ public class CancellationNodeHealthTests
 		var pool = new StaticNodePool(Enumerable.Range(0, 3).Select(i => new Uri($"http://127.0.0.1:{9200 + i}")), randomize: false);
 		using var source = new CancellationTokenSource();
 		var transport = new DistributedTransport(
-			new TransportConfiguration(pool, new CancelledByTheCaller(source, cancelOn)) { DisablePings = !pings, ThrowExceptions = false }
+			Configure(pool, source, cancelOn, pings, false)
 		);
 
 		_ = await transport.RequestAsync<VoidResponse>(new EndpointPath(HttpMethod.GET, "/"), null, null, null, source.Token);
 
 		_ = pool.Nodes.Where(n => !n.IsAlive).Select(n => n.Uri.Port).Should().BeEmpty("nothing is wrong with any node: the caller went away");
+	}
+
+	[Test]
+	[Arguments("call", false, false)]
+	[Arguments("call", false, true)]
+	[Arguments("ping", true, false)]
+	[Arguments("ping", true, true)]
+	public async Task ARequestCancelledByItsCallerFailsAsCancelledAsync(string cancelOn, bool pings, bool throws)
+	{
+		var pool = new StaticNodePool(Enumerable.Range(0, 3).Select(i => new Uri($"http://127.0.0.1:{9200 + i}")), randomize: false);
+		using var source = new CancellationTokenSource();
+		var transport = new DistributedTransport(
+			Configure(pool, source, cancelOn, pings, throws)
+		);
+
+		ApiCallDetails details;
+		if (throws)
+		{
+			TransportException? thrown = null;
+			try
+			{
+				_ = await transport.RequestAsync<VoidResponse>(new EndpointPath(HttpMethod.GET, "/"), null, null, null, source.Token);
+			}
+			catch (TransportException e)
+			{
+				thrown = e;
+			}
+
+			_ = thrown.Should().NotBeNull();
+			_ = thrown!.FailureReason.Should().Be(PipelineFailure.Cancelled);
+			details = thrown.ApiCallDetails!;
+		}
+		else
+		{
+			var response = await transport.RequestAsync<VoidResponse>(new EndpointPath(HttpMethod.GET, "/"), null, null, null, source.Token);
+			details = response.ApiCallDetails;
+		}
+
+		_ = details.IsCancelled.Should().BeTrue();
+	}
+
+	[Test]
+	public async Task ATimeoutOrAnyEndThatIsNotTheCallersTokenIsNotCancelledAsync()
+	{
+		// the exception is a cancellation, but the caller's token is never cancelled: a timeout looks like this, and is not the caller's doing
+		var pool = new StaticNodePool(new[] { new Uri("http://127.0.0.1:9200") });
+		using var neverCancelled = new CancellationTokenSource();
+		using var source = new CancellationTokenSource();
+		var transport = new DistributedTransport(
+			Configure(pool, source, "call", false, false)
+		);
+
+		var response = await transport.RequestAsync<VoidResponse>(new EndpointPath(HttpMethod.GET, "/"), null, null, null, neverCancelled.Token);
+
+		_ = response.ApiCallDetails.IsCancelled.Should().BeFalse();
 	}
 }

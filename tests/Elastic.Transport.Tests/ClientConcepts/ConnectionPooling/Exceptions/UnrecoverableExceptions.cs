@@ -47,6 +47,7 @@ public class UnrecoverableExceptions
 				case PipelineFailure.MaxRetriesReached:
 				case PipelineFailure.Unexpected:
 				case PipelineFailure.NoNodesAttempted:
+				case PipelineFailure.Cancelled:
 					var unrecoverable = new PipelineException(failure);
 					unrecoverable.Recoverable.Should().BeFalse(failure.ToString());
 					break;

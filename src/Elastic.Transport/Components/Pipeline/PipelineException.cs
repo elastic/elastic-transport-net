@@ -44,6 +44,7 @@ public class PipelineException : Exception
 		PipelineFailure.MaxTimeoutReached => "Maximum timeout was reached.",
 		PipelineFailure.MaxRetriesReached => "The call was retried the configured maximum amount of times",
 		PipelineFailure.NoNodesAttempted => "No nodes were attempted, this can happen when a node predicate does not match any nodes",
+		PipelineFailure.Cancelled => "The request was cancelled by the caller.",
 		_ => "An unexpected error occurred. Try checking the original exception for more information.",
 	};
 }

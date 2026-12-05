@@ -15,6 +15,12 @@ will not touch you, but the behaviour fixes can change results, so read that sec
   and defaults to `RequestTimeout` as documented.
 - **Bad credentials on a ping stop the request.** A 401 on a ping was rethrown as a recoverable ping failure, so every
   node was pinged in turn until retries ran out. It now surfaces as `PipelineFailure.BadAuthentication`, as documented.
+- **A request cancelled by its caller is `PipelineFailure.Cancelled`.** It used to be reported as `BadRequest` (or whatever
+  the node it was waiting for had failed with), which is also what a timeout looks like. `TransportException.FailureReason`
+  is now `Cancelled`, and the new `ApiCallDetails.IsCancelled` is `true`, whether or not `ThrowExceptions` is set (it still
+  wraps: an `OperationCanceledException` is not thrown). `PipelineException.Recoverable` is `false` for it. Code that
+  switches on `PipelineFailure` over every value needs a `Cancelled` case, and code that treated a cancel as `BadRequest`
+  should check `IsCancelled` first. A timeout is still `BadRequest` or `MaxTimeoutReached`.
 - **Sniffing tries every node.** It used to give up after the first node that failed.
 - **Stale-cluster sniffing can fire.** `NodePool.LastUpdate` starts at the pool's creation time instead of `null`.
 - **Error bodies.** `ApiCallDetails.ResponseBodyInBytes` holds the body of every non-success response, including HTML

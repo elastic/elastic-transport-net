@@ -424,6 +424,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 				auditor,
 				attempt?.SeenExceptions,
 				response,
+				cancellationToken,
 				out var failure
 			);
 
@@ -624,6 +625,7 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		Auditor? auditor,
 		List<PipelineException>? seenExceptions,
 		TResponse? response,
+		CancellationToken cancellationToken,
 		out PipelineFailure? failure
 	) where TResponse : TransportResponse, new()
 	{
@@ -632,7 +634,16 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 			pipeline.ThrowNoNodesAttempted(endpoint, auditor, seenExceptions);
 
 		var callDetails = GetMostRecentCallDetails(response, seenExceptions);
-		var clientException = pipeline.CreateClientException(response, callDetails, endpoint, auditor, startedOn, attemptedNodes, seenExceptions);
+		var clientException = pipeline.CreateClientException(
+			response,
+			callDetails,
+			endpoint,
+			auditor,
+			startedOn,
+			attemptedNodes,
+			seenExceptions,
+			cancellationToken
+		);
 		failure = clientException?.FailureReason;
 
 		if (response?.ApiCallDetails == null)
@@ -641,6 +652,9 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		// has the response of that one, which no call has put the trail on
 		else
 			response.ApiCallDetails.AuditTrail = auditor;
+
+		if (failure == PipelineFailure.Cancelled && response!.ApiCallDetails is { } cancelledDetails)
+			cancelledDetails.IsCancelled = true;
 
 		HandleTransportException(boundConfiguration, clientException, response!);
 		return response!;

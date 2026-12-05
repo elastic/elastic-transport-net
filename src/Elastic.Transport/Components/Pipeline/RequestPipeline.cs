@@ -241,7 +241,8 @@ internal sealed class RequestPipeline
 		Auditor? auditor,
 		DateTimeOffset startedOn,
 		int attemptedNodes,
-		List<PipelineException>? seenExceptions
+		List<PipelineException>? seenExceptions,
+		CancellationToken cancellationToken = default
 	) where TResponse : TransportResponse, new()
 	{
 		if (_productRegistration.IsValidResponse(callDetails))
@@ -271,6 +272,12 @@ internal sealed class RequestPipeline
 			// the reason is the answer itself: bad credentials say so, and an error response is a bad response
 			if (lastSeen is not { Recoverable: false })
 				pipelineFailure = callDetails?.HttpStatusCode != null ? PipelineFailure.BadResponse : PipelineFailure.BadRequest;
+		}
+		else if (cancellationToken.IsCancellationRequested)
+		{
+			// the caller ended it: not the nodes' failure, and not the time or the retries running out
+			pipelineFailure = PipelineFailure.Cancelled;
+			exceptionMessage = "The request was cancelled by the caller";
 		}
 		else if (IsTakingTooLong(startedOn))
 		{
