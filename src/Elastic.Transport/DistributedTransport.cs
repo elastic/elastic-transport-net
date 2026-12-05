@@ -39,10 +39,10 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 	private readonly ProductRegistration _productRegistration;
 
 	// A bound configuration and the pipeline that runs on it. A pipeline is a pure function of its bound configuration,
-	// so the two are built once per distinct per-request configuration and cached together.
+	// so the two are built once per per-request configuration that is passed again, and cached together (see RecentValues).
 	private sealed record Bound(BoundConfiguration Configuration, RequestPipeline Pipeline);
 
-	private ConditionalWeakTable<RequestConfiguration, Bound>? _boundConfigurations;
+	private RecentValues<RequestConfiguration, Bound>? _boundConfigurations;
 
 	/// <summary>
 	/// Transport coordinates the client requests over the node pool nodes and is in charge of falling over on
@@ -73,9 +73,9 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 	}
 
 	private readonly Bound _transportBound;
-	private ConditionalWeakTable<BoundConfiguration, RequestPipeline>? _pipelinesForBound;
-	private readonly ConditionalWeakTable<BoundConfiguration, RequestPipeline>.CreateValueCallback _createPipeline;
-	private readonly ConditionalWeakTable<RequestConfiguration, Bound>.CreateValueCallback _createBound;
+	private RecentValues<BoundConfiguration, RequestPipeline>? _pipelinesForBound;
+	private readonly Func<BoundConfiguration, RequestPipeline> _createPipeline;
+	private readonly Func<RequestConfiguration, Bound> _createBound;
 
 	private RequestPipeline CreatePipeline(BoundConfiguration boundConfiguration) =>
 		((Configuration as IHasPipelineProvider)?.PipelineProvider ?? DefaultRequestPipelineFactory.Default).Create(boundConfiguration);
@@ -548,13 +548,13 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 		}
 	}
 
-	private ConditionalWeakTable<BoundConfiguration, RequestPipeline> InitializePipelineCache() =>
-		Interlocked.CompareExchange(ref _pipelinesForBound, new ConditionalWeakTable<BoundConfiguration, RequestPipeline>(), null) ?? _pipelinesForBound!;
+	private RecentValues<BoundConfiguration, RequestPipeline> InitializePipelineCache() =>
+		Interlocked.CompareExchange(ref _pipelinesForBound, new RecentValues<BoundConfiguration, RequestPipeline>(), null) ?? _pipelinesForBound!;
 
 	// Only allocated once a request actually carries its own configuration; creating the table eagerly as an argument
 	// to Interlocked.CompareExchange built (and threw away) a new one on every such request.
-	private ConditionalWeakTable<RequestConfiguration, Bound> InitializeCache() =>
-		Interlocked.CompareExchange(ref _boundConfigurations, new ConditionalWeakTable<RequestConfiguration, Bound>(), null) ?? _boundConfigurations!;
+	private RecentValues<RequestConfiguration, Bound> InitializeCache() =>
+		Interlocked.CompareExchange(ref _boundConfigurations, new RecentValues<RequestConfiguration, Bound>(), null) ?? _boundConfigurations!;
 
 	private static void ThrowUnexpectedTransportException<TResponse>(
 		Exception killerException,
