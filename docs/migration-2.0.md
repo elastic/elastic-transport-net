@@ -4,6 +4,25 @@ Elastic.Transport 2.0 fixes a set of defects in how a request walks its nodes, a
 should never have been mutable. If you only use `ITransport`, `TransportConfiguration` and the node pools, most of this
 will not touch you, but the behaviour fixes can change results, so read that section.
 
+## Upgrade checklist
+
+Most applications that go through `DistributedTransport` and a client built on it only need to recompile. Check these, in this order:
+
+| If your code ... | Then |
+|---|---|
+| uses `DynamicResponse` or `ElasticsearchDynamicResponse` | move to `JsonResponse` ([table](#dynamicresponse-is-removed-use-jsonresponse)) |
+| switches over every `PipelineFailure`, or treats a cancelled request as `BadRequest` | add a `Cancelled` case, or check `ApiCallDetails.IsCancelled` first |
+| reads `ApiCallDetails` of a `StreamResponse` or `PipeResponse` and expects an empty `200` for another `Content-Type` | handle the `TransportException` (`BadResponse`), or send `Accept: */*` |
+| changes a `TransportConfigurationDescriptor` after creating a transport | finish configuring first, or copy it with `new TransportConfigurationDescriptor(configuration)` |
+| uses `ITransportConfiguration.PipelineProvider`, `RequestPipeline`, `RequestPipelineFactory`, `SemVersion` or `VersionInfo` | they are internal now; there is no replacement, none was a usable extension point |
+| implements `ResponseFactory` or builds responses itself | the factory methods return a `ValueTask` ([below](#response-builders-return-a-valuetask)) |
+| relies on a request trying every node whatever `MaxRetries` says | set `MaxRetries` to what you mean |
+| used `AfterSucceeds` or `ThrowsAfterSucceeds` in a `VirtualizedCluster` test | they are removed from the rules (#268) |
+| runs behind a proxy or a load balancer that cuts idle connections | nothing to do: TCP keep-alive is on by default, tune `KeepAliveTime` and `KeepAliveInterval` if needed |
+
+Run your tests with a listener on the `Elastic.Transport` meter ([metrics](metrics.md)) for a day: `elastic.transport.node.dead` and the `outcome` of
+`elastic.transport.request.duration` show a pool that is losing nodes, or a failure that used to hide as a retry. What the release gives you in return is in [what is new in 2.0](whats-new-2.0.md).
+
 ## Behaviour changes
 
 - **`MaxRetries` is enforced.** A request used to try every node in the pool whatever `MaxRetries` said. A request now
@@ -21,6 +40,15 @@ will not touch you, but the behaviour fixes can change results, so read that sec
   wraps: an `OperationCanceledException` is not thrown). `PipelineException.Recoverable` is `false` for it. Code that
   switches on `PipelineFailure` over every value needs a `Cancelled` case, and code that treated a cancel as `BadRequest`
   should check `IsCancelled` first. A timeout is still `BadRequest` or `MaxTimeoutReached`.
+- **A connection that breaks while the response body is read fails the call** as it does before the headers: `ThrowExceptions` says
+  whether it throws, the next node is tried, and the node leaves rotation. It used to escape as an `UnexpectedTransportException`
+  with `ThrowExceptions` off, without failover.
+- **`RequestTimeout` covers reading the body.** It used to end when the headers arrived, so a node that stalled halfway through a body held the
+  call for ever. The body is read for the time that is left of `RequestTimeout`.
+- **Requests that fail together on a node are one failed attempt.** Sixty-four requests in flight to a node that dies used to add sixty-four failed
+  attempts, and the dead time doubles every two of them (up to `MaxDeadTimeout`), so a node that came back stayed out for up to 30 minutes.
+  A failure on a node that is already dead changes nothing.
+- **A request cancelled by its caller leaves every node in rotation.** It used to mark the node it was waiting for dead.
 - **Sniffing tries every node.** It used to give up after the first node that failed.
 - **Stale-cluster sniffing can fire.** `NodePool.LastUpdate` starts at the pool's creation time instead of `null`.
 - **Error bodies.** `ApiCallDetails.ResponseBodyInBytes` holds the body of every non-success response, including HTML

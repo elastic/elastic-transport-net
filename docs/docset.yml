@@ -12,6 +12,7 @@ toc:
   - file: response-types.md
   - file: metrics.md
   - file: pipe-streaming.md
+  - file: whats-new-2.0.md
   - file: migration-2.0.md
   - toc: release-notes
 subs:
