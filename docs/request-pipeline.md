@@ -47,10 +47,10 @@ flowchart TD
     callNode -- "401" --> stop
     callNode --> ok{"Success or a known error?"}
     ok -- yes --> alive["MarkAlive"] --> succeeded
-    ok -- no --> failed
-    failed["MarkDead; sniff if SniffsOnConnectionFault<br/>(a reseed makes NextNode start from a fresh view)"] --> cancelled{"Cancelled?"}
+    ok -- no --> cancelled{"Cancelled by the caller?"}
     cancelled -- yes --> stop
-    cancelled -- no --> tryNext
+    cancelled -- no --> failed
+    failed["MarkDead; sniff if SniffsOnConnectionFault<br/>(a reseed makes NextNode start from a fresh view)"] --> tryNext
     succeeded([NodeOutcome.Succeeded])
     tryNext([NodeOutcome.TryNextNode])
     stop([NodeOutcome.Stop])
@@ -61,7 +61,7 @@ the failure edges above leave through exceptions that `RequestCoreAsync` classif
 shorter loop on purpose: it never pings, sniffs, marks a node dead or alive, and has the one stale-connection retry.
 
 `Stop` is for failures another node cannot fix: bad credentials (on the ping or on the call), an unrecoverable
-pipeline failure, and cancellation. None of them marks the node dead: a node that answered 401 is up.
+pipeline failure, and cancellation. None of them marks the node dead: a node that answered 401 is up, and a caller that went away says nothing about the node it was waiting for.
 
 Only one sniff per pool is in flight at a time; a request that finds one running carries on with the nodes it has.
 
