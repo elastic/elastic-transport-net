@@ -29,6 +29,25 @@ CONC=1,8,32,128,512 SECONDS=5 dotnet run -c Release -f net11.0 --project benchma
 Columns: requests per second, p50 and p99 latency, bytes allocated per request (the whole client process), CPU of the client process as a share of
 the machine, garbage collections (gen 0/1/2), and failed requests.
 
+## Soak: continued use
+
+`soak` runs a mixed workload for a long time (default 30 minutes) and samples, every interval, the garbage collector, the thread pool, the process,
+and the meters of the runtime, `HttpClient` and the transport (what a metrics pipeline would see). The workload is closed loop: JSON, string and void
+reads, compressed bulk posts, and calls that are cancelled part way; every five minutes there are twenty seconds with nothing to do. Pair it with
+`SCENARIO=chaos` on the server: the nodes after the first are down in turn (25 s in every 150 s, answering 503 and cutting the connection), and the
+server closes a connection now and then, with the first node always up, so that no call should fail.
+
+```bash
+SCENARIO=chaos DELAY_MS=5 dotnet run -c Release -f net10.0 --project benchmarks/Elastic.Transport.HttpBenchmarks -- serve
+MINUTES=30 CONC=64 CANCEL=1 OUT=soak-out dotnet run -c Release -f net10.0 --project benchmarks/Elastic.Transport.HttpBenchmarks -- soak
+```
+
+It writes `series.csv` (a row per interval) and `metrics.csv` (every instrument), prints the run in windows of five minutes, and the slope of what
+should be flat after the first three minutes (working set, heap after a full collection, threads, handles, connections, latency, throughput).
+`CANCEL` is the share of calls (percent) cancelled after 0-4 ms. A cancelled call closes its connection, so a high share is a test of connection
+churn: at 10% on one machine the client runs out of ephemeral ports. The listener for the meters allocates, so bytes per request in this mode is
+higher than in `load`.
+
 ## Read the numbers with care
 
 - **The client and the server share the machine.** At about 130-140k requests per second raw `HttpClient` saturates too, so at high concurrency the
