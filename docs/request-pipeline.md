@@ -79,7 +79,7 @@ stateDiagram-v2
     Untested --> Alive: MarkAlive
     Untested --> Dead: MarkDead
     Alive --> Dead: MarkDead
-    Dead --> Dead: MarkDead (failed attempts + 1)
+    Dead --> Dead: a request that failed on it (no change)
     Dead --> Resurrected: pool offers it again (deadline passed, or every node is dead)
     Resurrected --> Alive: MarkAlive
     Resurrected --> Dead: MarkDead (failed attempts + 1)
@@ -97,7 +97,10 @@ stateDiagram-v2
 | `Dead` | no | no | 1 or more |
 | `Resurrected` | no | yes | 1 or more, kept so back-off continues |
 
-Transitions are a compare-and-swap of the whole state, so two requests failing the same node cannot lose a failure.
+Transitions are a compare-and-swap of the whole state. A request that fails on a node that is already `Dead` changes nothing: requests that were under
+way when the node failed all fail, and they are one outage, not one failed attempt each (the back-off doubles every two attempts and stops at 30 minutes,
+so counting each of them would keep a node that was down for seconds out for half an hour). A node that fails after the pool offered it again
+(`Resurrected`) goes one attempt further.
 
 ## Sniffing
 
@@ -200,7 +203,7 @@ A sniff that fails the request on startup ends it as **Bad Sniff** (`CouldNotSta
 
 ```mermaid
 flowchart TD
-    a(["Bad Response"]) --> mark["Mark the node dead<br/>(MarkDead: until = now + back-off, failed attempts + 1)"]
+    a(["Bad Response"]) --> mark["Mark the node dead<br/>(until = now + back-off, failed attempts + 1; nothing changes if it is dead already)"]
     mark --> sniff{"SniffsOnConnectionFault?"}
     sniff -- yes --> s["Sniff Cluster"] --> handled
     sniff -- no --> handled([Handled: select the next node])

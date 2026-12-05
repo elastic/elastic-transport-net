@@ -388,8 +388,8 @@ internal sealed class RequestPipeline
 	public void MarkDead(Node node)
 	{
 		var deadUntil = _dateTimeProvider.DeadTime(node.FailedAttempts, _settings.DeadTimeout, _settings.MaxDeadTimeout);
-		node.MarkDead(deadUntil);
-		TransportMetrics.RecordNodeDead(node);
+		if (node.MarkDeadUnlessDead(deadUntil))
+			TransportMetrics.RecordNodeDead(node);
 	}
 
 	/// Fast path for <see cref="MoveNext"/> if only a single node could ever be yielded this save an IEnumerator allocation
