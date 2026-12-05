@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -58,6 +59,10 @@ internal static class VirtualClusterServer
 		var scenario = Environment.GetEnvironmentVariable("SCENARIO") ?? "healthy";
 		var body = Body(int.Parse(Environment.GetEnvironmentVariable("BODY") ?? "2000"));
 		var delayMs = int.Parse(Environment.GetEnvironmentVariable("DELAY_MS") ?? "0");
+		// TRUNCATE=1 turns on a reset half way through a body on the nodes of the chaos scenario. Off by default: a connection that Kestrel
+		// aborts after a flushed part of a body can leave the client waiting for the rest for ever (a raw HttpClient too, so it is not the
+		// transport), which makes a long run stall. BodyReadFailureTests covers the reset with a raw TCP node.
+		var truncate = Environment.GetEnvironmentVariable("TRUNCATE") == "1";
 		var tls = Environment.GetEnvironmentVariable("TLS") == "1";
 		var requireAuth = Environment.GetEnvironmentVariable("AUTH") == "1";
 		var slowMs = int.Parse(Environment.GetEnvironmentVariable("SLOW_MS") ?? "800");
@@ -179,12 +184,15 @@ internal static class VirtualClusterServer
 
 			// on a node that is not the first, now and then the headers and half the body go out and then the connection is reset, as when
 			// a node dies while it answers
-			if (scenario == "chaos" && nodeIndex > 0 && Interlocked.Increment(ref served) % 997 == 0)
+			if (truncate && scenario == "chaos" && nodeIndex > 0 && Interlocked.Increment(ref served) % 997 == 0)
 			{
 				ctx.Response.ContentType = "application/json";
 				ctx.Response.ContentLength = body.Length;
 				await ctx.Response.Body.WriteAsync(body.AsMemory(0, body.Length / 2));
 				await ctx.Response.Body.FlushAsync();
+				// a reset, as a node that dies sends (Abort alone leaves the peer waiting for the rest of the body)
+				if (ctx.Features.Get<Microsoft.AspNetCore.Connections.Features.IConnectionSocketFeature>() is { } socket)
+					socket.Socket.LingerState = new LingerOption(true, 0);
 				ctx.Abort();
 				return;
 			}
