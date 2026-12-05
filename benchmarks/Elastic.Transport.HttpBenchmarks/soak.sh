@@ -12,7 +12,8 @@
 #   SCENARIO      what the nodes do, "chaos" by default: node 0 never fails, the others are down for stretches and now and then reset a
 #                 connection halfway through a body. "healthy" for none of that
 #   KILL_EVERY    seconds between the kills of a node, 300. Node i (not 0) is killed (SIGKILL) at i*KILL_EVERY/NODES + k*KILL_EVERY and
-#                 started again after KILL_DOWN seconds (45). 0 turns the kills off
+#                 started again after i*KILL_DOWN seconds (45 for node 1, 90 for node 2, so a node is down for longer than it stays dead and a
+#                 ping to it fails). 0 turns the kills off
 #   DUMP_EVERY    minutes between heap dumps of the client and of server 0 (gcdump and a "heap" dump), 10. 0 turns them off
 #   TRACE_EVERY   minutes between traces (30 s each) of the client and of server 0, 10, five minutes after the dumps. 0 turns them off
 #   DUMP_TOOL     dotnet-dump, if it is not on the PATH (dotnet tool install dotnet-dump --tool-path ...)
@@ -84,9 +85,9 @@ if [ "$KILL_EVERY" -gt 0 ] && [ "$NODES" -gt 1 ]; then
 			while kill -0 "$CLIENT_PID" 2>/dev/null; do
 				kill -9 "$(server_pid "$i")" 2>/dev/null
 				event "node $i killed"
-				sleep "$KILL_DOWN"
+				sleep $((KILL_DOWN * i))
 				start_server "$i"
-				sleep $((KILL_EVERY - KILL_DOWN))
+				sleep $((KILL_EVERY - KILL_DOWN * i))
 			done
 		) &
 	done

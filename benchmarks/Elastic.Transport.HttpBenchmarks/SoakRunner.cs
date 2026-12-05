@@ -59,6 +59,8 @@ internal static class SoakRunner
 			ThrowExceptions = false,
 			EnableHttpCompression = true,
 			DisableAutomaticProxyDetection = true,
+			// short, so that a call that is stuck is a failure of the run and not a wait of a minute
+			RequestTimeout = TimeSpan.FromSeconds(10),
 			// a sniffing pool sniffs when its nodes are this old, so a long run sniffs again and again
 			SniffInformationLifeSpan = TimeSpan.FromSeconds(20),
 			Authentication = auth ? new BasicAuthentication("soak", "soak") : null,
@@ -96,7 +98,7 @@ internal static class SoakRunner
 				var started = Stopwatch.GetTimestamp();
 				var cancelThis = random.Next(100) < cancelShare;
 				// the weights of the calls that are not cancelled
-				var kind = random.Next(100);
+				var kind = random.Next(10_000) < 5 ? 100 : random.Next(100);
 				try
 				{
 					ApiCallDetails details;
@@ -211,7 +213,7 @@ internal static class SoakRunner
 						details = r.ApiCallDetails;
 						ok = r.Get<long>("received") == (long)StreamedChunks * chunk.Length;
 					}
-					else if (kind < 98)
+					else if (kind < 100)
 					{
 						var lines = Enumerable.Range(0, 40).Select(i => $"{{\"index\":{{\"_id\":\"{i}\"}}}}").ToArray();
 						var r = await transport.PostAsync<JsonResponse>("/_bulk", PostData.MultiJson(lines));
