@@ -3,8 +3,11 @@
 // See the LICENSE file in the project root for more information
 
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Elastic.Transport.VirtualizedCluster;
+using Elastic.Transport.VirtualizedCluster.Products.Elasticsearch;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
@@ -25,12 +28,46 @@ internal static class VirtualClusterServer
 	// the virtual cluster's nodes are 9200 and up; each listener port stands for one of them
 	private const int VirtualBase = 9200;
 
+	/// <summary>
+	/// Which node of the cluster this process starts at (NODE_OFFSET, 0 by default). One process can serve all the nodes, or each node can be a
+	/// process of its own, started with its own BASEPORT and NODE_OFFSET, so that a node can be killed and started again.
+	/// </summary>
+	private static readonly int NodeOffset = int.Parse(Environment.GetEnvironmentVariable("NODE_OFFSET") ?? "0");
+
+	/// <summary>How many nodes the whole cluster has (CLUSTER_NODES), for the sniff response. By default the nodes of this process.</summary>
+	private static int ClusterNodes(int nodes) => int.Parse(Environment.GetEnvironmentVariable("CLUSTER_NODES") ?? nodes.ToString());
+
+	/// <summary>The port of the first node of the whole cluster (CLUSTER_BASEPORT), for the sniff response.</summary>
+	private static int ClusterBasePort => int.Parse(Environment.GetEnvironmentVariable("CLUSTER_BASEPORT") ?? BasePort.ToString());
+
+	private static X509Certificate2 SelfSigned()
+	{
+		using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256);
+		var san = new SubjectAlternativeNameBuilder();
+		san.AddIpAddress(IPAddress.Loopback);
+		san.AddDnsName("localhost");
+		request.CertificateExtensions.Add(san.Build());
+		using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+		return X509CertificateLoader.LoadPkcs12(cert.Export(X509ContentType.Pfx), null);
+	}
+
 	public static async Task<int> RunAsync()
 	{
 		var nodes = int.Parse(Environment.GetEnvironmentVariable("NODES") ?? "3");
 		var scenario = Environment.GetEnvironmentVariable("SCENARIO") ?? "healthy";
 		var body = Body(int.Parse(Environment.GetEnvironmentVariable("BODY") ?? "2000"));
 		var delayMs = int.Parse(Environment.GetEnvironmentVariable("DELAY_MS") ?? "0");
+		var tls = Environment.GetEnvironmentVariable("TLS") == "1";
+		var requireAuth = Environment.GetEnvironmentVariable("AUTH") == "1";
+		var slowMs = int.Parse(Environment.GetEnvironmentVariable("SLOW_MS") ?? "800");
+		var big = Body(int.Parse(Environment.GetEnvironmentVariable("BIG_BYTES") ?? "1048576"));
+		var clusterNodes = ClusterNodes(nodes);
+		var sniffBody = ElasticsearchSniffResponseFactory.Create(
+			Enumerable.Range(0, clusterNodes).Select(i => new Node(new Uri($"{(tls ? "https" : "http")}://127.0.0.1:{ClusterBasePort + i}"))),
+			"9.0.0",
+			"127.0.0.1"
+		);
 
 		// "flaky": the second node answers 503 to everything; the others answer with the body
 		var cluster = Virtual
@@ -56,7 +93,14 @@ internal static class VirtualClusterServer
 		long served = 0;
 		app.Run(async ctx =>
 		{
-			var nodeIndex = ctx.Connection.LocalPort - BasePort;
+			var nodeIndex = ctx.Connection.LocalPort - BasePort + NodeOffset;
+			if (requireAuth && !ctx.Request.Headers.ContainsKey("Authorization"))
+			{
+				ctx.Response.StatusCode = 401;
+				return;
+			}
+
+			var requestPath = ctx.Request.Path.Value ?? "/";
 			if (scenario == "chaos" && nodeIndex > 0)
 			{
 				// node 0 never fails. Each other node is down for 25 s of every 150 s, in turn answering 503 and cutting the connection
@@ -78,11 +122,82 @@ internal static class VirtualClusterServer
 			if (scenario == "chaos" && Interlocked.Increment(ref served) % 1500 == 0)
 				ctx.Response.Headers.Connection = "close";
 
-			// drain the body so the connection can be reused
+			// drain the body so the connection can be reused, and say how much of it arrived
+			long received = 0;
 			if (ctx.Request.ContentLength is > 0 || ctx.Request.Headers.ContainsKey("Transfer-Encoding"))
-				await ctx.Request.Body.CopyToAsync(Stream.Null);
+			{
+				var buffer = new byte[16 * 1024];
+				int read;
+				// what was sent, not what went over the wire: a compressed body is counted once it is inflated
+				Stream input = ctx.Request.Headers.ContentEncoding == "gzip"
+					? new System.IO.Compression.GZipStream(ctx.Request.Body, System.IO.Compression.CompressionMode.Decompress)
+					: ctx.Request.Body;
+				while ((read = await input.ReadAsync(buffer)) > 0)
+					received += read;
+			}
+
 			if (delayMs > 0)
 				await Task.Delay(delayMs);
+
+			ctx.Response.Headers["X-Received-Bytes"] = received.ToString();
+			ctx.Response.Headers["X-Elastic-Product"] = "Elasticsearch";
+
+			// what the paths stand for: a sniff, a slow node, a large body, a body that arrives in chunks
+			if (requestPath.StartsWith("/_nodes", StringComparison.Ordinal))
+			{
+				ctx.Response.ContentType = "application/json";
+				ctx.Response.ContentLength = sniffBody.Length;
+				await ctx.Response.Body.WriteAsync(sniffBody);
+				return;
+			}
+
+			if (requestPath == "/slow")
+				await Task.Delay(slowMs, ctx.RequestAborted).ContinueWith(_ =>
+				{ });
+
+			if (requestPath == "/big")
+			{
+				ctx.Response.ContentType = "application/json";
+				ctx.Response.ContentLength = big.Length;
+				await ctx.Response.Body.WriteAsync(big);
+				return;
+			}
+
+			if (requestPath == "/stream")
+			{
+				// no Content-Length: chunked, a hundred chunks with a pause now and then
+				ctx.Response.ContentType = "application/json";
+				for (var i = 0; i < 100; i++)
+				{
+					await ctx.Response.Body.WriteAsync(body.AsMemory(0, 1000));
+					if (i % 25 == 24)
+						await Task.Delay(2);
+				}
+
+				return;
+			}
+
+			// on a node that is not the first, now and then the headers and half the body go out and then the connection is reset, as when
+			// a node dies while it answers
+			if (scenario == "chaos" && nodeIndex > 0 && Interlocked.Increment(ref served) % 997 == 0)
+			{
+				ctx.Response.ContentType = "application/json";
+				ctx.Response.ContentLength = body.Length;
+				await ctx.Response.Body.WriteAsync(body.AsMemory(0, body.Length / 2));
+				await ctx.Response.Body.FlushAsync();
+				ctx.Abort();
+				return;
+			}
+
+			// a post says how much of its body arrived, so that a client can see that none of it was lost or doubled
+			if (ctx.Request.Method == "POST")
+			{
+				var ack = Encoding.UTF8.GetBytes($"{{\"took\":3,\"received\":{received},\"errors\":false}}");
+				ctx.Response.ContentType = "application/json";
+				ctx.Response.ContentLength = ack.Length;
+				await ctx.Response.Body.WriteAsync(ack);
+				return;
+			}
 
 			var node = new Uri($"http://127.0.0.1:{VirtualBase + (ctx.Connection.LocalPort - BasePort)}");
 			var path = new EndpointPath(ctx.Request.Method == "POST" ? HttpMethod.POST : HttpMethod.GET, ctx.Request.Path.Value ?? "/");
@@ -95,7 +210,6 @@ internal static class VirtualClusterServer
 
 			ctx.Response.StatusCode = response.ApiCallDetails.HttpStatusCode ?? 500;
 			ctx.Response.ContentType = "application/json";
-			ctx.Response.Headers["X-Elastic-Product"] = "Elasticsearch";
 			if (response.Body is { Length: > 0 } bytes)
 			{
 				ctx.Response.ContentLength = bytes.Length;
@@ -104,7 +218,7 @@ internal static class VirtualClusterServer
 		});
 
 		Console.WriteLine(
-			$"serving {nodes} virtual nodes on {BasePort}..{BasePort + nodes - 1}, scenario {scenario}, body {body.Length} B, delay {delayMs} ms"
+			$"serving {nodes} virtual nodes on {BasePort}..{BasePort + nodes - 1} (cluster nodes from {NodeOffset}), scenario {scenario}, body {body.Length} B, delay {delayMs} ms{(tls ? ", TLS" : "")}{(requireAuth ? ", auth" : "")}"
 		);
 		await app.RunAsync();
 		return 0;

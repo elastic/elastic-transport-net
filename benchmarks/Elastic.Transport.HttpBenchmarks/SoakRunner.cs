@@ -34,20 +34,43 @@ internal static class SoakRunner
 		var outDir = Environment.GetEnvironmentVariable("OUT") ?? "soak-out";
 		_ = Directory.CreateDirectory(outDir);
 
-		var uris = Enumerable.Range(0, nodes).Select(i => new Uri($"http://127.0.0.1:{VirtualClusterServer.BasePort + i}")).ToArray();
+		var tls = Environment.GetEnvironmentVariable("TLS") == "1";
+		var auth = Environment.GetEnvironmentVariable("AUTH") == "1";
+		var poolKind = Environment.GetEnvironmentVariable("POOL") ?? "static";
+		var scheme = tls ? "https" : "http";
+		var uris = Enumerable.Range(0, nodes).Select(i => new Uri($"{scheme}://127.0.0.1:{VirtualClusterServer.BasePort + i}")).ToArray();
 		var bulk = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("{\"index\":{}}\n{\"title\":\"document\",\"n\":1,\"tags\":[\"a\",\"b\"]}\n", 150)));
+		var bigBulk = Encoding.UTF8.GetBytes(
+			string.Concat(Enumerable.Repeat("{\"index\":{}}\n{\"title\":\"document\",\"n\":1,\"tags\":[\"a\",\"b\"]}\n", 30_000))
+		);
+		var chunk = new byte[8192];
+		Array.Fill(chunk, (byte)'x');
+		const int StreamedChunks = 200;
 
 		using var metrics = new MetricCollector();
-		NodePool pool = nodes == 1 ? new SingleNodePool(uris[0]) : new StaticNodePool(uris, randomize: false);
+		NodePool pool = nodes == 1
+			? new SingleNodePool(uris[0])
+			: poolKind == "sniffing" ? new SniffingNodePool(uris, randomize: false) : new StaticNodePool(uris, randomize: false);
 		var transport = new DistributedTransport(new TransportConfiguration(
 			pool,
 			productRegistration: new ElasticsearchProductRegistration(typeof(ElasticsearchProductRegistration))
 		)
-		{ ThrowExceptions = false, EnableHttpCompression = true, DisableAutomaticProxyDetection = true, });
+		{
+			ThrowExceptions = false,
+			EnableHttpCompression = true,
+			DisableAutomaticProxyDetection = true,
+			// a sniffing pool sniffs when its nodes are this old, so a long run sniffs again and again
+			SniffInformationLifeSpan = TimeSpan.FromSeconds(20),
+			Authentication = auth ? new BasicAuthentication("soak", "soak") : null,
+			ServerCertificateValidationCallback = tls ? CertificateValidations.AllowAll : null
+		});
+
+		// a per request configuration that is kept and passed again, as an application does with its options
+		var shared = new RequestConfiguration { RequestTimeout = TimeSpan.FromSeconds(20), ThrowExceptions = false };
 
 		var clock = Stopwatch.StartNew();
 		var latency = new LatencyHistogram();
-		long requests = 0, wrong = 0, cancelled = 0;
+		long requests = 0, wrong = 0, cancelled = 0, timedOut = 0;
 		var failures = new ConcurrentDictionary<string, (long Count, string Sample)>();
 		var stop = false;
 
@@ -61,6 +84,7 @@ internal static class SoakRunner
 		async Task Worker(int id)
 		{
 			var random = new Random(id * 7919);
+			var own = 0L;
 			while (!Volatile.Read(ref stop))
 			{
 				if (Idle())
@@ -70,34 +94,14 @@ internal static class SoakRunner
 				}
 
 				var started = Stopwatch.GetTimestamp();
+				var cancelThis = random.Next(100) < cancelShare;
+				// the weights of the calls that are not cancelled
 				var kind = random.Next(100);
 				try
 				{
 					ApiCallDetails details;
 					bool ok;
-					if (kind < 45)
-					{
-						var r = await transport.GetAsync<JsonResponse>("/idx/_search");
-						details = r.ApiCallDetails;
-						ok = r.Get<int>("hits.total.value") == 1000;
-					}
-					else if (kind < 60)
-					{
-						var r = await transport.GetAsync<StringResponse>("/idx/_search");
-						details = r.ApiCallDetails;
-						ok = r.Body is { Length: > 100 } b && b.StartsWith("{\"took\"", StringComparison.Ordinal);
-					}
-					else if (kind < 70)
-					{
-						details = (await transport.GetAsync<VoidResponse>("/idx/_search")).ApiCallDetails;
-						ok = true;
-					}
-					else if (kind < 100 - cancelShare)
-					{
-						details = (await transport.PostAsync<VoidResponse>("/_bulk", PostData.Bytes(bulk))).ApiCallDetails;
-						ok = true;
-					}
-					else
+					if (cancelThis)
 					{
 						// cancelled after a moment: either it is done by then, or it is cancelled, and neither is a failure
 						using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(random.Next(0, 4)));
@@ -121,6 +125,114 @@ internal static class SoakRunner
 						{
 							_ = e;
 							_ = Interlocked.Increment(ref cancelled);
+							continue;
+						}
+					}
+					else if (kind < 30)
+					{
+						var r = await transport.GetAsync<JsonResponse>("/idx/_search");
+						details = r.ApiCallDetails;
+						ok = r.Get<int>("hits.total.value") == 1000;
+					}
+					else if (kind < 40)
+					{
+						var r = await transport.GetAsync<StringResponse>("/idx/_search");
+						details = r.ApiCallDetails;
+						ok = r.Body is { Length: > 100 } b && b.StartsWith("{\"took\"", StringComparison.Ordinal);
+					}
+					else if (kind < 47)
+					{
+						details = (await transport.GetAsync<VoidResponse>("/idx/_search")).ApiCallDetails;
+						ok = true;
+					}
+					else if (kind < 58)
+					{
+						// a compressed bulk: the server counts the bytes it inflates
+						var r = await transport.PostAsync<JsonResponse>("/_bulk", PostData.Bytes(bulk));
+						details = r.ApiCallDetails;
+						ok = r.Get<long>("received") == bulk.Length;
+					}
+					else if (kind < 70)
+					{
+						// a configuration that is new for every call, as the Elasticsearch client makes for a call with options
+						var configuration = new RequestConfiguration
+						{
+							RequestTimeout = TimeSpan.FromSeconds(30),
+							OpaqueId = $"soak-{id}-{own++}",
+							ThrowExceptions = false
+						};
+						var r = await transport.RequestAsync<JsonResponse>(new EndpointPath(HttpMethod.GET, "/idx/_search"), null, null, configuration);
+						details = r.ApiCallDetails;
+						ok = r.Get<int>("hits.total.value") == 1000;
+					}
+					else if (kind < 75)
+					{
+						var r = await transport.RequestAsync<JsonResponse>(new EndpointPath(HttpMethod.GET, "/idx/_search"), null, null, shared);
+						details = r.ApiCallDetails;
+						ok = r.Get<int>("hits.total.value") == 1000;
+					}
+					else if (kind < 80)
+					{
+						// a body that arrives in chunks, with no length, read by the caller
+						using var r = await transport.GetAsync<StreamResponse>("/stream");
+						details = r.ApiCallDetails;
+						var total = 0L;
+						var buffer = new byte[4096];
+						int read;
+						while ((read = await r.Body.ReadAsync(buffer)) > 0)
+							total += read;
+						ok = total == 100_000;
+					}
+					else if (kind < 84)
+					{
+						var r = await transport.GetAsync<BytesResponse>("/big");
+						details = r.ApiCallDetails;
+						ok = r.Body is { Length: > 1_000_000 };
+					}
+					else if (kind < 87)
+					{
+						var r = await transport.PostAsync<JsonResponse>("/_bulk", PostData.Bytes(bigBulk));
+						details = r.ApiCallDetails;
+						ok = r.Get<long>("received") == bigBulk.Length;
+					}
+					else if (kind < 90)
+					{
+						// a body written to the request stream as it is sent, with no length known in advance
+						var data = PostData.StreamHandler(chunk, (c, stream) =>
+						{
+							for (var i = 0; i < StreamedChunks; i++)
+								stream.Write(c, 0, c.Length);
+						}, async (c, stream, ct) =>
+						{
+							for (var i = 0; i < StreamedChunks; i++)
+								await stream.WriteAsync(c, ct);
+						});
+						var r = await transport.PostAsync<JsonResponse>("/_bulk", data);
+						details = r.ApiCallDetails;
+						ok = r.Get<long>("received") == (long)StreamedChunks * chunk.Length;
+					}
+					else if (kind < 98)
+					{
+						var lines = Enumerable.Range(0, 40).Select(i => $"{{\"index\":{{\"_id\":\"{i}\"}}}}").ToArray();
+						var r = await transport.PostAsync<JsonResponse>("/_bulk", PostData.MultiJson(lines));
+						details = r.ApiCallDetails;
+						ok = r.Get<long>("received") > 0;
+					}
+					else
+					{
+						// a node that is too slow for the call's own timeout: pinned to a node, so that it says nothing against the pool
+						var configuration = new RequestConfiguration
+						{
+							RequestTimeout = TimeSpan.FromMilliseconds(150),
+							ForceNode = uris[0],
+							ThrowExceptions = false
+						};
+						var r = await transport.RequestAsync<StringResponse>(new EndpointPath(HttpMethod.GET, "/slow"), null, null, configuration);
+						details = r.ApiCallDetails;
+						ok = true;
+						if (!details.HasSuccessfulStatusCode && IsCancellation(details.OriginalException))
+						{
+							_ = Interlocked.Increment(ref timedOut);
 							continue;
 						}
 					}
@@ -152,7 +264,9 @@ internal static class SoakRunner
 		for (var i = 0; i < 2000; i++)
 			_ = await transport.GetAsync<VoidResponse>("/idx/_search");
 
-		Console.WriteLine($"soak: {minutes} min, {concurrency} workers, {nodes} nodes, sampling every {interval}s, output in {Path.GetFullPath(outDir)}");
+		Console.WriteLine(
+			$"soak: {minutes} min, {concurrency} workers, {nodes} nodes ({poolKind} pool{(tls ? ", TLS" : "")}{(auth ? ", auth" : "")}), sampling every {interval}s, output in {Path.GetFullPath(outDir)}"
+		);
 		Console.WriteLine(
 			$"GC: server={System.Runtime.GCSettings.IsServerGC} latency={System.Runtime.GCSettings.LatencyMode}, {Environment.ProcessorCount} logical cores, {Environment.Version}"
 		);
@@ -262,6 +376,7 @@ internal static class SoakRunner
 		File.WriteAllText(Path.Combine(outDir, "metrics.csv"), metricRows.ToString());
 
 		Report(samples, failures, Interlocked.Read(ref wrong), Interlocked.Read(ref cancelled));
+		Console.WriteLine($"calls that timed out as intended (a slow node, a short timeout): {Interlocked.Read(ref timedOut):N0}");
 		return 0;
 	}
 
