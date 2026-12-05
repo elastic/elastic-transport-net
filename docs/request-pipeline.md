@@ -27,7 +27,7 @@ flowchart TD
     outcome -- Stop --> finish
     outcome -- TryNextNode --> next
     one --> finish
-    finish["Finalize: NoNodesAttempted / MaxTimeoutReached /<br/>MaxRetriesReached / bad response, as a TransportException<br/>when ThrowExceptions is set"] --> done([Response])
+    finish["Finalize: NoNodesAttempted / Cancelled /<br/>MaxTimeoutReached / MaxRetriesReached / bad response, as a TransportException<br/>when ThrowExceptions is set"] --> done([Response])
 ```
 
 The budget is read from the request's own `RequestAttempt` at every step. It is never shared with another request.
@@ -62,6 +62,12 @@ shorter loop on purpose: it never pings, sniffs, marks a node dead or alive, and
 
 `Stop` is for failures another node cannot fix: bad credentials (on the ping or on the call), an unrecoverable
 pipeline failure, and cancellation. None of them marks the node dead: a node that answered 401 is up, and a caller that went away says nothing about the node it was waiting for.
+
+A request that the caller cancelled ends as `PipelineFailure.Cancelled`: `ApiCallDetails.IsCancelled` is `true`, the
+`TransportException` (thrown when `ThrowExceptions` is set) carries `FailureReason = Cancelled`, and the metrics outcome is
+`cancelled`. It is decided by the caller's own `CancellationToken`: a request that ran out of time (`RequestTimeout`,
+`MaxRetryTimeout`) is `BadRequest` or `MaxTimeoutReached`, never `Cancelled`. When the node answered with a known error
+(a 400, a 404) before the cancellation was seen, that answer is the result, not the cancellation.
 
 Only one sniff per pool is in flight at a time; a request that finds one running carries on with the nodes it has.
 

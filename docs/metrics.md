@@ -30,7 +30,7 @@ With no listener subscribed nothing is timed and nothing is recorded: a request 
 
 | Name | Type, unit | Tags |
 |---|---|---|
-| `elastic.transport.request.duration` | histogram, `s` | `outcome`: `success`, `cancelled` (the caller cancelled it), or the name of the `PipelineFailure` (`BadResponse`, `BadRequest`, `BadAuthentication`, `MaxRetriesReached`, `MaxTimeoutReached`, `NoNodesAttempted`, `Unexpected`, ...) |
+| `elastic.transport.request.duration` | histogram, `s` | `outcome`: `success`, `cancelled` (the caller cancelled it: `PipelineFailure.Cancelled`), or the name of the `PipelineFailure` (`BadResponse`, `BadRequest`, `BadAuthentication`, `MaxRetriesReached`, `MaxTimeoutReached`, `NoNodesAttempted`, `Unexpected`, ...) |
 | `elastic.transport.request.attempts` | histogram, `{attempt}` | `outcome`, as above. Counts nodes attempted for the API call; pings and sniffs are separate |
 | `elastic.transport.node.dead` | counter, `{node}` | `server.address`, `server.port` |
 | `elastic.transport.nodes` | observable gauge, `{node}` | `state`: `alive` or `dead`. Summed over the node pools of the transports in the process |
