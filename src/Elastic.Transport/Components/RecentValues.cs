@@ -22,9 +22,7 @@ namespace Elastic.Transport;
 /// This keeps at most <see cref="SlotCount"/> keys, a key replacing whichever one shares its slot, so what it holds is bounded and
 /// a caller that keeps using a few configurations finds them again.
 /// </remarks>
-internal sealed class RecentValues<TKey, TValue>
-	where TKey : class
-	where TValue : class
+internal sealed class RecentValues<TKey, TValue> where TKey : class where TValue : class
 {
 	// a power of two, so a slot is a mask of the hash
 	private const int SlotCount = 32;
