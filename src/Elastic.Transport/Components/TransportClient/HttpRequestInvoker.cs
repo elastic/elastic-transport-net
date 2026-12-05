@@ -192,34 +192,24 @@ public class HttpRequestInvoker : IRequestInvoker
 
 		try
 		{
-			response = isAsync
-				? await ResponseFactory.CreateAsync<TResponse>(
-					endpoint,
-					boundConfiguration,
-					postData,
-					ex,
-					statusCode,
-					responseHeaders,
-					responseStream!,
-					contentType,
-					contentLength,
-					threadPoolStats,
-					tcpStats,
-					cancellationToken
-				).ConfigureAwait(false)
-				: ResponseFactory.Create<TResponse>(
-					endpoint,
-					boundConfiguration,
-					postData,
-					ex,
-					statusCode,
-					responseHeaders,
-					responseStream!,
-					contentType,
-					contentLength,
-					threadPoolStats,
-					tcpStats
-				);
+			try
+			{
+				response = await CreateResponseAsync().ConfigureAwait(false);
+			}
+			// The headers arrived and then the body could not be read: the connection was reset, closed early or cancelled. That is a
+			// failed request like one that fails before the headers (the catches above), and not an exception out of the invoker
+			// that no node is told about: the transport fails over to the next node and, with ThrowExceptions off, returns the failure.
+			catch (Exception e) when (responseStream is not null && e is IOException or HttpRequestException or OperationCanceledException)
+			{
+				responseStream.Dispose();
+				receivedResponse?.Dispose();
+				responseStream = null;
+				receivedResponse = null;
+				ex = e;
+				statusCode = null;
+				responseHeaders = null;
+				response = await CreateResponseAsync().ConfigureAwait(false);
+			}
 
 			// Unless indicated otherwise by the TransportResponse, we've now handled the response stream, so we can dispose of the HttpResponseMessage
 			// to release the connection. In cases, where the derived response works directly on the stream, it can be left open and additional IDisposable
@@ -242,6 +232,40 @@ public class HttpRequestInvoker : IRequestInvoker
 			receivedResponse?.Dispose();
 			throw;
 		}
+
+		// what the response is made of when it is made: the exception, status, headers and stream are read when called, and change if
+		// the body could not be read
+		ValueTask<TResponse> CreateResponseAsync() =>
+			isAsync
+				? ResponseFactory.CreateAsync<TResponse>(
+					endpoint,
+					boundConfiguration,
+					postData,
+					ex,
+					statusCode,
+					responseHeaders,
+					responseStream!,
+					contentType,
+					contentLength,
+					threadPoolStats,
+					tcpStats,
+					cancellationToken
+				)
+				: new ValueTask<TResponse>(
+					ResponseFactory.Create<TResponse>(
+						endpoint,
+						boundConfiguration,
+						postData,
+						ex,
+						statusCode,
+						responseHeaders,
+						responseStream!,
+						contentType,
+						contentLength,
+						threadPoolStats,
+						tcpStats
+					)
+				);
 	}
 
 	private static Dictionary<string, IEnumerable<string>>? ParseHeaders(BoundConfiguration boundConfiguration, HttpResponseMessage responseMessage)
