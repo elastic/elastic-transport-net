@@ -166,6 +166,29 @@ public sealed class MetricsTests
 	}
 
 	[Test]
+	[Arguments(false)]
+	[Arguments(true)]
+	public async Task ARequestCancelledByItsCallerIsCancelledAndNotAFailureOfTheNodes(bool throwExceptions)
+	{
+		var pool = new StaticNodePool(Enumerable.Range(0, 2).Select(i => new Uri($"http://127.0.0.1:{9200 + i}")), randomize: false);
+		using var source = new System.Threading.CancellationTokenSource();
+		var transport = new DistributedTransport(
+			new TransportConfiguration(pool, new CancellationNodeHealthTests.CancelledByTheCaller(source, "call")) { DisablePings = true, ThrowExceptions = throwExceptions }
+		);
+		using var capture = new Capture();
+
+		var call = () => transport.RequestAsync<VoidResponse>(new EndpointPath(HttpMethod.GET, "/"), null, null, null, source.Token);
+		if (throwExceptions)
+			_ = await call.Should().ThrowAsync<TransportException>();
+		else
+			(await call()).ApiCallDetails.HasSuccessfulStatusCode.Should().BeFalse();
+
+		Tag(capture.Of(Duration).Should().ContainSingle().Which, "outcome").Should().Be("cancelled");
+		Tag(capture.Of(Attempts).Should().ContainSingle().Which, "outcome").Should().Be("cancelled");
+		capture.Of(NodeDead).Should().BeEmpty();
+	}
+
+	[Test]
 	public void PingsAndSniffsAreCountedWithTheirOutcome()
 	{
 		var cluster = Cluster(3)

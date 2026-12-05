@@ -429,13 +429,17 @@ public class DistributedTransport<TConfiguration> : ITransport<TConfiguration> w
 
 			// a request that failed without throwing (ThrowExceptions is off) is a failure all the same
 			if (metricsStart != 0)
-				TransportMetrics.RecordRequest(metricsStart, attempt?.AttemptedNodes ?? attemptedNodes, failure?.ToStringFast() ?? TransportMetrics.Success);
+				TransportMetrics.RecordRequest(
+					metricsStart,
+					attempt?.AttemptedNodes ?? attemptedNodes,
+					failure is { } reason ? TransportMetrics.OutcomeOf(reason.ToStringFast(), cancellationToken) : TransportMetrics.Success
+				);
 
 			return finalized;
 		}
 		catch (Exception e) when (metricsStart != 0)
 		{
-			TransportMetrics.RecordRequest(metricsStart, attempt?.AttemptedNodes ?? attemptedNodes, TransportMetrics.OutcomeOf(e));
+			TransportMetrics.RecordRequest(metricsStart, attempt?.AttemptedNodes ?? attemptedNodes, TransportMetrics.OutcomeOf(e, cancellationToken));
 			throw;
 		}
 		finally
