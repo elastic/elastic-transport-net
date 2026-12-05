@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Threading;
 
 namespace Elastic.Transport.Diagnostics;
 
@@ -19,6 +20,9 @@ namespace Elastic.Transport.Diagnostics;
 internal static class TransportMetrics
 {
 	internal const string Success = "success";
+
+	/// <summary>The outcome of a request that did not finish because its caller cancelled it: not a failure of the nodes, and not a success.</summary>
+	internal const string Cancelled = "cancelled";
 
 	private static readonly Meter Meter = new(OpenTelemetry.ElasticTransportMeterName, "1.0.0");
 
@@ -95,13 +99,36 @@ internal static class TransportMetrics
 		ClusterOperations.Add(1, tags);
 	}
 
-	/// <summary>Names how an exception ended a request: the <see cref="PipelineFailure"/> it carries, or unexpected.</summary>
-	internal static string OutcomeOf(Exception exception) => exception switch
+	/// <summary>
+	/// Names how a request that did not succeed ended: <see cref="Cancelled"/> when the caller cancelled it, and otherwise
+	/// <paramref name="failure"/>, the name of the <see cref="PipelineFailure"/>.
+	/// </summary>
+	internal static string OutcomeOf(string failure, CancellationToken cancellationToken) => cancellationToken.IsCancellationRequested ? Cancelled : failure;
+
+	/// <summary>
+	/// Names how an exception ended a request: <see cref="Cancelled"/> when the caller cancelled it, otherwise the
+	/// <see cref="PipelineFailure"/> it carries, or unexpected.
+	/// </summary>
+	internal static string OutcomeOf(Exception exception, CancellationToken cancellationToken) =>
+		cancellationToken.IsCancellationRequested && IsCancellation(exception)
+			? Cancelled
+			: exception switch
+			{
+				TransportException { FailureReason: { } reason } => reason.ToStringFast(),
+				PipelineException pipelineException => pipelineException.FailureReason.ToStringFast(),
+				_ => PipelineFailure.Unexpected.ToStringFast()
+			};
+
+	private static bool IsCancellation(Exception? exception)
 	{
-		TransportException { FailureReason: { } reason } => reason.ToStringFast(),
-		PipelineException pipelineException => pipelineException.FailureReason.ToStringFast(),
-		_ => PipelineFailure.Unexpected.ToStringFast()
-	};
+		for (; exception is not null; exception = exception.InnerException)
+		{
+			if (exception is OperationCanceledException)
+				return true;
+		}
+
+		return false;
+	}
 
 	/// <summary>
 	/// Has the gauge of the nodes follow this pool. Held weakly, so a transport that is dropped takes its nodes out of the

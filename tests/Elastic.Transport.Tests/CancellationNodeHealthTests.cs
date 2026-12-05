@@ -20,7 +20,7 @@ namespace Elastic.Transport.Tests;
 public class CancellationNodeHealthTests
 {
 	/// <summary>Like <c>HttpRequestInvoker</c> when its token is cancelled: the cancellation is the exception of a response, nothing is thrown.</summary>
-	private sealed class CancelledByTheCaller(CancellationTokenSource source, string cancelOn) : IRequestInvoker
+	internal sealed class CancelledByTheCaller(CancellationTokenSource source, string cancelOn) : IRequestInvoker
 	{
 		private readonly InMemoryRequestInvoker _plain = new();
 
