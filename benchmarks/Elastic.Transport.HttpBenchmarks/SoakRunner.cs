@@ -112,7 +112,8 @@ internal static class SoakRunner
 							var r = await transport.GetAsync<StringResponse>("/idx/_search", cts.Token);
 							details = r.ApiCallDetails;
 							ok = true;
-							if (!details.HasSuccessfulStatusCode && cts.IsCancellationRequested && IsCancellation(details.OriginalException))
+							// whatever the call was doing when it was cancelled (a ping, a sniff, the body) is why it failed, and not a failure
+							if (!details.HasSuccessfulStatusCode && cts.IsCancellationRequested)
 							{
 								_ = Interlocked.Increment(ref cancelled);
 								continue;

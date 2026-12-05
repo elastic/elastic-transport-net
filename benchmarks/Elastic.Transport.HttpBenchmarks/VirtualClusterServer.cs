@@ -88,8 +88,15 @@ internal static class VirtualClusterServer
 		_ = builder.Logging.ClearProviders();
 		_ = builder.WebHost.ConfigureKestrel(o =>
 		{
+			var cert = tls ? SelfSigned() : null;
 			for (var i = 0; i < nodes; i++)
-				o.Listen(IPAddress.Loopback, BasePort + i);
+			{
+				if (cert is null)
+					o.Listen(IPAddress.Loopback, BasePort + i);
+				else
+					o.Listen(IPAddress.Loopback, BasePort + i, listen => listen.UseHttps(cert));
+			}
+
 			o.AddServerHeader = false;
 		});
 
