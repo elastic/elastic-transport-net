@@ -8,10 +8,32 @@ exclude:
   - complexity-findings.md
 toc:
   - file: index.md
-  - file: request-pipeline.md
-  - file: response-types.md
-  - file: metrics.md
-  - file: pipe-streaming.md
+  - folder: concepts
+    children:
+      - file: why-a-transport.md
+      - file: node-pools.md
+      - file: node-health.md
+      - file: request-pipeline.md
+      - file: failures-and-cancellation.md
+  - folder: usage
+    children:
+      - file: getting-started.md
+      - file: configuration.md
+      - file: request-bodies.md
+      - file: response-types.md
+        children:
+          - file: json-response.md
+      - file: reading-responses.md
+      - file: serialization.md
+      - file: pipe-streaming.md
+      - file: diagnostics.md
+      - file: metrics.md
+  - folder: build-a-client
+    children:
+      - file: index.md
+      - file: product-registration.md
+      - file: typed-endpoints.md
+      - file: testing.md
   - file: whats-new-2.0.md
   - file: migration-2.0.md
   - toc: release-notes

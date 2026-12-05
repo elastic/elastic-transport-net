@@ -9,7 +9,7 @@ using AwesomeAssertions;
 
 namespace Elastic.Transport.Tests.Responses.Json;
 
-/// <summary>The examples of docs/response-types.md, run: if one of them stops being true, this fails.</summary>
+/// <summary>The examples of docs/usage/json-response.md, run: if one of them stops being true, this fails.</summary>
 public class JsonResponseDocExamples
 {
 	private const string Search = """

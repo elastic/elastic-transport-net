@@ -1,6 +1,10 @@
+---
+navigation_title: Metrics
+---
+
 # Metrics
 
-The transport has a `Meter` named `Elastic.Transport` (`OpenTelemetry.ElasticTransportMeterName`, the same name as its `ActivitySource`). It measures what sits **above a single HTTP request**, because `HttpClient` already measures the request itself.
+The transport has a `Meter` named `Elastic.Transport` (`OpenTelemetry.ElasticTransportMeterName`, the same name as its `ActivitySource`). It measures what happens **on top of a single HTTP request**, because `HttpClient` already measures the request itself.
 
 ```csharp
 // OpenTelemetry SDK
@@ -31,7 +35,7 @@ With no listener subscribed nothing is timed and nothing is recorded: a request 
 | Name | Type, unit | Tags |
 |---|---|---|
 | `elastic.transport.request.duration` | histogram, `s` | `outcome`: `success`, `cancelled` (the caller cancelled it: `PipelineFailure.Cancelled`), or the name of the `PipelineFailure` (`BadResponse`, `BadRequest`, `BadAuthentication`, `MaxRetriesReached`, `MaxTimeoutReached`, `NoNodesAttempted`, `Unexpected`, ...) |
-| `elastic.transport.request.attempts` | histogram, `{attempt}` | `outcome`, as above. Counts nodes attempted for the API call; pings and sniffs are separate |
+| `elastic.transport.request.attempts` | histogram, `{attempt}` | `outcome`, as for the previous instrument. Counts nodes attempted for the API call; pings and sniffs are separate |
 | `elastic.transport.node.dead` | counter, `{node}` | `server.address`, `server.port` |
 | `elastic.transport.nodes` | observable gauge, `{node}` | `state`: `alive` or `dead`. Summed over the node pools of the transports in the process |
 | `elastic.transport.cluster.operations` | counter, `{operation}` | `operation`: `ping` or `sniff`; `outcome`: `success`, `PingFailure`, `SniffFailure`, or `BadAuthentication` for a ping |

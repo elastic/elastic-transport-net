@@ -20,7 +20,7 @@ Most applications that go through `DistributedTransport` and a client built on i
 | used `AfterSucceeds` or `ThrowsAfterSucceeds` in a `VirtualizedCluster` test | they are removed from the rules (#268) |
 | runs behind a proxy or a load balancer that cuts idle connections | nothing to do: TCP keep-alive is on by default, tune `KeepAliveTime` and `KeepAliveInterval` if needed |
 
-Run your tests with a listener on the `Elastic.Transport` meter ([metrics](metrics.md)) for a day: `elastic.transport.node.dead` and the `outcome` of
+Run your tests with a listener on the `Elastic.Transport` meter ([metrics](usage/metrics.md)) for a day: `elastic.transport.node.dead` and the `outcome` of
 `elastic.transport.request.duration` show a pool that is losing nodes, or a failure that used to hide as a retry. What the release gives you in return is in [what is new in 2.0](whats-new-2.0.md).
 
 ## Behaviour changes
@@ -65,16 +65,12 @@ Run your tests with a listener on the `Elastic.Transport` meter ([metrics](metri
   below net8.0. The default `MemoryStreamFactory` is still a plain `MemoryStream`, on purpose: a pool keeps memory for reuse,
   which a memory dump of a healthy application then shows, and people read that as a leak. Pooling is opt-in
   (`MemoryStreamFactory = new RecyclableMemoryStreamFactory(blockSize: 16 * 1024)`), and worth it for large bodies that are
-  serialized and not compressed: for a 64 KB body that is about 7 KB allocated per request against about 204 KB, with
-  gen 2 collections, for a plain stream. With compression on, the default, the two are about equal.
+  serialized and not compressed. With compression on, the default, the two are about equal.
   `RecyclableMemoryStreamFactory` is now **bounded**: by default it keeps at most 50 MB idle
   (`RecyclableMemoryStreamFactory.DefaultMaximumFreeBytes`), and buffers returned beyond that are left to the garbage
   collector, so what a memory dump shows as pooled has a ceiling. Before, the pool kept its high-water mark forever. Choose
   your own with `new RecyclableMemoryStreamFactory(blockSize, maximumFreeBytes)`. Memory held by streams that are in use is
-  not counted. Pooling pays off from about 4 KB of body upwards and costs below that: building a serialized body, 16 threads
-  at once, a plain stream takes 40 ns at 256 B against 659 ns pooled, and 107 ns at 1 KB against 671 ns, because a short-lived
-  small allocation is cheap and the pool's own overhead is not. At 4 KB the two are level on time and the pool allocates 93%
-  less; at 16 KB the pool is 3.8 times faster and allocates 99% less.
+  not counted. Pooling pays off for large bodies and costs for small ones, because a short-lived small allocation is cheap and the pool's own overhead is not.
 
 ## API changes
 
@@ -127,7 +123,7 @@ A `TransportConfigurationDescriptor` (or a subclass built on `TransportConfigura
 
 ## DynamicResponse is removed: use JsonResponse
 
-`DynamicResponse`, `ElasticsearchDynamicResponse`, `DynamicDictionary` and `DynamicValue` are gone, and with them the `Microsoft.CSharp` dependency of the package. `JsonResponse` does the same with `System.Text.Json`'s own DOM, reads the same paths, and needs no runtime binder, so it works with native AOT and trimming without exceptions. See [response types](response-types.md).
+`DynamicResponse`, `ElasticsearchDynamicResponse`, `DynamicDictionary` and `DynamicValue` are gone, and with them the `Microsoft.CSharp` dependency of the package. `JsonResponse` does the same with `System.Text.Json`'s own DOM, reads the same paths, and needs no runtime binder, so it works with native AOT and trimming without exceptions. See [response types](usage/response-types.md).
 
 | Was | Is |
 |---|---|
@@ -141,4 +137,4 @@ The paths are the ones of `DynamicResponse.Get<T>(path)` as it read them after #
 
 ## Response builders return a ValueTask
 
-`ResponseFactory.CreateAsync`, `IResponseBuilder.BuildAsync` and the `BuildAsync` of `TypedResponseBuilder<TResponse>` return a `ValueTask<TResponse>` instead of a `Task<TResponse>`. Most response types are built without waiting for anything, and a `Task` for each of them was an allocation per request (about 220 B on a call through `HttpClient`). `await` works as before. A custom response builder or response factory changes its return type: `Task.FromResult(x)` becomes `new ValueTask<T>(x)`, and an `async Task<T>` method becomes `async ValueTask<T>`. A caller that needs a `Task` calls `.AsTask()`.
+`ResponseFactory.CreateAsync`, `IResponseBuilder.BuildAsync` and the `BuildAsync` of `TypedResponseBuilder<TResponse>` return a `ValueTask<TResponse>` instead of a `Task<TResponse>`. Most response types are built without waiting for anything, and a `Task` for each of them was an allocation per request. `await` works as before. A custom response builder or response factory changes its return type: `Task.FromResult(x)` becomes `new ValueTask<T>(x)`, and an `async Task<T>` method becomes `async ValueTask<T>`. A caller that needs a `Task` calls `.AsTask()`.
