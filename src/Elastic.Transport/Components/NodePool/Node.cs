@@ -104,6 +104,27 @@ public sealed class Node : IEquatable<Node>
 	/// <param name="until">The <see cref="DateTime"/> after which this node should be considered alive again</param>
 	public void MarkDead(DateTimeOffset until) => Transition(static (h, u) => h.MarkDead(u), until);
 
+	/// <summary>
+	/// A request failed on this node. A node that is already dead is left as it is: the failure is of a request that was under way when the
+	/// node was taken out of rotation, and says nothing the pool does not know. Counted, it would make an outage that a few dozen concurrent
+	/// requests run into a few dozen failed attempts, and the back-off (which doubles every two attempts, to 30 minutes) would keep the node
+	/// out long after it was back. Only a node that fails after it was tried again (<see cref="Resurrect"/>) goes one attempt further.
+	/// </summary>
+	/// <returns>Whether the node went out of rotation, or further out, now.</returns>
+	internal bool MarkDeadUnlessDead(DateTimeOffset until)
+	{
+		while (true)
+		{
+			var seen = Volatile.Read(ref _health);
+			if (seen is NodeDead)
+				return false;
+
+			var updated = HealthOf(seen).MarkDead(until).Value!;
+			if (ReferenceEquals(Interlocked.CompareExchange(ref _health, updated, seen), seen))
+				return true;
+		}
+	}
+
 	/// <summary> Mark the node alive explicitly </summary>
 	public void MarkAlive() => Transition(static (h, _) => h.MarkAlive(), 0);
 
