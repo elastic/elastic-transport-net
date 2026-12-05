@@ -9,7 +9,7 @@ using System.Linq;
 namespace Elastic.Transport.Properties.Tests;
 
 /// <summary>
-/// What a request must do, written from the documented rules (docs/request-pipeline.md) as a small simulator, without looking at the
+/// What a request must do, written from the documented rules (docs/concepts/request-pipeline.md) as a small simulator, without looking at the
 /// pipeline's code: it walks nodes the way the diagrams say, so a disagreement is either a bug in the transport or in this reading of it.
 /// </summary>
 public static class RequestModel

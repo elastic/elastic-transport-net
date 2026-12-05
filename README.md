@@ -74,7 +74,7 @@ It uses `System.Text.Json`'s own DOM and works with native AOT and trimming. `El
 
 Products and custom clients can register additional response types by implementing `TypedResponseBuilder<TResponse>`.
 
-See [docs/response-types.md](docs/response-types.md) for every response type and the full path syntax, and [docs/pipe-streaming.md](docs/pipe-streaming.md) for `PipeResponse` and `PostData.Pipe*`.
+See [docs/usage/response-types.md](docs/usage/response-types.md) for every response type, [docs/usage/json-response.md](docs/usage/json-response.md) for the full path syntax, and [docs/usage/pipe-streaming.md](docs/usage/pipe-streaming.md) for `PipeResponse` and `PostData.Pipe*`.
 
 
 ### Components
@@ -83,7 +83,7 @@ See [docs/response-types.md](docs/response-types.md) for every response type and
 
 The `HttpTransport` implementation that this library ships models a request pipeline that can deal with a large variety of topologies:
 
-See [docs/request-pipeline.md](docs/request-pipeline.md) for how a request flows (Ping, Sniff Cluster, Bad Response and the ways it ends) and the node-health state diagram.
+See [docs/concepts/request-pipeline.md](docs/concepts/request-pipeline.md) for how a request flows (Ping, Sniff Cluster, Bad Response and the ways it ends) and the node-health state diagram.
 
 Whilst complex, every effort is made to only walk paths if we are certain they provide value.
 
@@ -147,7 +147,7 @@ what happened.
 
 `DiagnosticSources` exist for various purposes, e.g. (de)serialization times, time to first byte and various counters.
 
-The transport also has a `Meter` (`Elastic.Transport`) for what `HttpClient`'s own metrics cannot see: how a request fared across retries and failover, dead nodes, node counts, ping and sniff. See [docs/metrics.md](docs/metrics.md) for which metric to look at for what.
+The transport also has a `Meter` (`Elastic.Transport`) for what `HttpClient`'s own metrics cannot see: how a request fared across retries and failover, dead nodes, node counts, ping and sniff. See [docs/usage/metrics.md](docs/usage/metrics.md) for which metric to look at for what.
 
 ## Mocking response objects for testing
 

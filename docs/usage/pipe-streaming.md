@@ -1,6 +1,12 @@
+---
+navigation_title: Zero-copy pipes
+---
+
 # Zero-copy streaming with `System.IO.Pipelines`
 
-> **Requires .NET 10 or later.**
+::::{note}
+Pipes need .NET 10 or later.
+::::
 
 `Elastic.Transport` integrates with [`System.IO.Pipelines`](https://learn.microsoft.com/dotnet/standard/io/pipelines) to provide zero-copy streaming for both request and response bodies. This avoids intermediate `byte[]` and `MemoryStream` allocations that are otherwise needed when proxying or processing large payloads.
 
@@ -103,6 +109,8 @@ app.MapPost("/forward/{index}", async (string index, HttpContext context, Distri
 ```
 
 When `DisableDirectStreaming` is enabled on the transport configuration the data is buffered into memory first and the captured bytes are available via `ApiCallDetails.RequestBodyInBytes`.
+
+A `PipeReader` can be read once. A request that fails over to another node must send the body again, and a streamed `PipeReader` cannot. Enable `DisableDirectStreaming` for requests that need to fail over, so the transport buffers the body and sends it again. See [request bodies](request-bodies.md).
 
 ## `PostData.PipeWriter<T>`
 
