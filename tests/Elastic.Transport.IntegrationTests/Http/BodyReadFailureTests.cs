@@ -96,11 +96,13 @@ public class BodyReadFailureTests
 		}
 	}
 
-	private static DistributedTransport TransportFor(params RawNode[] nodes)
+	private static DistributedTransport TransportFor(params RawNode[] nodes) => TransportFor(null, nodes);
+
+	private static DistributedTransport TransportFor(TimeSpan? requestTimeout, params RawNode[] nodes)
 	{
 		var uris = nodes.Select(n => n.Uri).ToArray();
 		NodePool pool = uris.Length == 1 ? new SingleNodePool(uris[0]) : new StaticNodePool(uris, randomize: false);
-		return new DistributedTransport(new TransportConfiguration(pool) { ThrowExceptions = false, DisablePings = true });
+		return new DistributedTransport(new TransportConfiguration(pool) { ThrowExceptions = false, DisablePings = true, RequestTimeout = requestTimeout, MaxRetryTimeout = TimeSpan.FromSeconds(20) });
 	}
 
 	[Test]
@@ -157,5 +159,39 @@ public class BodyReadFailureTests
 		// the caller gave up: no other node is tried
 		healthy.Requests.Should().Be(0);
 		transport.Configuration.NodePool.Nodes.Should().OnlyContain(n => n.IsAlive);
+	}
+
+	[Test]
+	public async Task ANodeThatStallsHalfWayThroughTheBodyTimesOutLikeOneThatDoesNotAnswer()
+	{
+		using var stalling = new RawNode(Behaviour.StallsHalfWay);
+		var transport = TransportFor(TimeSpan.FromMilliseconds(500), stalling);
+		var started = System.Diagnostics.Stopwatch.StartNew();
+
+		var call = transport.GetAsync<StringResponse>("/");
+		var finished = await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(10)));
+
+		finished.Should().BeSameAs(call, "the request timeout also covers the body: a node that stalls does not keep the call waiting for ever");
+		started.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+		var response = await call;
+		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeFalse();
+		response.ApiCallDetails.OriginalException.Should().BeAssignableTo<OperationCanceledException>();
+	}
+
+	[Test]
+	public async Task TheRequestFailsOverFromANodeThatStallsHalfWayThroughTheBody()
+	{
+		using var stalling = new RawNode(Behaviour.StallsHalfWay);
+		using var healthy = new RawNode(Behaviour.Whole);
+		var transport = TransportFor(TimeSpan.FromMilliseconds(500), stalling, healthy);
+
+		var call = transport.GetAsync<StringResponse>("/");
+		var finished = await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(10)));
+
+		finished.Should().BeSameAs(call);
+		var response = await call;
+		response.ApiCallDetails.HasSuccessfulStatusCode.Should().BeTrue();
+		response.Body.Should().HaveLength(2000);
+		transport.Configuration.NodePool.Nodes.Count(n => !n.IsAlive).Should().Be(1, "the node that stalled is out of rotation");
 	}
 }
