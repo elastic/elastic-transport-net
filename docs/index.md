@@ -25,5 +25,6 @@ The package is [`Elastic.Transport`](https://www.nuget.org/packages/Elastic.Tran
 - [The request pipeline](request-pipeline.md): how a request walks its nodes, with state diagrams for the request, the node and node health.
 - [Metrics](metrics.md): the `Meter` for what sits above a single HTTP request, and which metric to look at for what.
 - [Zero-copy streaming with `System.IO.Pipelines`](pipe-streaming.md): `PipeResponse` and `PostData.Pipe*` for large payloads.
-- [Moving from 1.x to 2.0](migration-2.0.md): behaviour changes and the public API that tightened.
+- [What is new in 2.0](whats-new-2.0.md): what 2.0 fixes and improves, with the throughput measured against a raw `HttpClient`.
+- [Moving from 1.x to 2.0](migration-2.0.md): the upgrade checklist, behaviour changes and the public API that tightened.
 - [Release notes](release-notes/index.md)
