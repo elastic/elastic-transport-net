@@ -5,31 +5,31 @@
   <ItemGroup>
     <PackageVersion Include="TUnit" Version="1.90.3" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
-    <PackageVersion Include="BenchmarkDotNet" Version="0.15.6" />
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="ConfigureAwaitChecker.Analyzer" Version="5.0.0.1" />
-    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="8.15.8" />
-    <PackageVersion Include="Elastic.Elasticsearch.Ephemeral" Version="0.10.0" />
-    <PackageVersion Include="JetBrains.Profiler.Api" Version="1.4.10" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
+    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="8.19.27" />
+    <PackageVersion Include="Elastic.Elasticsearch.Ephemeral" Version="0.13.0" />
+    <PackageVersion Include="JetBrains.Profiler.Api" Version="1.4.14" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <PackageVersion Include="Microsoft.IO.RecyclableMemoryStream" Version="4.0.1" />
     <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies.net462" Version="1.0.3" />
-    <PackageVersion Include="MinVer" Version="6.0.0" />
+    <PackageVersion Include="MinVer" Version="6.1.0" />
     <PackageVersion Include="Nullean.Entities" Version="0.5.1" />
     <PackageVersion Include="Nullean.Entities.CsCheck" Version="0.5.1" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.15" />
     <PackageVersion Include="Nullean.Snapshots.Http.Assertions" Version="0.24.0" />
     <PackageVersion Include="Nullean.Snapshots.PublicApi" Version="0.24.0" />
     <PackageVersion Include="Nullean.Snapshots.TUnit" Version="0.24.0" />
-    <PackageVersion Include="PolySharp" Version="1.15.0" />
+    <PackageVersion Include="PolySharp" Version="1.17.1" />
     <PackageVersion Include="Soenneker.Utils.AutoBogus" Version="2.1.388" />
     <PackageVersion Include="Runna.Fs" Version="0.2.1" />
-    <PackageVersion Include="SauceControl.InheritDoc" Version="2.0.1" />
+    <PackageVersion Include="SauceControl.InheritDoc" Version="2.0.2" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="10.0.0" />
     <PackageVersion Include="System.Text.Json" Version="10.0.0" />
   </ItemGroup>
