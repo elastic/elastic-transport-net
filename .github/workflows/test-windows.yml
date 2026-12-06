@@ -46,7 +46,7 @@ jobs:
           git tag --list
         name: Fetch Tags
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         name: NuGet package cache
         with:
           path: ~/.nuget/packages
