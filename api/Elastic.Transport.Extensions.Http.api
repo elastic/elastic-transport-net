@@ -1,0 +1,10 @@
+assembly Elastic.Transport.Extensions.Http
+using Elastic.Transport: HttpRequestInvoker, ITransportConfiguration
+using Microsoft.Extensions.DependencyInjection: IHttpClientBuilder, IServiceCollection
+using System: Func<,>, IServiceProvider
+
+namespace Elastic.Transport.Extensions.Http
+  static class ElasticTransportHttpClientExtensions
+    const string DefaultHttpClientName = "elastic-transport"
+    static IHttpClientBuilder AddElasticTransportHttpClient(this IServiceCollection services, string name = "elastic-transport", Func<IServiceProvider, ITransportConfiguration>? configuration = null)
+    static HttpRequestInvoker CreateElasticHttpRequestInvoker(this IServiceProvider provider, string name = "elastic-transport")

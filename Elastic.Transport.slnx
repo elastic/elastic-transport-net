@@ -26,12 +26,14 @@
     <File Path="src/Directory.Build.props" />
     <Project Path="Playground/Playground.csproj" />
     <Project Path="src/Elastic.Transport.Extensions.DependencyInjection/Elastic.Transport.Extensions.DependencyInjection.csproj" />
+    <Project Path="src/Elastic.Transport.Extensions.Http/Elastic.Transport.Extensions.Http.csproj" />
     <Project Path="src/Elastic.Transport.VirtualizedCluster/Elastic.Transport.VirtualizedCluster.csproj" />
     <Project Path="src/Elastic.Transport/Elastic.Transport.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Elastic.Elasticsearch.IntegrationTests/Elastic.Elasticsearch.IntegrationTests.csproj" />
     <Project Path="tests/Elastic.Transport.Extensions.DependencyInjection.Tests/Elastic.Transport.Extensions.DependencyInjection.Tests.csproj" />
+    <Project Path="tests/Elastic.Transport.Extensions.Http.Tests/Elastic.Transport.Extensions.Http.Tests.csproj" />
     <Project Path="tests/Elastic.Transport.IntegrationTests/Elastic.Transport.IntegrationTests.csproj" />
     <Project Path="tests/Elastic.Transport.Journeys/Elastic.Transport.Journeys.csproj" />
     <Project Path="tests/Elastic.Transport.Pipes.IntegrationTests/Elastic.Transport.Pipes.IntegrationTests.csproj" />

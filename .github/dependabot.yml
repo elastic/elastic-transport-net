@@ -24,6 +24,7 @@ updates:
       - dependency-name: Microsoft.Extensions.Configuration.Abstractions
       - dependency-name: Microsoft.Extensions.DependencyInjection.Abstractions
       - dependency-name: Microsoft.Extensions.Logging.Abstractions
+      - dependency-name: Microsoft.Extensions.Http
 
   - package-ecosystem: github-actions
     directory: /

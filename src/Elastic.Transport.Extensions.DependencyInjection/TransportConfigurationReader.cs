@@ -60,7 +60,7 @@ internal static class TransportConfigurationReader
 	/// <summary>Whether the section turns the logging adapter off.</summary>
 	public static bool LoggingDisabled(IConfiguration section) => Bool(section, DisableLoggingKey) ?? false;
 
-	public static TransportConfigurationDescriptor Read(IConfiguration section, ProductRegistration? productRegistration)
+	public static TransportConfigurationDescriptor Read(IConfiguration section, ProductRegistration? productRegistration, IRequestInvoker? invoker = null)
 	{
 		var unknown = section.GetChildren().Select(c => c.Key).Where(k => !Keys.Contains(k, StringComparer.OrdinalIgnoreCase)).ToArray();
 		if (unknown.Length > 0)
@@ -82,7 +82,7 @@ internal static class TransportConfigurationReader
 			? new ApiKey(apiKey)
 			: username is not null ? new BasicAuthentication(username, password!) : null;
 
-		var descriptor = CreateDescriptor(section, productRegistration, authentication);
+		var descriptor = CreateDescriptor(section, productRegistration, authentication, invoker);
 
 		// a cloud pool carries its credentials; any other pool gets them as a header
 		if (authentication is not null && section[CloudIdKey] is null)
@@ -131,7 +131,8 @@ internal static class TransportConfigurationReader
 	private static TransportConfigurationDescriptor CreateDescriptor(
 		IConfiguration section,
 		ProductRegistration? productRegistration,
-		AuthorizationHeader? authentication
+		AuthorizationHeader? authentication,
+		IRequestInvoker? invoker
 	)
 	{
 		var cloudId = section[CloudIdKey];
@@ -155,7 +156,7 @@ internal static class TransportConfigurationReader
 					$"The transport configuration at '{Path(section)}' sets a CloudId, which needs an ApiKey or a Username and Password."
 				);
 
-			return new TransportConfigurationDescriptor(new CloudNodePool(cloudId, authentication), productRegistration: productRegistration);
+			return new TransportConfigurationDescriptor(new CloudNodePool(cloudId, authentication), invoker, productRegistration: productRegistration);
 		}
 
 		if (uri is not null)
@@ -169,7 +170,7 @@ internal static class TransportConfigurationReader
 			_ => new StaticNodePool(nodes)
 		};
 
-		return new TransportConfigurationDescriptor(pool, productRegistration: productRegistration);
+		return new TransportConfigurationDescriptor(pool, invoker, productRegistration: productRegistration);
 	}
 
 	private static string Path(IConfiguration section) => section is IConfigurationSection s ? s.Path : "(root)";
