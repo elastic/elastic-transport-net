@@ -2,6 +2,8 @@
 
 Transport classes and utilities shared among .NET Elastic client libraries. Provides cluster-aware, resilient HTTP transport optimized for the Elastic product suite and Elastic Cloud.
 
+Documentation: [elastic.github.io/elastic-transport-net](https://elastic.github.io/elastic-transport-net/)
+
 ## Installation
 
 ```
