@@ -495,8 +495,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 		Assign(handler, static (a, v) => a._onRequestCompleted += v ?? DefaultCompletedRequestHandler);
 
 	/// <inheritdoc cref="ITransportConfiguration.OnNodeStateChanged"/>
-	public T OnNodeStateChanged(Action<NodeStateChange> handler) =>
-		Assign(handler, static (a, v) => a._onNodeStateChanged += v);
+	public T OnNodeStateChanged(Action<NodeStateChange> handler) => Assign(handler, static (a, v) => a._onNodeStateChanged += v);
 
 	/// <inheritdoc cref="ITransportConfiguration.OnConfigurationBound"/>
 	public T OnBoundConfigurationCreated(Action<BoundConfiguration> handler) =>
