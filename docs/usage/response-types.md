@@ -24,7 +24,7 @@ Every response type carries `ApiCallDetails` (status code, nodes tried, audit tr
 All of these work with trimming and native AOT. The repository's `PublishAot` example (`examples/transport-aot-example`) publishes without warnings.
 
 ::::{important}
-`StreamResponse` and `PipeResponse` hold a connection open until you dispose them. Always use `using` for a `StreamResponse`, and `await using` for a `PipeResponse`.
+`StreamResponse` and `PipeResponse` hold a connection open until you dispose them. Always use `await using` (or `using` on .NET Framework and `netstandard2.0`, where `IAsyncDisposable` does not exist).
 ::::
 
 ## StringResponse and BytesResponse
@@ -66,7 +66,7 @@ Console.WriteLine(response.Get<string>("status"));
 These types give you the body as it arrives. A large payload goes from the socket to wherever you send it, and the transport never holds it whole in memory. [Reading responses](reading-responses.md) shows the access patterns, and [zero-copy pipes](pipe-streaming.md) covers `PipeResponse`.
 
 ```csharp
-using var response = await transport.GetAsync<StreamResponse>("/my-index/_search");
+await using var response = await transport.GetAsync<StreamResponse>("/my-index/_search");
 await response.Body.CopyToAsync(destination);
 ```
 
