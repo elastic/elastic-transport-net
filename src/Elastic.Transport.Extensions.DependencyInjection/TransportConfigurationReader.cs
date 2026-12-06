@@ -18,38 +18,47 @@ namespace Elastic.Transport.Extensions.DependencyInjection;
 /// </summary>
 internal static class TransportConfigurationReader
 {
+	private const string UriKey = "Uri";
+	private const string NodesKey = "Nodes";
+	private const string CloudIdKey = "CloudId";
+	private const string ApiKeyKey = "ApiKey";
+	private const string UsernameKey = "Username";
+	private const string PasswordKey = "Password";
+	private const string SniffingKey = "Sniffing";
+	private const string DisableLoggingKey = "DisableLogging";
+
 	private static readonly string[] Keys =
 	[
-		"Uri",
-		"Nodes",
-		"CloudId",
-		"ApiKey",
-		"Username",
-		"Password",
-		"Sniffing",
-		"RequestTimeout",
-		"PingTimeout",
-		"DeadTimeout",
-		"MaxDeadTimeout",
-		"MaxRetryTimeout",
-		"DnsRefreshTimeout",
-		"SniffLifeSpan",
-		"MaximumRetries",
-		"ConnectionLimit",
-		"EnableHttpCompression",
-		"DisableAuditTrail",
-		"DisablePing",
-		"DisableMetaHeader",
-		"ThrowExceptions",
-		"SniffOnStartup",
-		"SniffOnConnectionFault",
-		"CertificateFingerprint",
-		"Proxy",
-		"DisableLogging"
+		UriKey,
+		NodesKey,
+		CloudIdKey,
+		ApiKeyKey,
+		UsernameKey,
+		PasswordKey,
+		SniffingKey,
+		nameof(TransportConfigurationDescriptor.RequestTimeout),
+		nameof(TransportConfigurationDescriptor.PingTimeout),
+		nameof(TransportConfigurationDescriptor.DeadTimeout),
+		nameof(TransportConfigurationDescriptor.MaxDeadTimeout),
+		nameof(TransportConfigurationDescriptor.MaxRetryTimeout),
+		nameof(TransportConfigurationDescriptor.DnsRefreshTimeout),
+		nameof(TransportConfigurationDescriptor.SniffLifeSpan),
+		nameof(TransportConfigurationDescriptor.MaximumRetries),
+		nameof(TransportConfigurationDescriptor.ConnectionLimit),
+		nameof(TransportConfigurationDescriptor.EnableHttpCompression),
+		nameof(TransportConfigurationDescriptor.DisableAuditTrail),
+		nameof(TransportConfigurationDescriptor.DisablePing),
+		nameof(TransportConfigurationDescriptor.DisableMetaHeader),
+		nameof(TransportConfigurationDescriptor.ThrowExceptions),
+		nameof(TransportConfigurationDescriptor.SniffOnStartup),
+		nameof(TransportConfigurationDescriptor.SniffOnConnectionFault),
+		nameof(TransportConfigurationDescriptor.CertificateFingerprint),
+		nameof(TransportConfigurationDescriptor.Proxy),
+		DisableLoggingKey
 	];
 
 	/// <summary>Whether the section turns the logging adapter off.</summary>
-	public static bool LoggingDisabled(IConfiguration section) => Bool(section, "DisableLogging") ?? false;
+	public static bool LoggingDisabled(IConfiguration section) => Bool(section, DisableLoggingKey) ?? false;
 
 	public static TransportConfigurationDescriptor Read(IConfiguration section, ProductRegistration? productRegistration)
 	{
@@ -61,9 +70,9 @@ internal static class TransportConfigurationReader
 			);
 		}
 
-		var apiKey = section["ApiKey"];
-		var username = section["Username"];
-		var password = section["Password"];
+		var apiKey = section[ApiKeyKey];
+		var username = section[UsernameKey];
+		var password = section[PasswordKey];
 		if (apiKey is not null && (username is not null || password is not null))
 			throw new InvalidOperationException($"The transport configuration at '{Path(section)}' sets both ApiKey and Username/Password. Set one.");
 		if ((username is null) != (password is null))
@@ -76,45 +85,45 @@ internal static class TransportConfigurationReader
 		var descriptor = CreateDescriptor(section, productRegistration, authentication);
 
 		// a cloud pool carries its credentials; any other pool gets them as a header
-		if (authentication is not null && section["CloudId"] is null)
+		if (authentication is not null && section[CloudIdKey] is null)
 			descriptor.Authentication(authentication);
 
-		if (Time(section, "RequestTimeout") is { } requestTimeout)
+		if (Time(section, nameof(TransportConfigurationDescriptor.RequestTimeout)) is { } requestTimeout)
 			descriptor.RequestTimeout(requestTimeout);
-		if (Time(section, "PingTimeout") is { } pingTimeout)
+		if (Time(section, nameof(TransportConfigurationDescriptor.PingTimeout)) is { } pingTimeout)
 			descriptor.PingTimeout(pingTimeout);
-		if (Time(section, "DeadTimeout") is { } deadTimeout)
+		if (Time(section, nameof(TransportConfigurationDescriptor.DeadTimeout)) is { } deadTimeout)
 			descriptor.DeadTimeout(deadTimeout);
-		if (Time(section, "MaxDeadTimeout") is { } maxDeadTimeout)
+		if (Time(section, nameof(TransportConfigurationDescriptor.MaxDeadTimeout)) is { } maxDeadTimeout)
 			descriptor.MaxDeadTimeout(maxDeadTimeout);
-		if (Time(section, "MaxRetryTimeout") is { } maxRetryTimeout)
+		if (Time(section, nameof(TransportConfigurationDescriptor.MaxRetryTimeout)) is { } maxRetryTimeout)
 			descriptor.MaxRetryTimeout(maxRetryTimeout);
-		if (Time(section, "DnsRefreshTimeout") is { } dnsRefreshTimeout)
+		if (Time(section, nameof(TransportConfigurationDescriptor.DnsRefreshTimeout)) is { } dnsRefreshTimeout)
 			descriptor.DnsRefreshTimeout(dnsRefreshTimeout);
-		if (Time(section, "SniffLifeSpan") is { } sniffLifeSpan)
+		if (Time(section, nameof(TransportConfigurationDescriptor.SniffLifeSpan)) is { } sniffLifeSpan)
 			descriptor.SniffLifeSpan(sniffLifeSpan);
-		if (Int(section, "MaximumRetries") is { } maximumRetries)
+		if (Int(section, nameof(TransportConfigurationDescriptor.MaximumRetries)) is { } maximumRetries)
 			descriptor.MaximumRetries(maximumRetries);
-		if (Int(section, "ConnectionLimit") is { } connectionLimit)
+		if (Int(section, nameof(TransportConfigurationDescriptor.ConnectionLimit)) is { } connectionLimit)
 			descriptor.ConnectionLimit(connectionLimit);
-		if (Bool(section, "EnableHttpCompression") is { } compression)
+		if (Bool(section, nameof(TransportConfigurationDescriptor.EnableHttpCompression)) is { } compression)
 			descriptor.EnableHttpCompression(compression);
-		if (Bool(section, "DisableAuditTrail") is { } disableAuditTrail)
+		if (Bool(section, nameof(TransportConfigurationDescriptor.DisableAuditTrail)) is { } disableAuditTrail)
 			descriptor.DisableAuditTrail(disableAuditTrail);
-		if (Bool(section, "DisablePing") is { } disablePing)
+		if (Bool(section, nameof(TransportConfigurationDescriptor.DisablePing)) is { } disablePing)
 			descriptor.DisablePing(disablePing);
-		if (Bool(section, "DisableMetaHeader") is { } disableMetaHeader)
+		if (Bool(section, nameof(TransportConfigurationDescriptor.DisableMetaHeader)) is { } disableMetaHeader)
 			descriptor.DisableMetaHeader(disableMetaHeader);
-		if (Bool(section, "ThrowExceptions") is { } throwExceptions)
+		if (Bool(section, nameof(TransportConfigurationDescriptor.ThrowExceptions)) is { } throwExceptions)
 			descriptor.ThrowExceptions(throwExceptions);
-		if (Bool(section, "SniffOnStartup") is { } sniffOnStartup)
+		if (Bool(section, nameof(TransportConfigurationDescriptor.SniffOnStartup)) is { } sniffOnStartup)
 			descriptor.SniffOnStartup(sniffOnStartup);
-		if (Bool(section, "SniffOnConnectionFault") is { } sniffOnFault)
+		if (Bool(section, nameof(TransportConfigurationDescriptor.SniffOnConnectionFault)) is { } sniffOnFault)
 			descriptor.SniffOnConnectionFault(sniffOnFault);
-		if (section["CertificateFingerprint"] is { Length: > 0 } fingerprint)
+		if (section[nameof(TransportConfigurationDescriptor.CertificateFingerprint)] is { Length: > 0 } fingerprint)
 			descriptor.CertificateFingerprint(fingerprint);
-		if (section["Proxy"] is { Length: > 0 } proxy)
-			descriptor.Proxy(ParseUri(section, "Proxy", proxy));
+		if (section[nameof(TransportConfigurationDescriptor.Proxy)] is { Length: > 0 } proxy)
+			descriptor.Proxy(ParseUri(section, nameof(TransportConfigurationDescriptor.Proxy), proxy));
 
 		return descriptor;
 	}
@@ -125,14 +134,14 @@ internal static class TransportConfigurationReader
 		AuthorizationHeader? authentication
 	)
 	{
-		var cloudId = section["CloudId"];
-		var uri = section["Uri"];
+		var cloudId = section[CloudIdKey];
+		var uri = section[UriKey];
 		var nodes = section
-			.GetSection("Nodes")
+			.GetSection(NodesKey)
 			.GetChildren()
 			.Select(c => c.Value)
 			.Where(v => !string.IsNullOrWhiteSpace(v))
-			.Select(v => ParseUri(section, "Nodes", v!))
+			.Select(v => ParseUri(section, NodesKey, v!))
 			.ToList();
 
 		var chosen = (cloudId is not null ? 1 : 0) + (uri is not null ? 1 : 0) + (nodes.Count > 0 ? 1 : 0);
@@ -150,9 +159,9 @@ internal static class TransportConfigurationReader
 		}
 
 		if (uri is not null)
-			nodes.Add(ParseUri(section, "Uri", uri));
+			nodes.Add(ParseUri(section, UriKey, uri));
 
-		var sniffing = Bool(section, "Sniffing") ?? false;
+		var sniffing = Bool(section, SniffingKey) ?? false;
 		NodePool pool = (nodes.Count, sniffing) switch
 		{
 			(1, false) => new SingleNodePool(nodes[0]),
