@@ -357,6 +357,7 @@ namespace Elastic.Transport
     NodePool NodePool { get; }
     Func<Node, bool>? NodePredicate { get; }
     Action<BoundConfiguration>? OnConfigurationBound { get; }
+    Action<NodeStateChange>? OnNodeStateChanged { get; }
     Action<ApiCallDetails>? OnRequestCompleted { get; }
     bool PrettyJson { get; }
     ProductRegistration ProductRegistration { get; }
@@ -458,6 +459,16 @@ namespace Elastic.Transport
     protected virtual void Dispose(bool disposing)
     void MarkAsSniffed()
     abstract void Reseed(IEnumerable<Node> nodes)
+
+  sealed class NodeStateChange
+    DateTimeOffset? DeadUntil { get; }
+    int FailedAttempts { get; }
+    NodeStateChangeKind Kind { get; }
+    Node Node { get; }
+
+  enum NodeStateChangeKind
+    MarkedDead = 0
+    Recovered = 1
 
   class PipelineException : Exception
     PipelineException(PipelineFailure failure, Exception? innerException)
@@ -822,6 +833,7 @@ namespace Elastic.Transport
     NodePool NodePool { get; }
     Func<Node, bool>? NodePredicate { get; init; }
     Action<BoundConfiguration>? OnConfigurationBound { get; init; }
+    Action<NodeStateChange>? OnNodeStateChanged { get; init; }
     Action<ApiCallDetails>? OnRequestCompleted { get; init; }
     string? OpaqueId { get; init; }
     bool? ParseAllHeaders { get; init; }
@@ -903,6 +915,7 @@ namespace Elastic.Transport
     T MemoryStreamFactory(MemoryStreamFactory memoryStreamFactory)
     T NodePredicate(Func<Node, bool> predicate)
     T OnBoundConfigurationCreated(Action<BoundConfiguration> handler)
+    T OnNodeStateChanged(Action<NodeStateChange> handler)
     T OnRequestCompleted(Action<ApiCallDetails> handler)
     virtual T ParseAllHeaders(bool b = true)
     T PingTimeout(TimeSpan timeout)

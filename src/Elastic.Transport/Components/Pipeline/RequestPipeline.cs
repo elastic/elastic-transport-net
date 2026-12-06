@@ -389,14 +389,37 @@ internal sealed class RequestPipeline
 	}
 
 	/// Mark <paramref name="node"/> as alive putting it back in rotation.
-	public void MarkAlive(Node node) => node.MarkAlive();
+	public void MarkAlive(Node node)
+	{
+		var previous = node.MarkAliveReturningPrevious();
+		// a node that was never out of rotation answering is not news
+		if (_settings.OnNodeStateChanged is { } callback && previous.Value is NodeDead or NodeResurrected)
+			NotifyNodeStateChanged(callback, new NodeStateChange(node, NodeStateChangeKind.Recovered, null, previous.FailedAttempts));
+	}
 
 	/// Mark <paramref name="node"/> as dead, taking it out of rotation.
 	public void MarkDead(Node node)
 	{
 		var deadUntil = _dateTimeProvider.DeadTime(node.FailedAttempts, _settings.DeadTimeout, _settings.MaxDeadTimeout);
-		if (node.MarkDeadUnlessDead(deadUntil))
-			TransportMetrics.RecordNodeDead(node);
+		if (!node.MarkDeadUnlessDead(deadUntil))
+			return;
+
+		TransportMetrics.RecordNodeDead(node);
+		if (_settings.OnNodeStateChanged is { } callback)
+			NotifyNodeStateChanged(callback, new NodeStateChange(node, NodeStateChangeKind.MarkedDead, deadUntil, node.FailedAttempts));
+	}
+
+	// Runs in the middle of failing over, on the thread of the request: what the callback throws must not turn a retry into a failure.
+	private static void NotifyNodeStateChanged(Action<NodeStateChange> callback, NodeStateChange change)
+	{
+		try
+		{
+			callback(change);
+		}
+		catch
+		{
+			// a callback that throws is a callback that is broken, and has no one to tell: the request goes on
+		}
 	}
 
 	/// Fast path for <see cref="MoveNext"/> if only a single node could ever be yielded this save an IEnumerator allocation

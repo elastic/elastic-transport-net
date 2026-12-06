@@ -51,6 +51,19 @@ var settings = new TransportConfigurationDescriptor(pool)
 
 `OnRequestCompleted` calls a function with the `ApiCallDetails` of every request, without turning on the other debug features. Use it for logging.
 
+## Follow node health
+
+`OnNodeStateChanged` calls a function each time a node leaves the rotation after a failure (`MarkedDead`) and each time a node that was out answers again (`Recovered`). Each call carries the node, when a dead node is next tried (`DeadUntil`) and the number of failed attempts in a row.
+
+```csharp
+var settings = new TransportConfigurationDescriptor(pool)
+    .OnNodeStateChanged(change => logger.LogWarning(
+        "Node {Node} {Kind}, failed attempts {Attempts}, retry at {Until}",
+        change.Node.Uri, change.Kind, change.FailedAttempts, change.DeadUntil));
+```
+
+The function runs inline on the thread of the request that found out, so keep it quick. The transport ignores what it throws. A node answering that was never out of rotation is not reported, and neither are sniffed nodes: the audit trail and the [metrics](metrics.md) cover those.
+
 ## Trace requests
 
 The transport has an `ActivitySource` named `Elastic.Transport`. Each request starts an activity, and the product registration adds its own attributes to it. Subscribe with OpenTelemetry:

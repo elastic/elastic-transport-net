@@ -201,6 +201,7 @@ public record TransportConfiguration : ITransportConfiguration, IHasPipelineProv
 		NodePool = config.NodePool;
 		NodePredicate = config.NodePredicate;
 		OnRequestCompleted = config.OnRequestCompleted;
+		OnNodeStateChanged = config.OnNodeStateChanged;
 		OnConfigurationBound = config.OnConfigurationBound;
 		OpaqueId = config.OpaqueId;
 		ParseAllHeaders = config.ParseAllHeaders;
@@ -343,6 +344,9 @@ public record TransportConfiguration : ITransportConfiguration, IHasPipelineProv
 	public Func<Node, bool>? NodePredicate { get; init; }
 	/// <inheritdoc />
 	public Action<ApiCallDetails>? OnRequestCompleted { get; init; }
+
+	/// <inheritdoc />
+	public Action<NodeStateChange>? OnNodeStateChanged { get; init; }
 	/// <inheritdoc />
 	public Action<BoundConfiguration>? OnConfigurationBound { get; init; }
 	//TODO URI
