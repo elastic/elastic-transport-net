@@ -74,6 +74,7 @@ Run your tests with a listener on the `Elastic.Transport` meter ([metrics](usage
 
 ## API changes
 
+- `ApiCallDetails.ResponseMimeType` is gone. It was obsolete and only forwarded to `ResponseContentType`: read `ApiCallDetails.ResponseContentType` instead.
 - `Node.IsResurrected` is read-only. The pool is the only thing that decides a node is due a ping.
 - `Node` health is exposed through `IsAlive`, `IsResurrected`, `DeadUntil` and `FailedAttempts` as before, but they are
   now read from one atomic state, so you can no longer observe a half-updated node.

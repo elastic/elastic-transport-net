@@ -48,8 +48,6 @@ namespace Elastic.Transport
     byte[]? RequestBodyInBytes { get; }
     byte[]? ResponseBodyInBytes { get; }
     string ResponseContentType { get; set; }
-    [Obsolete("This property has been retired and replaced by ResponseContentType. Prefer using the updated property as this will be removed in a future release.")]
-    string ResponseMimeType { get; set; }
     Uri? Uri { get; }
     override string ToString()
     bool TryGetHeader(string key, [NotNullWhen(true)] out IEnumerable<string>? headerValues)
