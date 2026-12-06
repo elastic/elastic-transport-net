@@ -1,0 +1,24 @@
+assembly Elastic.Transport.Extensions.DependencyInjection
+using Elastic.Transport: TransportConfigurationDescriptor, TransportConfigurationDescriptorBase<>
+using Elastic.Transport.Products: ProductRegistration
+using Microsoft.Extensions.Configuration: IConfiguration
+using Microsoft.Extensions.DependencyInjection: IServiceCollection
+using Microsoft.Extensions.Logging: ILogger
+using struct Microsoft.Extensions.Logging: EventId
+using System: Action<,>, Func<,>, IServiceProvider, Uri
+
+namespace Elastic.Transport.Extensions.DependencyInjection
+  static class ElasticTransportServiceCollectionExtensions
+    const string LoggerCategory = "Elastic.Transport"
+    static IServiceCollection AddElasticTransport(this IServiceCollection services, IConfiguration configuration, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null, ProductRegistration? productRegistration = null)
+    static IServiceCollection AddElasticTransport(this IServiceCollection services, Func<IServiceProvider, TransportConfigurationDescriptor> create, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null)
+    static IServiceCollection AddElasticTransport(this IServiceCollection services, Uri node, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null, ProductRegistration? productRegistration = null)
+    static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, IConfiguration configuration, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null, ProductRegistration? productRegistration = null)
+    static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, Func<IServiceProvider, TransportConfigurationDescriptor> create, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null)
+    static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, Uri node, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null, ProductRegistration? productRegistration = null)
+
+  static class TransportLoggingExtensions
+    static readonly EventId NodeMarkedDeadEventId
+    static readonly EventId NodeRecoveredEventId
+    static readonly EventId RequestCompletedEventId
+    static T LogWith<T>(this T descriptor, ILogger logger) where T : TransportConfigurationDescriptorBase<T>
