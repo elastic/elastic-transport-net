@@ -68,7 +68,7 @@ Concepts
 :   How the transport thinks about a cluster: [why it exists](concepts/why-a-transport.md), [node pools](concepts/node-pools.md), [node health](concepts/node-health.md), [the request pipeline](concepts/request-pipeline.md) and [failures and cancellation](concepts/failures-and-cancellation.md).
 
 Using the transport
-:   [Get started](usage/getting-started.md), [configuration](usage/configuration.md), [request bodies](usage/request-bodies.md), [response types](usage/response-types.md), [reading responses](usage/reading-responses.md), [serialization](usage/serialization.md), [zero-copy pipes](usage/pipe-streaming.md), [diagnostics](usage/diagnostics.md) and [metrics](usage/metrics.md).
+:   [Get started](usage/getting-started.md), [configuration](usage/configuration.md), [request bodies](usage/request-bodies.md), [response types](usage/response-types.md), [reading responses](usage/reading-responses.md), [serialization](usage/serialization.md), [zero-copy pipes](usage/pipe-streaming.md), [HTTP client and connections](usage/http-client.md), [dependency injection and logging](usage/dependency-injection.md), [diagnostics](usage/diagnostics.md) and [metrics](usage/metrics.md).
 
 Building on the transport
 :   [Build a client](build-a-client/index.md): [a product registration](build-a-client/product-registration.md), [typed endpoints](build-a-client/typed-endpoints.md) and [testing](build-a-client/testing.md).

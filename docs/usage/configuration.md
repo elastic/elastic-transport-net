@@ -118,6 +118,8 @@ Useful per-request settings:
 
 Keep and reuse a `RequestConfiguration` that you send often. The transport remembers the bound result of the last few configurations it saw.
 
+The connection settings are described in [HTTP client and connections](http-client.md).
+
 ## Replace a component
 
 The transport takes these components in its constructor, and you can supply your own:

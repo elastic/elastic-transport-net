@@ -26,6 +26,8 @@ toc:
       - file: reading-responses.md
       - file: serialization.md
       - file: pipe-streaming.md
+      - file: http-client.md
+      - file: dependency-injection.md
       - file: diagnostics.md
       - file: metrics.md
   - folder: build-a-client
