@@ -33,6 +33,7 @@ type Target =
 
 let private apiProjects =
     [ "src/Elastic.Transport/Elastic.Transport.csproj"
+      "src/Elastic.Transport.Extensions.DependencyInjection/Elastic.Transport.Extensions.DependencyInjection.csproj"
       "src/Elastic.Transport.VirtualizedCluster/Elastic.Transport.VirtualizedCluster.csproj" ]
     |> List.collect (fun p -> ["--project"; p])
 

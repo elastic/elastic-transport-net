@@ -102,6 +102,7 @@ jobs:
         api-files: api
         projects: |
           src/Elastic.Transport/Elastic.Transport.csproj
+          src/Elastic.Transport.Extensions.DependencyInjection/Elastic.Transport.Extensions.DependencyInjection.csproj
           src/Elastic.Transport.VirtualizedCluster/Elastic.Transport.VirtualizedCluster.csproj
 
     # a push and a tag have no pull request to comment on, and still must not release out of date API files
