@@ -120,7 +120,7 @@ jobs:
       if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
 
     # The packages the publish job pushes: built and validated here, from the commit that was tested, and kept for a day.
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       name: Keep the packages for the publish job
       if: github.event_name != 'pull_request'
       with:
