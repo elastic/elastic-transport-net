@@ -105,19 +105,41 @@ public class HandlerRotationTests
 			}
 		});
 
-		using var invoker = new HttpRequestInvoker();
 		var node = new Uri($"http://127.0.0.1:{((System.Net.IPEndPoint)listener.LocalEndpoint).Port}");
-		var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(node), invoker) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(500) });
 
-		// in use: asked for far more often than the refresh interval, for several of them
-		for (var i = 0; i < 40; i++)
+		// The claim holds while the handler is asked for more often than the refresh interval. A machine that stalls for longer than that
+		// (a shared CI runner can, for seconds) makes the handler idle to the cache, and it is then rightly let go: that run says nothing, so it is
+		// run again, and only a run without such a gap is judged.
+		var stalled = TimeSpan.Zero;
+		for (var attempt = 0; attempt < 4; attempt++)
 		{
-			_ = await transport.GetAsync<VoidResponse>("/");
-			await Task.Delay(30);
+			using var invoker = new HttpRequestInvoker();
+			var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(node), invoker) { DnsRefreshTimeout = TimeSpan.FromMilliseconds(500) });
+
+			// in use: asked for far more often than the refresh interval, for several of them
+			var longestGap = TimeSpan.Zero;
+			var last = System.Diagnostics.Stopwatch.StartNew();
+			for (var i = 0; i < 40; i++)
+			{
+				longestGap = last.Elapsed > longestGap ? last.Elapsed : longestGap;
+				last.Restart();
+				_ = await transport.GetAsync<VoidResponse>("/");
+				await Task.Delay(30);
+			}
+
+			longestGap = last.Elapsed > longestGap ? last.Elapsed : longestGap;
+			if (longestGap < TimeSpan.FromMilliseconds(400))
+			{
+				stop.Cancel();
+				_ = invoker.RemovedHandlers.Should().Be(0);
+				return;
+			}
+
+			stalled = longestGap;
 		}
 
 		stop.Cancel();
-		_ = invoker.RemovedHandlers.Should().Be(0);
+		Assert.Fail($"The machine stalled for {stalled.TotalMilliseconds:F0} ms between requests in each of 4 runs, so the test could not judge the handler.");
 	}
 #endif
 }
