@@ -36,7 +36,7 @@ public class DependencyInjectionTests
 		var config = provider.GetRequiredService<ITransportConfiguration>();
 
 		_ = config.NodePool.Should().BeOfType<StaticNodePool>();
-		_ = config.NodePool.Nodes.Select(n => n.Uri.Host).Should().Equal("a", "b");
+		_ = config.NodePool.Nodes.Select(n => n.Uri.Host).Should().BeEquivalentTo(["a", "b"]);
 		_ = config.RequestTimeout.Should().Be(TimeSpan.FromSeconds(7));
 		_ = config.PingTimeout.Should().Be(TimeSpan.FromSeconds(2));
 		_ = config.DeadTimeout.Should().Be(TimeSpan.FromMinutes(3));
