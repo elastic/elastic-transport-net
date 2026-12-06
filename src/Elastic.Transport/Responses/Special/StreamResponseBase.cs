@@ -4,6 +4,7 @@
 
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Elastic.Transport.Extensions;
 
 namespace Elastic.Transport;
@@ -12,6 +13,9 @@ namespace Elastic.Transport;
 /// A base class for implementing responses that access the raw response stream.
 /// </summary>
 public abstract class StreamResponseBase : TransportResponse, IDisposable
+#if NETCOREAPP3_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+	, IAsyncDisposable
+#endif
 {
 	/// <inheritdoc/>
 	protected internal override bool LeaveOpen => true;
@@ -73,4 +77,31 @@ public abstract class StreamResponseBase : TransportResponse, IDisposable
 		Dispose(disposing: true);
 		GC.SuppressFinalize(this);
 	}
+
+#if NETCOREAPP3_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+	/// <summary>
+	/// Releases the stream, and so the connection, without blocking a thread. Prefer <c>await using</c> where you can.
+	/// </summary>
+	protected virtual async ValueTask DisposeAsyncCore()
+	{
+		if (Disposed)
+			return;
+
+		await Stream.DisposeAsync().ConfigureAwait(false);
+
+		if (LinkedDisposables is not null)
+		{
+			foreach (var disposable in LinkedDisposables)
+				disposable?.Dispose();
+		}
+	}
+
+	/// <inheritdoc cref="IAsyncDisposable.DisposeAsync"/>
+	public async ValueTask DisposeAsync()
+	{
+		await DisposeAsyncCore().ConfigureAwait(false);
+		Dispose(disposing: false);
+		GC.SuppressFinalize(this);
+	}
+#endif
 }

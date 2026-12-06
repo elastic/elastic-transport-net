@@ -738,7 +738,7 @@ namespace Elastic.Transport
     StreamResponse(Stream body, string? contentType)
     Stream Body { get; }
 
-  abstract class StreamResponseBase : TransportResponse, IDisposable
+  abstract class StreamResponseBase : TransportResponse, IDisposable, IAsyncDisposable
     protected StreamResponseBase(Stream responseStream, string? contentType = null)
     string ContentType { get; }
     protected bool Disposed { get; }
@@ -746,6 +746,8 @@ namespace Elastic.Transport
     protected Stream Stream { get; }
     void Dispose()
     protected virtual void Dispose(bool disposing)
+    ValueTask DisposeAsync()
+    protected virtual ValueTask DisposeAsyncCore()
 
   sealed class StringResponse : StringResponseBase
     StringResponse()

@@ -12,12 +12,12 @@ The response type decides when the body is read. This page covers the ways to re
 
 ## Stream a body
 
-With `StreamResponse`, the body is an open `Stream` on the HTTP connection. Read it once, from start to end, and dispose the response when you finish (`using`). Disposal releases the connection to the pool.
+With `StreamResponse`, the body is an open `Stream` on the HTTP connection. Read it once, from start to end, and dispose the response when you finish (`await using`, or `using` where `IAsyncDisposable` is not available). Disposal releases the connection to the pool.
 
 ### Copy to a file or another stream
 
 ```csharp
-using var response = await transport.GetAsync<StreamResponse>("/my-index/_search");
+await using var response = await transport.GetAsync<StreamResponse>("/my-index/_search");
 
 await using var file = File.Create("results.json");
 await response.Body.CopyToAsync(file);
@@ -28,7 +28,7 @@ await response.Body.CopyToAsync(file);
 An NDJSON response, such as a scroll export, holds one JSON document per line. A `StreamReader` over the body reads one line at a time, and only that line is in memory.
 
 ```csharp
-using var response = await transport.GetAsync<StreamResponse>("/exports/orders");
+await using var response = await transport.GetAsync<StreamResponse>("/exports/orders");
 using var reader = new StreamReader(response.Body);
 
 while (await reader.ReadLineAsync() is { } line)
@@ -40,7 +40,7 @@ while (await reader.ReadLineAsync() is { } line)
 `JsonSerializer` reads from a stream, so you can turn the body into objects without a string in between.
 
 ```csharp
-using var response = await transport.GetAsync<StreamResponse>("/my-index/_doc/1");
+await using var response = await transport.GetAsync<StreamResponse>("/my-index/_doc/1");
 
 if (response.ApiCallDetails.HasSuccessfulStatusCode)
 {
@@ -57,7 +57,7 @@ To forward an answer to a caller, copy the body into the caller's output stream.
 ```csharp
 app.MapGet("/search/{index}", async (string index, HttpContext context, ITransport transport) =>
 {
-    using var response = await transport.GetAsync<StreamResponse>($"/{index}/_search", context.RequestAborted);
+    await using var response = await transport.GetAsync<StreamResponse>($"/{index}/_search", context.RequestAborted);
 
     context.Response.StatusCode = response.ApiCallDetails.HttpStatusCode ?? 502;
     context.Response.ContentType = response.ContentType;
