@@ -33,6 +33,7 @@ Resources
 
 ## New in the response and request types
 
+- `ErrorResponse` can be derived, so a client or product registration outside the package can return its own parsed error. See [a product registration](build-a-client/product-registration.md#report-errors).
 - `JsonResponse` replaces `DynamicResponse` and the `Microsoft.CSharp` dependency, and works with trimming and native AOT. See [JsonResponse](usage/json-response.md).
 - `PostData.Serializable<T>` and `PostData.MultiJson` have overloads that take a `JsonTypeInfo<T>`, so request bodies serialize without reflection. See [serialization](usage/serialization.md).
 
