@@ -112,11 +112,7 @@ builder.Services.AddSingleton<ITransport>(provider =>
 {
     var handlers = provider.GetRequiredService<IHttpMessageHandlerFactory>();
 
-    var invoker = new HttpRequestInvoker((defaultHandler, _) =>
-    {
-        defaultHandler.Dispose();
-        return handlers.CreateHandler("elastic");
-    });
+    var invoker = new HttpRequestInvoker(_ => handlers.CreateHandler("elastic"));
 
     return new DistributedTransport(new TransportConfigurationDescriptor(pool, invoker));
 });
