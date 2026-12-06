@@ -1,0 +1,38 @@
+# Version updates for what the repository builds and runs with.
+# The three packages that Elastic.Transport ships as dependencies are left out on purpose: their version is the lowest
+# one that every target framework accepts, and it is what a consumer's project resolves to. A bump raises that floor
+# for everyone who uses the library, so it is a decision for a pull request, not a bot.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: System.Text.Json
+      - dependency-name: System.Diagnostics.DiagnosticSource
+      - dependency-name: Microsoft.IO.RecyclableMemoryStream
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+      - ci
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
