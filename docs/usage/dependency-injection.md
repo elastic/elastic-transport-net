@@ -43,6 +43,29 @@ Set exactly one of `Uri`, `Nodes` or `CloudId`. One node gives a `SingleNodePool
 
 A key that the transport does not know is an error, so a misspelled `RequestTimout` fails at start-up and does not pass in silence. The package reads the keys by hand, without the reflection of the configuration binder, so it works in a trimmed or native AOT application.
 
+### Keep API keys out of the file
+
+Do not commit an API key or a password to `appsettings.json`. The transport reads the section from whatever configuration providers the application has, so a secret comes from a provider that is not in source control, under the same key.
+
+In development, use [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets). They live in your user profile, outside the repository:
+
+```shell
+dotnet user-secrets init
+dotnet user-secrets set "Elastic:ApiKey" "<your API key>"
+```
+
+`WebApplication.CreateBuilder` and `Host.CreateApplicationBuilder` load user secrets in the `Development` environment, and the key `Elastic:ApiKey` is then the `ApiKey` of the same section as the nodes in `appsettings.json`. In another environment, the secrets are not loaded. A project that does not use the default builder adds them with `AddUserSecrets<Program>()`. User secrets are plain text on your machine: they keep a key out of git, and they are not a store for production.
+
+In production, set an environment variable, with `__` for the `:`:
+
+```shell
+Elastic__ApiKey=<your API key>
+```
+
+The environment variable wins over `appsettings.json`. A secret store such as Azure Key Vault works the same way: add its configuration provider, and name the secret `Elastic--ApiKey`.
+
+The same goes for `Username`, `Password` and `CloudId`. A configuration that sets a `CloudId` and no credentials fails at start-up with a message that says so.
+
 Change what the file cannot say with the second argument, which also receives the services:
 
 ```csharp

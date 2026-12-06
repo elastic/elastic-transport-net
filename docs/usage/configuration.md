@@ -22,6 +22,8 @@ var transport = new DistributedTransport(settings);
 
 A configuration is locked once a transport uses it. Create a new configuration for a different transport.
 
+The `<api key>` is a placeholder. Read the real one from user secrets or an environment variable, not from source code. [Dependency injection and logging](dependency-injection.md#keep-api-keys-out-of-the-file) shows how.
+
 ## Settings by purpose
 
 ::::{dropdown} Timeouts and retries
