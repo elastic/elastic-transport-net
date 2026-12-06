@@ -47,6 +47,13 @@ internal static class TransportMetrics
 		"Number of times a node was marked dead and taken out of rotation."
 	);
 
+	/// <summary>A node that was out of rotation, answered, and is back in it.</summary>
+	internal static readonly Counter<long> NodeRecovered = Meter.CreateCounter<long>(
+		"elastic.transport.node.recovered",
+		"{node}",
+		"Number of times a node that was out of rotation answered and was put back in rotation."
+	);
+
 	/// <summary>Pings and sniffs, which as HTTP requests are indistinguishable from API calls.</summary>
 	internal static readonly Counter<long> ClusterOperations = Meter.CreateCounter<long>(
 		"elastic.transport.cluster.operations",
@@ -87,6 +94,16 @@ internal static class TransportMetrics
 
 		var tags = new TagList { { SemanticConventions.ServerAddress, node.Uri.Host }, { SemanticConventions.ServerPort, node.Uri.Port } };
 		NodeDead.Add(1, tags);
+	}
+
+	/// <summary>Records a node that came back into rotation.</summary>
+	internal static void RecordNodeRecovered(Node node)
+	{
+		if (!NodeRecovered.Enabled)
+			return;
+
+		var tags = new TagList { { SemanticConventions.ServerAddress, node.Uri.Host }, { SemanticConventions.ServerPort, node.Uri.Port } };
+		NodeRecovered.Add(1, tags);
 	}
 
 	/// <summary>Records a ping or a sniff that ran, and how it ended.</summary>

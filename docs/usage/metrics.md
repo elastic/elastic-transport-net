@@ -25,6 +25,7 @@ With no listener subscribed nothing is timed and nothing is recorded: a request 
 | How long a **request through the transport** took, retries and failover included, and **how it ended** | `elastic.transport.request.duration` (`outcome`) | the transport |
 | How many nodes a request needed (1 means no retry) | `elastic.transport.request.attempts` | the transport |
 | How often a node is taken out of rotation, and which | `elastic.transport.node.dead` (`server.address`, `server.port`) | the transport |
+| How often a node that was out answers and comes back | `elastic.transport.node.recovered` (`server.address`, `server.port`) | the transport |
 | How many nodes are usable right now | `elastic.transport.nodes` (`state` = `alive` or `dead`) | the transport |
 | How pings and sniffs are doing, apart from API calls | `elastic.transport.cluster.operations` (`operation` = `ping` or `sniff`, `outcome`) | the transport |
 
@@ -37,6 +38,7 @@ With no listener subscribed nothing is timed and nothing is recorded: a request 
 | `elastic.transport.request.duration` | histogram, `s` | `outcome`: `success`, `cancelled` (the caller cancelled it: `PipelineFailure.Cancelled`), or the name of the `PipelineFailure` (`BadResponse`, `BadRequest`, `BadAuthentication`, `MaxRetriesReached`, `MaxTimeoutReached`, `NoNodesAttempted`, `Unexpected`, ...) |
 | `elastic.transport.request.attempts` | histogram, `{attempt}` | `outcome`, as for the previous instrument. Counts nodes attempted for the API call; pings and sniffs are separate |
 | `elastic.transport.node.dead` | counter, `{node}` | `server.address`, `server.port` |
+| `elastic.transport.node.recovered` | counter, `{node}` | `server.address`, `server.port` |
 | `elastic.transport.nodes` | observable gauge, `{node}` | `state`: `alive` or `dead`. Summed over the node pools of the transports in the process |
 | `elastic.transport.cluster.operations` | counter, `{operation}` | `operation`: `ping` or `sniff`; `outcome`: `success`, `PingFailure`, `SniffFailure`, or `BadAuthentication` for a ping |
 

@@ -11,6 +11,7 @@ using AwesomeAssertions;
 using Elastic.Transport.Diagnostics;
 using Elastic.Transport.VirtualizedCluster;
 using Elastic.Transport.VirtualizedCluster.Components;
+using Elastic.Transport.VirtualizedCluster.Rules;
 
 namespace Elastic.Transport.Tests;
 
@@ -25,6 +26,7 @@ public sealed class MetricsTests
 	private const string Duration = "elastic.transport.request.duration";
 	private const string Attempts = "elastic.transport.request.attempts";
 	private const string NodeDead = "elastic.transport.node.dead";
+	private const string NodeRecovered = "elastic.transport.node.recovered";
 	private const string Nodes = "elastic.transport.nodes";
 	private const string ClusterOperations = "elastic.transport.cluster.operations";
 
@@ -87,7 +89,7 @@ public sealed class MetricsTests
 
 		var names = capture.Instruments.Select(i => i.Name).ToList();
 
-		names.Should().BeEquivalentTo(Duration, Attempts, NodeDead, Nodes, ClusterOperations);
+		names.Should().BeEquivalentTo(Duration, Attempts, NodeDead, NodeRecovered, Nodes, ClusterOperations);
 		names.Should().NotContain(
 			n => n.StartsWith("http.client.", StringComparison.Ordinal) || n.StartsWith("dns.", StringComparison.Ordinal),
 			"HttpClient and the resolver already emit those, per HTTP attempt"
@@ -118,6 +120,36 @@ public sealed class MetricsTests
 		dead.Value.Should().Be(1);
 		Tag(dead, "server.port").Should().Be("9200");
 		dead.Tags.Should().ContainKey("server.address");
+	}
+
+	[Test]
+	public void ANodeThatComesBackIsCountedOnceAsRecoveredAndAHealthyNodeNever()
+	{
+		var cluster = Cluster(2)
+			.ClientCalls(r => r.OnPort(9200).Fails(TimesHelper.Once))
+			.ClientCalls(r => r.SucceedAlways())
+			.Ping(p => p.SucceedAlways())
+			.StaticNodePool()
+			.Settings(s => s.DisableAuditTrail());
+		using var capture = new Capture();
+
+		// healthy nodes answering are not news
+		for (var i = 0; i < 4 && capture.Of(NodeDead).Count == 0; i++)
+			_ = cluster.ClientCall();
+		capture.Of(NodeDead).Should().ContainSingle();
+		capture.Of(NodeRecovered).Should().BeEmpty();
+
+		// the dead node's time passes and it answers its ping and a request
+		cluster.ChangeTime(d => d.AddMinutes(20));
+		for (var i = 0; i < 4 && capture.Of(NodeRecovered).Count == 0; i++)
+			_ = cluster.ClientCall();
+		for (var i = 0; i < 4; i++)
+			_ = cluster.ClientCall();
+
+		var recovered = capture.Of(NodeRecovered).Should().ContainSingle().Which;
+		recovered.Value.Should().Be(1);
+		Tag(recovered, "server.port").Should().Be("9200");
+		recovered.Tags.Should().ContainKey("server.address");
 	}
 
 	[Test]
