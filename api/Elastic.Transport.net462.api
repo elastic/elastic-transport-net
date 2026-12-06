@@ -1,5 +1,5 @@
 assembly Elastic.Transport
-using System: Action, Action<,>, Action<>, Exception, Func<,,,,>, Func<,,,>, Func<,,>, Func<,>, ObsoleteAttribute, Random, Tuple<,>, Type, Uri
+using System: Action, Action<,>, Action<>, Exception, Func<,,,,>, Func<,,,>, Func<,,>, Func<,>, Random, Tuple<,>, Type, Uri
 using struct System: DateTimeOffset, ReadOnlySpan<>, TimeSpan
 using interface System: ICustomFormatter, IDisposable, IEquatable<>, IFormatProvider, IObserver<>
 using interface System.Collections: IEnumerable
@@ -46,8 +46,6 @@ namespace Elastic.Transport
     byte[]? RequestBodyInBytes { get; }
     byte[]? ResponseBodyInBytes { get; }
     string ResponseContentType { get; set; }
-    [Obsolete("This property has been retired and replaced by ResponseContentType. Prefer using the updated property as this will be removed in a future release.")]
-    string ResponseMimeType { get; set; }
     Uri? Uri { get; }
     override string ToString()
     bool TryGetHeader(string key, [NotNullWhen(true)] out IEnumerable<string>? headerValues)
