@@ -238,6 +238,7 @@ namespace Elastic.Transport
     protected override bool ReadMore(ref Utf8JsonReader reader, JsonSerializerOptions options, string propertyName, Error errorCause)
 
   abstract class ErrorResponse
+    protected ErrorResponse()
     abstract bool HasError()
 
   readonly struct HeadersList : IEnumerable<string>, IEnumerable

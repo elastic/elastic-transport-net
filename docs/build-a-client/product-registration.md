@@ -149,7 +149,27 @@ public override bool TryGetServerErrorReason<TResponse>(TResponse response, out 
 }
 ```
 
-The Elasticsearch registration goes further: it parses the error into an `ElasticsearchServerError` through `IsErrorContentType` and `TryExtractError`, and exposes it as `ApiCallDetails.ProductError`. `ErrorResponse`, the base type of such an error, can only be derived inside the transport package today, so a registration of your own reports errors through `TryGetServerErrorReason`.
+To give callers a parsed error, derive a class from `ErrorResponse` and override two more members. `IsErrorContentType` says which failed responses have a parseable body, and `TryExtractError` reads the stream and returns your error, or `null`. The transport puts the result in `ApiCallDetails.ProductError`. The Elasticsearch registration does this with `ElasticsearchServerError`.
+
+```csharp
+public sealed class AcmeError : ErrorResponse
+{
+    public string? Code { get; init; }
+
+    public override bool HasError() => Code is not null;
+}
+
+// in the registration
+public override bool IsErrorContentType(string? contentType) => IsJsonContentType(contentType);
+
+public override ErrorResponse? TryExtractError(BoundConfiguration boundConfiguration, Stream responseStream)
+{
+    var code = JsonNode.Parse(responseStream)?["code"]?.GetValue<string>();
+    return code is null ? null : new AcmeError { Code = code };
+}
+```
+
+The transport has already buffered the body of a failed response, so reading it in `TryExtractError` does not hide it from the caller. A caller reads the error with `response.ApiCallDetails.ProductError as AcmeError`.
 
 ## Sniffing
 

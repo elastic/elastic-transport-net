@@ -9,7 +9,8 @@ namespace Elastic.Transport;
 /// </summary>
 public abstract class ErrorResponse
 {
-	internal ErrorResponse()
+	/// <summary>Allows a client or a product registration to derive its own error type.</summary>
+	protected ErrorResponse()
 	{ }
 
 	/// <summary>
