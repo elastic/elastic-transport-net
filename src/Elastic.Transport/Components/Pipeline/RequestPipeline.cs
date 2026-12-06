@@ -393,7 +393,11 @@ internal sealed class RequestPipeline
 	{
 		var previous = node.MarkAliveReturningPrevious();
 		// a node that was never out of rotation answering is not news
-		if (_settings.OnNodeStateChanged is { } callback && previous.Value is NodeDead or NodeResurrected)
+		if (previous.Value is not (NodeDead or NodeResurrected))
+			return;
+
+		TransportMetrics.RecordNodeRecovered(node);
+		if (_settings.OnNodeStateChanged is { } callback)
 			NotifyNodeStateChanged(callback, new NodeStateChange(node, NodeStateChangeKind.Recovered, null, previous.FailedAttempts));
 	}
 

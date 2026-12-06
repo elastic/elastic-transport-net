@@ -63,4 +63,4 @@ When every node in the pool is dead, the pool offers all of them. A request that
 
 - `Node.IsAlive`, `Node.IsResurrected`, `Node.FailedAttempts` and `Node.DeadUntil` expose the state.
 - Each `Audit` in the [audit trail](../usage/diagnostics.md) records the node and the event.
-- The `elastic.transport.nodes` gauge and the `elastic.transport.node.dead` counter in [metrics](../usage/metrics.md) show alive and dead nodes over time.
+- The `elastic.transport.nodes` gauge and the `elastic.transport.node.dead` and `elastic.transport.node.recovered` counters in [metrics](../usage/metrics.md) show alive and dead nodes over time.
