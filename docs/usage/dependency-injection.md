@@ -59,6 +59,13 @@ builder.Services.AddElasticTransport(provider =>
     new TransportConfigurationDescriptor(pool, new HttpRequestInvoker(_ => handlers.CreateHandler("elastic"))));
 ```
 
+To read the settings from a file and still send requests your own way, as with [`IHttpClientFactory`](http-client.md#use-ihttpclientfactory), use `ToTransportConfiguration`:
+
+```csharp
+builder.Services.AddElasticTransport(provider =>
+    builder.Configuration.GetSection("Elastic").ToTransportConfiguration(invoker: provider.CreateElasticHttpRequestInvoker()));
+```
+
 For several clusters, register each under a key and inject it with `[FromKeyedServices]`:
 
 ```csharp

@@ -94,9 +94,26 @@ Implement both `SendAsync` and `Send`. The transport calls `Send` for the synchr
 
 ## Use IHttpClientFactory
 
-An application that already uses `IHttpClientFactory` can send transport requests through a named client. That gives the transport the same handler pipeline, lifetime management and resilience handlers as the rest of the application. `IHttpMessageHandlerFactory` hands out the named client's handler pipeline, and the invoker uses it in place of its own handler.
+An application that already uses `IHttpClientFactory` can send transport requests through a named client. That gives the transport the same handler pipeline, lifetime management and resilience handlers as the rest of the application.
 
-`AddStandardResilienceHandler` comes from the `Microsoft.Extensions.Http.Resilience` package.
+The `Elastic.Transport.Extensions.Http` package does the wiring. `AddElasticTransportHttpClient` adds a named client and returns its builder, so you chain handlers on it. `CreateElasticHttpRequestInvoker` makes the invoker that sends through that client. `AddStandardResilienceHandler` comes from the `Microsoft.Extensions.Http.Resilience` package.
+
+```shell
+dotnet add package Elastic.Transport.Extensions.Http
+```
+
+```csharp
+builder.Services
+    .AddElasticTransportHttpClient()
+    .AddStandardResilienceHandler();
+
+builder.Services.AddElasticTransport(provider =>
+    new TransportConfigurationDescriptor(pool, provider.CreateElasticHttpRequestInvoker()));
+```
+
+The primary handler of the named client is built from the transport's own connection settings, so the compression, `ConnectionLimit`, `Proxy`, certificate and `DnsRefreshTimeout` settings of the transport still apply. The client's handler lifetime is infinite, because that primary handler replaces its own connections after `DnsRefreshTimeout`. Set another lifetime on the returned builder when you want the factory to rotate the handler.
+
+Without the package, the same is three lines. `IHttpMessageHandlerFactory` hands out the named client's handler pipeline, and the invoker uses it in place of its own handler. Configure the primary handler of the client yourself, because the transport no longer builds it:
 
 ```csharp
 builder.Services
@@ -118,11 +135,11 @@ builder.Services.AddSingleton<ITransport>(provider =>
 });
 ```
 
-What changes when the factory owns the handler:
+What changes when the factory owns the handler, with or without the package:
 
-- **Connection settings move to the named client.** The transport's `ConnectionLimit`, `Proxy`, certificate settings and `DnsRefreshTimeout` no longer apply, because the transport no longer creates the handler. Set them on the primary handler.
-- **Set `AutomaticDecompression` on the primary handler.** The transport leaves response decompression to the handler.
+- **Connection settings move to the named client, unless you use the package.** Without the package, the transport's `ConnectionLimit`, `Proxy`, certificate settings and `DnsRefreshTimeout` no longer apply, because the transport no longer creates the handler. Set them on the primary handler, and set `AutomaticDecompression` there too.
 - **Do not stack a second timeout.** The transport's `RequestTimeout` stays in force. A resilience handler adds its own timeouts, so choose values that agree with `RequestTimeout` and `MaxRetryTimeout`.
+- **.NET Framework has no handler pipeline.** The transport sends with `HttpWebRequest` there, so the factory has no effect, and the package targets .NET 8 and later.
 - **Retries happen twice.** The transport already fails over between nodes. A retry policy in the pipeline repeats a request on the same node, so keep it for transient errors only, or leave it out.
 
 ## Replace the invoker

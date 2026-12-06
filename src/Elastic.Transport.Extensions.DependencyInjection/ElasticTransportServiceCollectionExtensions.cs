@@ -123,6 +123,19 @@ public static class ElasticTransportServiceCollectionExtensions
 			configure
 		);
 
+	/// <summary>
+	/// Reads a transport configuration from an <see cref="IConfiguration"/> section, with a request invoker of your own. Pass the result from the
+	/// <c>create</c> function of <c>AddElasticTransport</c> when the settings come from a file and the way requests are sent does not.
+	/// </summary>
+	/// <param name="configuration">The section that holds the transport settings.</param>
+	/// <param name="invoker">The invoker that sends the requests. Defaults to the transport's own.</param>
+	/// <param name="productRegistration">The product the transport talks to. Defaults to the transport's own default.</param>
+	public static TransportConfigurationDescriptor ToTransportConfiguration(
+		this IConfiguration configuration,
+		IRequestInvoker? invoker = null,
+		ProductRegistration? productRegistration = null
+	) => TransportConfigurationReader.Read(configuration ?? throw new ArgumentNullException(nameof(configuration)), productRegistration, invoker);
+
 	private static IServiceCollection Register(
 		IServiceCollection services,
 		object? key,

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Elastic.Transport.Extensions.Http</PackageId>
+    <Title>Elastic.Transport.Extensions.Http</Title>
+    <PackageTags>elastic;elasticsearch;transport;httpclient;ihttpclientfactory;resilience;aspnetcore</PackageTags>
+    <Description>Sends Elastic.Transport requests through IHttpClientFactory: the named client's handler pipeline, with resilience and logging handlers, on a primary handler that is built from the transport's own connection settings.</Description>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- .NET Framework has no handler pipeline: the transport sends with HttpWebRequest there, so there is nothing for the factory to supply. -->
+    <TargetFrameworks>net8.0;net10.0;net11.0</TargetFrameworks>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Elastic.Transport\Elastic.Transport.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+</Project>

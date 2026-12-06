@@ -120,6 +120,19 @@ public class DependencyInjectionTests
 	}
 
 	[Test]
+	public async Task SettingsFromAFileCanBeCombinedWithAnInvokerOfYourOwn()
+	{
+		var invoker = new InMemoryRequestInvoker("{\"from\":\"invoker\"}"u8.ToArray());
+		using var provider = Provider(s => s.AddElasticTransport(_ => Section(("Uri", "http://a:9200"), ("RequestTimeout", "00:00:07")).ToTransportConfiguration(invoker)));
+
+		var transport = provider.GetRequiredService<ITransport>();
+		var response = await transport.GetAsync<StringResponse>("/");
+
+		_ = response.Body.Should().Contain("invoker");
+		_ = transport.Configuration.RequestTimeout.Should().Be(TimeSpan.FromSeconds(7));
+	}
+
+	[Test]
 	public void TheTransportAndItsConfigurationAreSingletons()
 	{
 		using var provider = Provider(s => s.AddElasticTransport(new Uri("http://a:9200")));

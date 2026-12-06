@@ -1,5 +1,5 @@
 assembly Elastic.Transport.Extensions.DependencyInjection
-using Elastic.Transport: TransportConfigurationDescriptor, TransportConfigurationDescriptorBase<>
+using Elastic.Transport: IRequestInvoker, TransportConfigurationDescriptor, TransportConfigurationDescriptorBase<>
 using Elastic.Transport.Products: ProductRegistration
 using Microsoft.Extensions.Configuration: IConfiguration
 using Microsoft.Extensions.DependencyInjection: IServiceCollection
@@ -16,6 +16,7 @@ namespace Elastic.Transport.Extensions.DependencyInjection
     static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, IConfiguration configuration, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null, ProductRegistration? productRegistration = null)
     static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, Func<IServiceProvider, TransportConfigurationDescriptor> create, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null)
     static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, Uri node, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null, ProductRegistration? productRegistration = null)
+    static TransportConfigurationDescriptor ToTransportConfiguration(this IConfiguration configuration, IRequestInvoker? invoker = null, ProductRegistration? productRegistration = null)
 
   static class TransportLoggingExtensions
     static readonly EventId NodeMarkedDeadEventId
