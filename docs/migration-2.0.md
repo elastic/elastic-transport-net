@@ -18,6 +18,9 @@ Most applications that go through `DistributedTransport` and a client built on i
 | implements `ResponseFactory` or builds responses itself | the factory methods return a `ValueTask` ([below](#response-builders-return-a-valuetask)) |
 | relies on a request trying every node whatever `MaxRetries` says | set `MaxRetries` to what you mean |
 | used `AfterSucceeds` or `ThrowsAfterSucceeds` in a `VirtualizedCluster` test | they are removed from the rules (#268) |
+| relied on `ConnectionLimit` being 80 by default | set `ConnectionLimit(80)`: the default is now no limit ([below](#the-connection-limit-is-no-longer-80)) |
+| implements `ITransportConfiguration` yourself | add `OnNodeStateChanged`, a new member of the interface ([below](#new-members-on-public-types)) |
+| derives from `StreamResponseBase` | it is `IAsyncDisposable` now: dispose it with `await using` ([below](#new-members-on-public-types)) |
 | runs behind a proxy or a load balancer that cuts idle connections | nothing to do: TCP keep-alive is on by default, tune `KeepAliveTime` and `KeepAliveInterval` if needed |
 
 Run your tests with a listener on the `Elastic.Transport` meter ([metrics](usage/metrics.md)) for a day: `elastic.transport.node.dead` and the `outcome` of
@@ -101,6 +104,32 @@ Run your tests with a listener on the `Elastic.Transport` meter ([metrics](usage
 - `netstandard2.1` stays a target, with the same public and protected API as in 1.x.
 - `Elastic.Transport.VirtualizedCluster`: `SingleNodeConnection()` works, `ClientThrows()` applies per request, and a
   sniff rule without a new cluster state no longer throws.
+
+## The connection limit is no longer 80
+
+`TransportConfiguration.DefaultConnectionLimit` was 80 in 1.x, and is `int.MaxValue` in 2.0: a transport opens as many connections to a server as the number of requests in flight asks for. A cap at 80 hid itself as
+requests waiting for a free connection, which is indistinguishable from a node that does not answer, and it cost throughput under load. If your application
+depended on the cap to protect a server, set it again:
+
+```csharp
+var settings = new TransportConfigurationDescriptor(pool).ConnectionLimit(80);
+```
+
+Watch the number of connections to a node after the upgrade if your load is bursty, because the pool now grows to meet it.
+
+## New members on public types
+
+These do not change what existing code does, but they matter to code that implements or derives from the type:
+
+- `ITransportConfiguration.OnNodeStateChanged` is a new member of the interface (`TransportConfiguration` and `TransportConfigurationDescriptor` implement it).
+  A class of your own that implements the interface must add it, returning `null` when it has no callback. See [follow node health](usage/diagnostics.md).
+- `StreamResponseBase` implements `IAsyncDisposable` as `PipeResponseBase` already did. A response that derives from it inherits `DisposeAsync`, and a
+  class that declared its own `DisposeAsync` needs `new` or an `override`.
+- `HttpRequestInvoker` has a constructor that takes a `Func<BoundConfiguration, HttpMessageHandler>`, to build the handler yourself
+  (see [using an `HttpClient`](usage/http-client.md)).
+- Two packages are new: `Elastic.Transport.Extensions.DependencyInjection` and `Elastic.Transport.Extensions.Http`
+  ([dependency injection](usage/dependency-injection.md)). The `Elastic.Transport` package does not depend on either.
+- The `Elastic.Transport` meter has a counter, `elastic.transport.node.recovered` ([metrics](usage/metrics.md)).
 
 ## Building
 
