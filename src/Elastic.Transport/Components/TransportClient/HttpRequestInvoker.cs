@@ -65,6 +65,24 @@ public class HttpRequestInvoker : IRequestInvoker
 		});
 	}
 
+	/// <summary>
+	/// Replaces the handler the invoker makes. <paramref name="createHandler"/> is called once for each distinct set of connection settings (the same key
+	/// that decides when a handler is shared), and the handler it returns is cached, rotated every <see cref="ITransportConfiguration.DnsRefreshTimeout"/> and
+	/// disposed by the invoker. Use it when the handler comes from somewhere else, from an <c>IHttpMessageHandlerFactory</c> for one, and the handler this
+	/// invoker would build is not wanted: the settings that configure that handler (proxy, certificates, compression, connection limit) are then the business
+	/// of <paramref name="createHandler"/>.
+	/// </summary>
+	/// <param name="createHandler">Makes the handler for a bound configuration.</param>
+	public HttpRequestInvoker(Func<BoundConfiguration, HttpMessageHandler> createHandler) : this(createHandler, new DefaultResponseFactory())
+	{ }
+
+	internal HttpRequestInvoker(Func<BoundConfiguration, HttpMessageHandler> createHandler, ResponseFactory responseFactory)
+	{
+		Verify.NotNull(createHandler);
+		ResponseFactory = responseFactory;
+		HttpClientFactory = new BoundConfigurationHttpClientFactory(createHandler);
+	}
+
 	/// <inheritdoc />
 	public ResponseFactory ResponseFactory { get; }
 

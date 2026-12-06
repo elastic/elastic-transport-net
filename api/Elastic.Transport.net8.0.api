@@ -265,6 +265,7 @@ namespace Elastic.Transport
 
   class HttpRequestInvoker : IRequestInvoker, IDisposable
     HttpRequestInvoker()
+    HttpRequestInvoker(Func<BoundConfiguration, HttpMessageHandler> createHandler)
     HttpRequestInvoker(Func<HttpMessageHandler, BoundConfiguration, HttpMessageHandler> wrappingHandler)
     int InUseHandlers { get; }
     int RemovedHandlers { get; }
