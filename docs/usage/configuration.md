@@ -81,6 +81,7 @@ A configuration is locked once a transport uses it. Create a new configuration f
 | `DisableAuditTrail` | Do not record the audit trail |
 | `EnableDebugMode` | Keep the request and response bytes and the audit trail, and call a callback when a request completes |
 | `OnRequestCompleted` | Call a function with the `ApiCallDetails` of every request |
+| `OnNodeStateChanged` | Call a function when a node leaves the rotation or comes back to it |
 ::::
 
 ## One request, different settings

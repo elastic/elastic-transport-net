@@ -101,6 +101,13 @@ public interface ITransportConfiguration : IRequestConfiguration, IDisposable
 	Action<ApiCallDetails>? OnRequestCompleted { get; }
 
 	/// <summary>
+	/// A callback for each time a node is taken out of rotation after a failure, and each time one that was out answers and is back in. It runs inline
+	/// on the thread of the request that found out, so it should return quickly and not block; what it throws is ignored.
+	/// <para>Nodes found by sniffing, or the pool coming back to a node it had set aside, are not reported: the audit trail and the metrics have those.</para>
+	/// </summary>
+	Action<NodeStateChange>? OnNodeStateChanged { get; }
+
+	/// <summary>
 	/// An action to run when the <see cref="BoundConfiguration" /> for a request has been
 	/// bound.
 	/// </summary>

@@ -128,19 +128,23 @@ public sealed class Node : IEquatable<Node>
 	/// <summary> Mark the node alive explicitly </summary>
 	public void MarkAlive() => Transition(static (h, _) => h.MarkAlive(), 0);
 
+	/// <summary>Marks the node alive and returns what it was before.</summary>
+	internal NodeHealth MarkAliveReturningPrevious() => Transition(static (h, _) => h.MarkAlive(), 0);
+
 	/// <summary>The pool is handing this node out again: it should be pinged before use.</summary>
 	internal void Resurrect() => Transition(static (h, _) => h.Resurrect(), 0);
 
-	private void Transition<TArg>(Func<NodeHealth, TArg, NodeHealth> next, TArg arg)
+	private NodeHealth Transition<TArg>(Func<NodeHealth, TArg, NodeHealth> next, TArg arg)
 	{
 		while (true)
 		{
 			var seen = Volatile.Read(ref _health);
 			// computed from the state the compare-exchange checks against: the cases are shared instances, so computing from a second read
 			// could apply a transition to a state that was swapped and swapped back in between
-			var updated = next(HealthOf(seen), arg).Value!;
+			var previous = HealthOf(seen);
+			var updated = next(previous, arg).Value!;
 			if (ReferenceEquals(Interlocked.CompareExchange(ref _health, updated, seen), seen))
-				return;
+				return previous;
 		}
 	}
 

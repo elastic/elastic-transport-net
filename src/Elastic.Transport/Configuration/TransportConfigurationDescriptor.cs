@@ -192,6 +192,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 		_nodePool = config.NodePool;
 		_nodePredicate = config.NodePredicate;
 		_onRequestCompleted = config.OnRequestCompleted;
+		_onNodeStateChanged = config.OnNodeStateChanged;
 		_opaqueId = config.OpaqueId;
 		_parseAllHeaders = config.ParseAllHeaders;
 		_pingTimeout = config.PingTimeout;
@@ -262,6 +263,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	private MemoryStreamFactory _memoryStreamFactory;
 	private Func<Node, bool>? _nodePredicate;
 	private Action<ApiCallDetails>? _onRequestCompleted;
+	private Action<NodeStateChange>? _onNodeStateChanged;
 	private Action<BoundConfiguration>? _onConfigurationBound;
 	private string? _proxyAddress;
 	private string? _proxyPassword;
@@ -303,6 +305,7 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	MemoryStreamFactory ITransportConfiguration.MemoryStreamFactory => _memoryStreamFactory;
 	Func<Node, bool>? ITransportConfiguration.NodePredicate => _nodePredicate;
 	Action<ApiCallDetails>? ITransportConfiguration.OnRequestCompleted => _onRequestCompleted;
+	Action<NodeStateChange>? ITransportConfiguration.OnNodeStateChanged => _onNodeStateChanged;
 	Action<BoundConfiguration>? ITransportConfiguration.OnConfigurationBound => _onConfigurationBound;
 	string? ITransportConfiguration.ProxyAddress => _proxyAddress;
 	string? ITransportConfiguration.ProxyPassword => _proxyPassword;
@@ -490,6 +493,9 @@ public abstract class TransportConfigurationDescriptorBase<T> : ITransportConfig
 	/// <inheritdoc cref="ITransportConfiguration.OnRequestCompleted"/>
 	public T OnRequestCompleted(Action<ApiCallDetails> handler) =>
 		Assign(handler, static (a, v) => a._onRequestCompleted += v ?? DefaultCompletedRequestHandler);
+
+	/// <inheritdoc cref="ITransportConfiguration.OnNodeStateChanged"/>
+	public T OnNodeStateChanged(Action<NodeStateChange> handler) => Assign(handler, static (a, v) => a._onNodeStateChanged += v);
 
 	/// <inheritdoc cref="ITransportConfiguration.OnConfigurationBound"/>
 	public T OnBoundConfigurationCreated(Action<BoundConfiguration> handler) =>
