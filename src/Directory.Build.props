@@ -3,17 +3,19 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))"/>
   <PropertyGroup>
     <Authors>Elastic and contributors</Authors>
-    <Copyright>Elasticsearch BV</Copyright>
+    <Copyright>Copyright Elasticsearch B.V.</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/elastic/elastic-transport-net</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/elastic/elastic-transport-net</PackageProjectUrl>
+    <PackageProjectUrl>https://elastic.github.io/elastic-transport-net/</PackageProjectUrl>
     <PackageReleaseNotes>https://github.com/elastic/elastic-transport-net/releases</PackageReleaseNotes>
+
+    <!-- The compiler maps source paths to the repository root, so the build does not depend on the folder it ran in. -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
 
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>$(SolutionRoot)\build\keys\keypair.snk</AssemblyOriginatorKeyFile>
 
     <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageIcon>nuget-icon.png</PackageIcon>
 
     <InheritDocEnabled>true</InheritDocEnabled>

@@ -2,11 +2,8 @@
   <PropertyGroup>
     <PackageId>Elastic.Transport</PackageId>
     <Title>Elastic.Transport</Title>
-    <PackageTags>elastic;stack;transport;resiliency;</PackageTags>
-    <Description>
-      Client connectivity bits, exposes a potentially cluster aware request pipeline that can be resilient to nodes dropping out of rotation.
-      This package is heavily optimized for the Elastic (elastic.co) product suite and Elastic Cloud (cloud.elastic.co) SAAS offering. 
-    </Description>
+    <PackageTags>elastic;elasticsearch;transport;http;resiliency;failover;node-pool;opentelemetry;aot</PackageTags>
+    <Description>The transport that the Elastic .NET clients use to talk to a cluster: node pools, failover and retries, sniffing and pings, request and response serialization, an audit trail and OpenTelemetry metrics. Works with trimming and native AOT.</Description>
     <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
