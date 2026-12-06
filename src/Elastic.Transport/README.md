@@ -46,7 +46,7 @@ The generic type parameter on `Get<TResponse>`, `Post<TResponse>`, etc. controls
 | `JsonResponse`    | `JsonNode`          | System.Text.Json DOM with safe `Get<T>()` path traversal        |
 | `PipeResponse`    | `PipeReader`        | .NET 10+ only. Zero-copy streaming via `System.IO.Pipelines`    |
 
-Every response type, and the full path syntax of `JsonResponse`, is in the [response types docs](https://github.com/elastic/elastic-transport-net/blob/main/docs/response-types.md).
+Every response type is in the [response types docs](https://github.com/elastic/elastic-transport-net/blob/main/docs/usage/response-types.md), and the full path syntax of `JsonResponse` is on its [own page](https://github.com/elastic/elastic-transport-net/blob/main/docs/usage/json-response.md).
 
 ## JsonResponse
 
@@ -85,7 +85,7 @@ await using var fwd = await transport.PostAsync<PipeResponse>("/my-index/_doc", 
 await fwd.CopyToAsync(context.Response.BodyWriter);
 ```
 
-See [docs/pipe-streaming.md](https://github.com/elastic/elastic-transport-net/blob/main/docs/pipe-streaming.md) for full API reference and examples.
+See [zero-copy pipes](https://github.com/elastic/elastic-transport-net/blob/main/docs/usage/pipe-streaming.md) for full API reference and examples.
 
 ## Configuration
 
@@ -131,7 +131,7 @@ var transport = new DistributedTransport(settings);
 
 The transport models a request pipeline that handles node failover, sniffing, and pinging:
 
-The flows of a request (Ping, Sniff Cluster, Bad Response and the ways it ends) and the state diagram of a node's health are in the [repository docs](https://github.com/elastic/elastic-transport-net/blob/main/docs/request-pipeline.md).
+The flows of a request (Ping, Sniff Cluster, Bad Response and the ways it ends) and the state diagram of a node's health are in the [repository docs](https://github.com/elastic/elastic-transport-net/blob/main/docs/concepts/request-pipeline.md).
 
 The pipeline introduces two special API calls:
 
