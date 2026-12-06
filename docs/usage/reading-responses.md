@@ -79,6 +79,8 @@ A `200` whose content type does not match the request's `Accept` value throws a 
 
 A typed response needs two things: a class that holds the result, and a builder that creates it from the stream.
 
+Skip the builder when the configured serializer can already read the class. The transport's default builder accepts any `TransportResponse` and deserializes it with the serializer, so a plain class with a parameterless constructor and `[JsonPropertyName]` properties works as it is. Clients with many endpoints use this, with one converter or `JsonTypeInfo` for each response. Write a builder when the format is not what the serializer reads, or when the response needs the stream, the content type or the status code to decide what to build. See [scale to many endpoints](../build-a-client/typed-endpoints.md#scale-to-many-endpoints).
+
 ::::{stepper}
 
 :::{step} Define the response
