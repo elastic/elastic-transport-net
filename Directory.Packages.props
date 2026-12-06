@@ -16,7 +16,7 @@
     <PackageVersion Include="MinVer" Version="6.0.0" />
     <PackageVersion Include="Nullean.Entities" Version="0.5.1" />
     <PackageVersion Include="Nullean.Entities.CsCheck" Version="0.5.1" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.0" />
     <PackageVersion Include="Nullean.Snapshots.Http.Assertions" Version="0.24.0" />
     <PackageVersion Include="Nullean.Snapshots.PublicApi" Version="0.24.0" />
     <PackageVersion Include="Nullean.Snapshots.TUnit" Version="0.24.0" />
