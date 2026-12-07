@@ -334,9 +334,8 @@ public class HttpWebRequestInvoker : IRequestInvoker
 	{
 		var callback = boundConfiguration?.ConnectionSettings?.ServerCertificateValidationCallback;
 #if !__MonoCS__
-		// Every request of a configuration gets a delegate with the same target and method. On .NET Framework the HTTPS
-		// connection group name includes the callback's target object, so a new closure per request would put every request
-		// in its own connection group: no connection would ever be reused (https://github.com/elastic/elastic-transport-net/issues/347).
+		// .NET Framework puts the callback's target in the HTTPS connection group name, so a new closure per request
+		// would stop connections from being reused (https://github.com/elastic/elastic-transport-net/issues/347).
 
 		//Only assign if one is defined on connection settings and a subclass has not already set one
 		if (callback != null && request.ServerCertificateValidationCallback == null)
@@ -348,8 +347,6 @@ public class HttpWebRequestInvoker : IRequestInvoker
 		{
 			// The "cleaned", expected fingerprint is cached to avoid repeated cost of converting it to a comparable form.
 			_expectedCertificateFingerprint ??= CertificateHelpers.ComparableFingerprint(boundConfiguration!.ConnectionSettings!.CertificateFingerprint!);
-			// A method group on this invoker: .NET Framework groups connections by the delegate's target and method, which
-			// are the same for every request.
 			request.ServerCertificateValidationCallback = ValidateExpectedCertificateFingerprint;
 		}
 #else
