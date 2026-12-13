@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="TUnit" Version="1.90.3" />
+    <PackageVersion Include="TUnit" Version="1.90.6" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="ConfigureAwaitChecker.Analyzer" Version="5.0.0.1" />
@@ -23,9 +23,9 @@
     <PackageVersion Include="Nullean.Entities" Version="0.5.1" />
     <PackageVersion Include="Nullean.Entities.CsCheck" Version="0.5.1" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.15" />
-    <PackageVersion Include="Nullean.Snapshots.Http.Assertions" Version="0.24.0" />
-    <PackageVersion Include="Nullean.Snapshots.PublicApi" Version="0.24.0" />
-    <PackageVersion Include="Nullean.Snapshots.TUnit" Version="0.24.0" />
+    <PackageVersion Include="Nullean.Snapshots.Http.Assertions" Version="0.25.0" />
+    <PackageVersion Include="Nullean.Snapshots.PublicApi" Version="0.25.0" />
+    <PackageVersion Include="Nullean.Snapshots.TUnit" Version="0.25.0" />
     <PackageVersion Include="PolySharp" Version="1.17.1" />
     <PackageVersion Include="Soenneker.Utils.AutoBogus" Version="2.1.388" />
     <PackageVersion Include="Runna.Fs" Version="0.2.1" />
