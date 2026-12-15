@@ -68,7 +68,8 @@ internal static class TransportConfigurationReader
 	)
 	{
 		var extra = additionalKeys?.ToArray() ?? [];
-		var unknown = section.GetChildren()
+		var unknown = section
+			.GetChildren()
 			.Select(c => c.Key)
 			.Where(k => !Keys.Contains(k, StringComparer.OrdinalIgnoreCase) && !extra.Contains(k, StringComparer.OrdinalIgnoreCase))
 			.ToArray();
