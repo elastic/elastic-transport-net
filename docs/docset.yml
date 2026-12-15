@@ -27,6 +27,7 @@ toc:
       - file: serialization.md
       - file: pipe-streaming.md
       - file: http-client.md
+      - file: elastic-agent-endpoint.md
       - file: dependency-injection.md
       - file: diagnostics.md
       - file: metrics.md
