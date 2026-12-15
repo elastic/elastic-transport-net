@@ -106,6 +106,20 @@ builder.Services
 public sealed class OrderClient([FromKeyedServices("orders")] ITransport transport) { }
 ```
 
+### Log shippers must set `DisableLogging`
+
+The adapter logs through `ILogger`. A component that ships the application's logs, such as a Serilog sink, an NLog target or an `ILoggerProvider`, must not use it. A failing request would be logged to the logger that ships it, which sends another request, and so on. If the transport is used to ship logs, set `DisableLogging: true` in the section, or do not call `LogWith` on the descriptor:
+
+```json
+{
+  "Elastic": {
+    "Nodes": [ "https://es-1:9200" ],
+    "ApiKey": "...",
+    "DisableLogging": true
+  }
+}
+```
+
 ### What the package logs
 
 The transport logs to the `Elastic.Transport` category, through `LogWith`, which you can also call on a descriptor of your own:
