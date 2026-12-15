@@ -150,6 +150,8 @@ public class HttpRequestInvoker : IRequestInvoker
 					await SetContentAsync(requestMessage, boundConfiguration, postData, cancellationToken).ConfigureAwait(false);
 				else
 					SetContent(requestMessage, boundConfiguration, postData);
+
+				ApplyContentHeaders(requestMessage, boundConfiguration);
 			}
 
 			using (requestMessage.Content ?? (IDisposable)Stream.Null)
@@ -591,6 +593,36 @@ public class HttpRequestInvoker : IRequestInvoker
 			return;
 
 		requestMessage.Headers.Authorization = new AuthenticationHeaderValue(scheme!, parameters);
+	}
+
+	// The headers that HttpClient keeps on the content, not on the request. <c>Content-Type</c> and <c>Content-Length</c> are the transport's own.
+	private static readonly string[] ContentHeaders =
+	[
+		"Content-Encoding",
+		"Content-Language",
+		"Content-Location",
+		"Content-MD5",
+		"Content-Disposition",
+		"Content-Range",
+		"Expires",
+		"Last-Modified",
+		"Allow"
+	];
+
+	/// <summary>
+	/// A header of the caller that belongs to the content, such as <c>Content-Encoding</c> of a body that is compressed already, is refused by the headers of
+	/// the request message and was dropped without a word. It goes on the content, unless the transport set it there itself.
+	/// </summary>
+	private static void ApplyContentHeaders(HttpRequestMessage message, BoundConfiguration boundConfiguration)
+	{
+		if (message.Content is not { } content || boundConfiguration.Headers is not { } headers)
+			return;
+
+		foreach (var name in ContentHeaders)
+		{
+			if (headers.GetValues(name) is { } values && !content.Headers.Contains(name))
+				_ = content.Headers.TryAddWithoutValidation(name, values);
+		}
 	}
 
 	private static readonly char[] LineBreaks = ['\r', '\n'];
