@@ -200,6 +200,7 @@ jobs:
         TAG: ${{ github.event.release.tag_name }}
       run: |
         set -euo pipefail
+        dotnet tool restore
         marker='<!-- public-api-changes -->'
         report=build/output/public-api-changes.md
         : > "$report"
