@@ -60,13 +60,23 @@ internal static class TransportConfigurationReader
 	/// <summary>Whether the section turns the logging adapter off.</summary>
 	public static bool LoggingDisabled(IConfiguration section) => Bool(section, DisableLoggingKey) ?? false;
 
-	public static TransportConfigurationDescriptor Read(IConfiguration section, ProductRegistration? productRegistration, IRequestInvoker? invoker = null)
+	public static TransportConfigurationDescriptor Read(
+		IConfiguration section,
+		ProductRegistration? productRegistration,
+		IRequestInvoker? invoker = null,
+		IEnumerable<string>? additionalKeys = null
+	)
 	{
-		var unknown = section.GetChildren().Select(c => c.Key).Where(k => !Keys.Contains(k, StringComparer.OrdinalIgnoreCase)).ToArray();
+		var extra = additionalKeys?.ToArray() ?? [];
+		var unknown = section
+			.GetChildren()
+			.Select(c => c.Key)
+			.Where(k => !Keys.Contains(k, StringComparer.OrdinalIgnoreCase) && !extra.Contains(k, StringComparer.OrdinalIgnoreCase))
+			.ToArray();
 		if (unknown.Length > 0)
 		{
 			throw new InvalidOperationException(
-				$"The transport configuration at '{Path(section)}' has keys that the transport does not know: {string.Join(", ", unknown)}. The keys are: {string.Join(", ", Keys)}."
+				$"The transport configuration at '{Path(section)}' has keys that the transport does not know: {string.Join(", ", unknown)}. The keys are: {string.Join(", ", Keys.Concat(extra))}."
 			);
 		}
 

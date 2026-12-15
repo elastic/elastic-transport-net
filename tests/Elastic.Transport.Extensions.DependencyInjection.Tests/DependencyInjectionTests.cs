@@ -133,6 +133,24 @@ public class DependencyInjectionTests
 	}
 
 	[Test]
+	public void AdditionalKeysAreAcceptedWithoutCaseAndOthersStillFail()
+	{
+		var section = Section(("Uri", "http://a:9200"), ("RequestTimeout", "00:00:07"), ("nodetype", "x"), ("ExtraSetting", "1"));
+
+		var descriptor = section.ToTransportConfiguration(["NodeType", "ExtraSetting"]);
+
+		_ = ((ITransportConfiguration)descriptor).RequestTimeout.Should().Be(TimeSpan.FromSeconds(7));
+
+		var misspelled = Section(("Uri", "http://a:9200"), ("RequestTimout", "00:00:07"), ("NodeType", "x"));
+		var misspelledRead = () => misspelled.ToTransportConfiguration(["NodeType"]);
+		_ = misspelledRead.Should().Throw<InvalidOperationException>().WithMessage("*RequestTimout*NodeType*");
+
+		// without the additional key the transport still rejects it
+		var strictRead = () => section.ToTransportConfiguration();
+		_ = strictRead.Should().Throw<InvalidOperationException>().WithMessage("*NodeType*");
+	}
+
+	[Test]
 	public void TheTransportAndItsConfigurationAreSingletons()
 	{
 		using var provider = Provider(s => s.AddElasticTransport(new Uri("http://a:9200")));
