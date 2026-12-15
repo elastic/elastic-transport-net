@@ -89,6 +89,13 @@ builder.Services.AddElasticTransport(provider =>
     builder.Configuration.GetSection("Elastic").ToTransportConfiguration(invoker: provider.CreateElasticHttpRequestInvoker()));
 ```
 
+A package that wraps the transport and keeps settings of its own in the same section passes the names of those keys. The transport accepts them, without regard to case, and reads the rest as usual. Any other unknown key is still an error:
+
+```csharp
+var descriptor = section.ToTransportConfiguration(additionalKeys: ["NodeType", "BatchSize"]);
+var batchSize = section["BatchSize"];
+```
+
 For several clusters, register each under a key and inject it with `[FromKeyedServices]`:
 
 ```csharp

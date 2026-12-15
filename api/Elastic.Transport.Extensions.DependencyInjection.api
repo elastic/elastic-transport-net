@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection: IServiceCollection
 using Microsoft.Extensions.Logging: ILogger
 using struct Microsoft.Extensions.Logging: EventId
 using System: Action<,>, Func<,>, IServiceProvider, Uri
+using System.Collections.Generic: IEnumerable<>
 
 namespace Elastic.Transport.Extensions.DependencyInjection
   static class ElasticTransportServiceCollectionExtensions
@@ -17,6 +18,7 @@ namespace Elastic.Transport.Extensions.DependencyInjection
     static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, Func<IServiceProvider, TransportConfigurationDescriptor> create, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null)
     static IServiceCollection AddKeyedElasticTransport(this IServiceCollection services, object serviceKey, Uri node, Action<IServiceProvider, TransportConfigurationDescriptor>? configure = null, ProductRegistration? productRegistration = null)
     static TransportConfigurationDescriptor ToTransportConfiguration(this IConfiguration configuration, IRequestInvoker? invoker = null, ProductRegistration? productRegistration = null)
+    static TransportConfigurationDescriptor ToTransportConfiguration(this IConfiguration configuration, IEnumerable<string> additionalKeys, IRequestInvoker? invoker = null, ProductRegistration? productRegistration = null)
 
   static class TransportLoggingExtensions
     static readonly EventId NodeMarkedDeadEventId

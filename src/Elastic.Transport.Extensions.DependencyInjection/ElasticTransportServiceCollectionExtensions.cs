@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System;
+using System.Collections.Generic;
 using Elastic.Transport.Products;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -135,6 +136,27 @@ public static class ElasticTransportServiceCollectionExtensions
 		IRequestInvoker? invoker = null,
 		ProductRegistration? productRegistration = null
 	) => TransportConfigurationReader.Read(configuration ?? throw new ArgumentNullException(nameof(configuration)), productRegistration, invoker);
+
+	/// <summary>
+	/// Reads a transport configuration from an <see cref="IConfiguration"/> section that also holds keys of the caller's own. A package that wraps the
+	/// transport passes its keys here, reads them itself, and leaves the rest to the transport. Any other key is still an error.
+	/// </summary>
+	/// <param name="configuration">The section that holds the transport settings and the additional keys.</param>
+	/// <param name="additionalKeys">The keys, besides the transport's own, that the section may hold. They are matched without regard to case.</param>
+	/// <param name="invoker">The invoker that sends the requests. Defaults to the transport's own.</param>
+	/// <param name="productRegistration">The product the transport talks to. Defaults to the transport's own default.</param>
+	public static TransportConfigurationDescriptor ToTransportConfiguration(
+		this IConfiguration configuration,
+		IEnumerable<string> additionalKeys,
+		IRequestInvoker? invoker = null,
+		ProductRegistration? productRegistration = null
+	) =>
+		TransportConfigurationReader.Read(
+			configuration ?? throw new ArgumentNullException(nameof(configuration)),
+			productRegistration,
+			invoker,
+			additionalKeys ?? throw new ArgumentNullException(nameof(additionalKeys))
+		);
 
 	private static IServiceCollection Register(
 		IServiceCollection services,
