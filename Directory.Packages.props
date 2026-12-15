@@ -31,6 +31,6 @@
     <PackageVersion Include="Runna.Fs" Version="0.2.1" />
     <PackageVersion Include="SauceControl.InheritDoc" Version="2.0.2" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="10.0.0" />
-    <PackageVersion Include="System.Text.Json" Version="10.0.0" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 </Project>
