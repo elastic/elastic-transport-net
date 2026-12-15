@@ -59,7 +59,13 @@ public enum PostType
 	/// </summary>
 	Pipe,
 #endif
-
+#if !NETSTANDARD2_0 && !NETFRAMEWORK
+	/// <summary>
+	/// An instance of <see cref="System.Buffers.ReadOnlySequence{T}"/> where T is byte, written segment by segment
+	/// <para>Instantiate using <see cref="PostData.ReadOnlySequence"/></para>
+	/// </summary>
+	ReadOnlySequence,
+#endif
 }
 
 internal static class PostTypeExtensions
@@ -77,6 +83,9 @@ internal static class PostTypeExtensions
 #endif
 #if NET10_0_OR_GREATER
 		PostType.Pipe => nameof(PostType.Pipe),
+#endif
+#if !NETSTANDARD2_0 && !NETFRAMEWORK
+		PostType.ReadOnlySequence => nameof(PostType.ReadOnlySequence),
 #endif
 		_ => throw new ArgumentOutOfRangeException(nameof(postType), postType, null)
 	};

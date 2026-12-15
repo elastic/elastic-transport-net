@@ -13,6 +13,7 @@ A request body is a `PostData`. You create one with a static factory, and the tr
 | A JSON string | `PostData.String` or the string itself | you |
 | A `byte[]` | `PostData.Bytes` or the array itself | you |
 | A `ReadOnlyMemory<byte>` | `PostData.ReadOnlyMemory` | you |
+| A `ReadOnlySequence<byte>`, in several segments | `PostData.ReadOnlySequence` | you |
 | An object | `PostData.Serializable<T>` | the transport's [serializer](serialization.md) |
 | Many objects for a bulk call | `PostData.MultiJson` | the transport's serializer |
 | Full control over the stream | `PostData.StreamHandler<T>` | your callback |
@@ -32,6 +33,14 @@ var response = await transport.PostAsync<StringResponse>("/my-index/_doc", """{ 
 ```csharp
 byte[] json = "{ \"title\": \"Hello\" }"u8.ToArray();
 await transport.PostAsync<StringResponse>("/my-index/_doc", PostData.Bytes(json));
+```
+
+## Segments
+
+`PostData.ReadOnlySequence` writes the segments of a `ReadOnlySequence<byte>` to the request one after the other, so a body that lives in several buffers (a memory mapped file, a pooled buffer list, the result of a `PipeReader.ReadAsync`) is sent without being joined into one array first. The sequence is not consumed, unlike `PostData.PipeReader`, so a request that the transport retries sends the same bytes again. The memory must stay valid and unchanged until the request has ended.
+
+```csharp
+await transport.PostAsync<StringResponse>("/_bulk", PostData.ReadOnlySequence(sequence));
 ```
 
 ## Objects

@@ -2,6 +2,7 @@ assembly Elastic.Transport
 using System: Action, Action<,>, Action<>, Exception, Func<,,,,>, Func<,,,>, Func<,,>, Func<,>, ObsoleteAttribute, Random, Tuple<,>, Type, Uri
 using struct System: DateTimeOffset, ReadOnlyMemory<>, ReadOnlySpan<>, TimeSpan
 using interface System: IAsyncDisposable, ICustomFormatter, IDisposable, IEquatable<>, IFormatProvider, IObserver<>
+using struct System.Buffers: ReadOnlySequence<>
 using interface System.Collections: IEnumerable
 using System.Collections.Generic: Dictionary<,>, IEnumerator<>, IReadOnlyDictionary<,>, IReadOnlyList<>, List<>
 using struct System.Collections.Generic: KeyValuePair<,>
@@ -499,6 +500,7 @@ namespace Elastic.Transport
     static PostData MultiJson<T>(IEnumerable<T> listOfSerializables)
     static PostData MultiJson(IEnumerable<string> listOfString)
     static PostData ReadOnlyMemory(ReadOnlyMemory<byte> bytes)
+    static PostData ReadOnlySequence(ReadOnlySequence<byte> bytes)
     static PostData Serializable<T>(T data, JsonTypeInfo<T> typeInfo)
     static PostData Serializable<T>(T data)
     static PostData StreamHandler<T>(T state, Action<T, Stream> syncWriter, Func<T, Stream, CancellationToken, Task> asyncWriter)
@@ -516,6 +518,7 @@ namespace Elastic.Transport
     EnumerableOfString = 4
     EnumerableOfObject = 5
     StreamHandler = 6
+    ReadOnlySequence = 7
 
   sealed class RecyclableMemoryStreamFactory : MemoryStreamFactory
     RecyclableMemoryStreamFactory()
