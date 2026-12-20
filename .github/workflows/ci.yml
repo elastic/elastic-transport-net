@@ -47,7 +47,7 @@ jobs:
         persist-credentials: false
 
     # mise reads the SDK from global.json; one job at a time, because parallel dotnet installs share one DOTNET_ROOT
-    - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       with:
         install_args: dotnet
         cache: false
@@ -77,7 +77,7 @@ jobs:
         echo exit code $?
         git tag --list
 
-    - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       with:
         install_args: dotnet
         cache: false # this job builds what the publish job pushes: no cache written by a pull request may reach a package
@@ -152,7 +152,7 @@ jobs:
         echo exit code $?
         git tag --list
 
-    - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       with:
         install_args: dotnet
         cache: false
